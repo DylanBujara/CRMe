@@ -6,7 +6,7 @@ import {
   type Note,
   daysSince,
   daysUntilBirthday,
-  RING_CADENCE_DAYS,
+  DEFAULT_CADENCE_DAYS,
 } from "./db";
 
 /** The Claude model the bot uses when an ANTHROPIC_API_KEY secret is set. */
@@ -23,17 +23,16 @@ function client() {
   return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 }
 
-const RING_LABEL = { family: "Family", inner: "Inner circle", friends: "Friends" } as const;
-
-export function describeContact(c: Contact, notes: Note[], cadence: Record<Contact["ring"], number> = RING_CADENCE_DAYS): string {
+/** Plain-text profile of one person for the AI. `groups` = names of the groups they belong to. */
+export function describeContact(c: Contact, notes: Note[], groups: string[] = [], cadence: number = DEFAULT_CADENCE_DAYS): string {
   const bday = daysUntilBirthday(c.birthday);
   const since = daysSince(c.last_contacted_at);
   const lines = [
-    `### ${c.name} (${RING_LABEL[c.ring]}${c.relationship ? `, ${c.relationship}` : ""})`,
+    `### ${c.name} (${[groups.join(", ") || "no group", c.relationship].filter(Boolean).join(", ")})`,
     c.birthday ? `Birthday: ${c.birthday}${bday !== null ? ` (in ${bday} days)` : ""}` : "Birthday: unknown",
     c.interests ? `Interests: ${c.interests}` : "Interests: unknown",
     since === null ? "Last update logged: never" : `Last update logged: ${since} days ago`,
-    `Desired catch-up cadence: every ${cadence[c.ring]} days`,
+    `Desired catch-up cadence: every ${cadence} days`,
   ];
   if (notes.length) {
     lines.push("Notes (newest first):");
@@ -50,7 +49,7 @@ The user keeps track of their family, inner circle and friends by texting you.
 Your jobs:
 1. When the user tells you news about someone (what they did recently, what they're working on, future plans, life events, interests, birthdays), record it as notes and reply briefly, like a friend texting back.
 2. Ask ONE natural follow-up question that helps the user stay in touch or remember more (e.g. "Did Marsha end up getting that job?", "Want a reminder to text her before the trip?"). Base it on what you know about the person.
-3. If the user mentions a person who isn't in their circles yet, offer to add them, and add them via new_contacts if the user clearly wants that or gives details like relationship/ring/birthday.
+3. If the user mentions a person who isn't in their circles yet, offer to add them, and add them via new_contacts if the user clearly wants that or gives details like relationship/group/birthday. Put them in the best-matching group from the user's groups.
 
 Style: text-message length (1-3 short sentences), friendly, no markdown headings, no bullet lists unless asked. Emoji sparingly.
 
@@ -104,10 +103,10 @@ const CHAT_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "ring", "birthday", "relationship", "interests"],
+        required: ["name", "group", "birthday", "relationship", "interests"],
         properties: {
           name: { type: "string" },
-          ring: { type: "string", enum: ["family", "inner", "friends"] },
+          group: { type: "string", description: "Name of one of the user's groups (see Groups list), or \"\" if unsure." },
           birthday: nullableString,
           relationship: { type: "string" },
           interests: { type: "string" },
@@ -122,7 +121,7 @@ export interface ChatResult {
   reply: string;
   notes: { contact_name: string; kind: string; content: string; event_date: string | null }[];
   contact_updates: { contact_name: string; birthday: string | null; add_interests: string[]; relationship: string | null }[];
-  new_contacts: { name: string; ring: "family" | "inner" | "friends"; birthday: string | null; relationship: string; interests: string }[];
+  new_contacts: { name: string; group: string | null; birthday: string | null; relationship: string; interests: string }[];
   caught_up_with: string[];
 }
 
@@ -208,17 +207,21 @@ export async function chat(opts: {
   focusNotes: Note[];
   allContacts: Contact[];
   history: Message[];
+  groupNames: string[]; // all of the user's groups
+  groupsOf: (contactId: number) => string[];
+  cadenceOf: (contactId: number) => number;
 }): Promise<ChatResult> {
   const today = new Date().toISOString().slice(0, 10);
   const roster = opts.allContacts
-    .map((c) => `- ${c.name} (${c.ring}${c.relationship ? `, ${c.relationship}` : ""}${c.birthday ? `, bday ${c.birthday}` : ""})`)
+    .map((c) => `- ${c.name} (${[opts.groupsOf(c.id).join(", "), c.relationship, c.birthday ? `bday ${c.birthday}` : ""].filter(Boolean).join(", ")})`)
     .join("\n");
 
   const context = [
     `Today is ${today}.`,
+    `The user's groups: ${opts.groupNames.join(", ") || "(none)"}`,
     `Known contacts:\n${roster || "(none yet)"}`,
     opts.focus
-      ? `This conversation is about ${opts.focus.name}. Everything you know about them:\n${describeContact(opts.focus, opts.focusNotes)}`
+      ? `This conversation is about ${opts.focus.name}. Everything you know about them:\n${describeContact(opts.focus, opts.focusNotes, opts.groupsOf(opts.focus.id), opts.cadenceOf(opts.focus.id))}`
       : "This is the general conversation (not about one specific person).",
   ].join("\n\n");
 
@@ -253,8 +256,7 @@ const NUDGE_SCHEMA = {
 
 /** Write a short check-in question for each person (the bot's proactive prompts). */
 export async function writeNudges(
-  people: { contact: Contact; notes: Note[]; reason: string }[],
-  cadence: Record<Contact["ring"], number> = RING_CADENCE_DAYS,
+  people: { contact: Contact; notes: Note[]; reason: string; groups: string[]; cadence: number }[],
 ): Promise<{ contact_id: number; message: string }[]> {
   const today = new Date().toISOString().slice(0, 10);
   const system = `You are CRMe, a warm personal-relationship assistant inside a texting app. Today is ${today}.
@@ -262,7 +264,7 @@ For each person below, write ONE short text message (1-2 sentences) to the user 
 Make it specific: reference a recent note, a plan whose date is near or has passed ("How did Sam's marathon go?"), an interest, or an upcoming birthday.
 If you know little about the person, ask an easy open question about what they've been up to. Friendly tone, emoji sparingly.`;
   const body = people
-    .map((p) => `contact_id ${p.contact.id} — reason: ${p.reason}\n${describeContact(p.contact, p.notes, cadence)}`)
+    .map((p) => `contact_id ${p.contact.id} — reason: ${p.reason}\n${describeContact(p.contact, p.notes, p.groups, p.cadence)}`)
     .join("\n\n");
   const result = await askJSON<{ nudges: { contact_id: number; message: string }[] }>(
     system,

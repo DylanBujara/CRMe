@@ -5,14 +5,20 @@ project only through Claude Code. Explain what you changed in plain language, av
 app in a working, deployed-ready state.
 
 ## What the app does
+- **Groups** (migration 0004): customizable `groups` table (name, color, `cadence_days` catch-up goal, sort_order) +
+  `contact_groups` join table — a person can be in several groups. Started as Family / Inner circle / Friends (ids
+  1-3, seeded from the old `contacts.ring` column, which is kept but NO LONGER USED). Managed in Settings → Groups,
+  from the circle filter's "+", and as chips on the person card (`/api/groups`, `/api/groups/[id]`). A person's
+  colour = the filtered group, else their first group, else grey; their catch-up goal = shortest goal of their groups.
 - **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never
-  scrolls; `.app` is `position: fixed`). "Me" in the center, then 3 bands (`BANDS`): **family** (inner), **inner
-  circle** (middle), **friends** (outer). Within its band a person sits near the inner edge when recently in touch and
-  drifts outward as time passes (`distance` from `/api/state` = days since last update ÷ the circle's catch-up goal,
-  capped at 2). Outline color: green = fresh, yellow = due, red = overdue. 🎂 = birthday within 7 days. Blue dot =
-  unread bot message. Drag around the circle to spin it (momentum, inner bands spin faster — `SPIN_FACTOR`); tap an
-  empty spot for a playful spin; a tap on a person opens their chat (drags never do). Person positions are set by
-  `layoutOrbit()` via `translate` on each `<g>` so spinning doesn't rebuild the SVG.
+  scrolls; `.app` is `position: fixed`). "Me" in the center, NO rings. Distance from Me = how recently you've been in
+  touch (`days_apart` from `/api/state`, log scale `radiusFor`: today → R_MIN, 6+ months → R_MAX). Bubble size = how
+  much is going on in their life (`activity` = notes saved in the last 90 days, `sizeFor`). `placePeople` spreads
+  people by golden angle and nudges overlapping bubbles apart. Right side: vertical group filter slider (`renderFilter`,
+  All + each group; tap or slide a finger; remembered in localStorage `crme_filter`) with a "+" to add a group.
+  Outline color: green = fresh, yellow = due, red = overdue. 🎂 = birthday within 7 days. Blue dot = unread bot
+  message. Drag around the circle to spin it (momentum); tap an empty spot for a playful spin; a tap on a person opens
+  their chat (drags never do). Positions are set by `layoutOrbit()` via `translate` on each `<g>`.
 - **Bottom half**: a Messages-style conversation list that scrolls on its own, with a search bar (people by
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
   a general "CRMe" thread (`contact_id IS NULL`). Tapping a person on the circle or a row opens the chat screen.
@@ -27,13 +33,13 @@ app in a working, deployed-ready state.
   ("Choose from my contacts", `navigator.contacts.select`, shown only when supported). iPhone (no picker by default):
   "Import a contact card" = a .vcf file shared from Contacts (parsed in the browser by `src/lib/vcard.ts`; iPhone's
   yearless birthdays use year 1604 → stored as MM-DD). One person → fills the form; several → review list with a
-  circle each → `/api/contacts/import` (no duplicates by name; fills missing phone/email/birthday). Contacts have
+  group each → `/api/contacts/import` (no duplicates by name; fills missing phone/email/birthday). Contacts have
   `phone` and `email` (migration 0003). Chat header shows 💬/📞 and the person sheet shows message/call/mail, as
   `sms:` / `tel:` / `mailto:` links that open the phone's own apps.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
-  profile (name, change password), appearance (theme Auto/Light/Dark, accent + circle colours — applied as CSS
+  profile (name, change password), appearance (theme Auto/Light/Dark, accent colour — applied as CSS
   variables and cached in localStorage `crme_appearance` so `Layout.astro` applies them before first paint),
-  check-ins (on/off, interval, people per run, birthday heads-up), catch-up goals per circle, notifications,
+  check-ins (on/off, interval, people per run, birthday heads-up), Groups (add/edit/delete, colour, goal), notifications,
   export data (`/api/export`), replay tour, log out. Values live in the `settings` table via `src/lib/prefs.ts`
   (`DEFAULT_PREFS` + `validate`) and `/api/settings` (GET/PUT); password via `/api/settings/password`.
 - **Push notifications**: Web Push implemented by hand with WebCrypto (`src/lib/push-crypto.ts` = encryption,
@@ -68,7 +74,7 @@ app in a working, deployed-ready state.
 src/pages/index.astro          the whole app UI (circle, list, chat, person sheet) + client script
 src/pages/welcome.astro        first-time landing page + full-screen animated tour
 src/pages/login.astro          create account / log in page
-src/pages/api/*                JSON endpoints (state, chat, nudges, contacts, notes, threads, login, signup, logout)
+src/pages/api/*                JSON endpoints (state, chat, nudges, contacts, groups, notes, threads, search, settings, push, login, signup, logout)
 src/lib/db.ts                  all database queries + birthday/staleness helpers
 src/lib/ai.ts                  Claude prompts and JSON schemas
 src/lib/nudges.ts              check-in logic (uses prefs: interval, count, birthday lead, goals)

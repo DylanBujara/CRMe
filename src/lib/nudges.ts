@@ -1,6 +1,10 @@
 import {
   type Contact,
+  type Group,
   addMessage,
+  cadenceFor,
+  contactGroupMap,
+  listGroups,
   daysSince,
   daysUntilBirthday,
   getSetting,
@@ -10,17 +14,16 @@ import {
   setSetting,
 } from "./db";
 import { hasAI, writeNudges } from "./ai";
-import { cadences, getPrefs, localNow, type Prefs } from "./prefs";
+import { getPrefs, localNow, type Prefs } from "./prefs";
 
 /** Pick who the bot should check in about, most important first. */
-async function pickPeople(contacts: Contact[], prefs: Prefs) {
+async function pickPeople(contacts: Contact[], prefs: Prefs, groups: Group[], memberships: Map<number, number[]>) {
   const now = new Date();
-  const cadence = cadences(prefs);
   const scored: { contact: Contact; score: number; reason: string }[] = [];
   for (const c of contacts) {
     const bday = daysUntilBirthday(c.birthday, now);
     const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
-    const goal = cadence[c.ring];
+    const goal = cadenceFor(memberships.get(c.id) ?? [], groups);
     if (bday !== null && bday <= prefs.birthday_lead_days) {
       scored.push({ contact: c, score: 100 - bday, reason: bday === 0 ? "birthday is TODAY" : `birthday in ${bday} days` });
     } else if (since >= goal) {
@@ -61,17 +64,27 @@ export async function runDailyNudges(force = false): Promise<number> {
   }
   await setSetting("last_nudge_date", today);
 
-  const picked = await pickPeople(await listContacts(), prefs);
+  const [contacts, groups, memberships] = await Promise.all([listContacts(), listGroups(), contactGroupMap()]);
+  const picked = await pickPeople(contacts, prefs, groups, memberships);
   if (!picked.length) return 0;
 
   const withNotes = await Promise.all(
-    picked.map(async (p) => ({ contact: p.contact, reason: p.reason, notes: await listNotes(p.contact.id, 15) })),
+    picked.map(async (p) => {
+      const ids = memberships.get(p.contact.id) ?? [];
+      return {
+        contact: p.contact,
+        reason: p.reason,
+        notes: await listNotes(p.contact.id, 15),
+        groups: groups.filter((g) => ids.includes(g.id)).map((g) => g.name),
+        cadence: cadenceFor(ids, groups),
+      };
+    }),
   );
 
   let messages: { contact_id: number; message: string }[] = [];
   if (hasAI()) {
     try {
-      messages = await writeNudges(withNotes, cadences(prefs));
+      messages = await writeNudges(withNotes);
     } catch (err) {
       console.error("AI nudge failed, using templates", err);
     }

@@ -2,7 +2,11 @@ import type { APIRoute } from "astro";
 import {
   addMessage,
   addNote,
+  cadenceFor,
+  contactGroupMap,
   createContact,
+  findGroupByName,
+  listGroups,
   findContactByName,
   getContact,
   listContacts,
@@ -41,15 +45,26 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ messages: [userMessage, reply], changes: { notes: focus ? 1 : 0, newContacts: [] } });
   }
 
-  const [allContacts, focusNotes, history] = await Promise.all([
+  const [allContacts, focusNotes, history, groups, memberships] = await Promise.all([
     listContacts(),
     focus ? listNotes(focus.id, 25) : Promise.resolve([]),
     listMessages(contactId, 30),
+    listGroups(),
+    contactGroupMap(),
   ]);
+  const idsOf = (id: number) => memberships.get(id) ?? [];
 
   let result;
   try {
-    result = await chat({ focus, focusNotes, allContacts, history });
+    result = await chat({
+      focus,
+      focusNotes,
+      allContacts,
+      history,
+      groupNames: groups.map((g) => g.name),
+      groupsOf: (id) => groups.filter((g) => idsOf(id).includes(g.id)).map((g) => g.name),
+      cadenceOf: (id) => cadenceFor(idsOf(id), groups),
+    });
   } catch (err) {
     console.error("AI chat failed", err);
     const reply = await addMessage(contactId, "assistant", "Sorry, I had trouble thinking just now. Try again in a moment? 🙏");
@@ -60,7 +75,9 @@ export const POST: APIRoute = async ({ request }) => {
   const newContacts: string[] = [];
   for (const nc of result.new_contacts) {
     if (!nc.name.trim() || (await findContactByName(nc.name))) continue;
-    await createContact(nc);
+    // Put them in the group the AI picked; otherwise "Friends" if it exists.
+    const group = (nc.group && (await findGroupByName(nc.group))) || (await findGroupByName("Friends"));
+    await createContact({ ...nc, groupIds: group ? [group.id] : [] });
     newContacts.push(nc.name);
   }
 

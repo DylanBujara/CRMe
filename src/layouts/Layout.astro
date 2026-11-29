@@ -23,8 +23,7 @@ const { title = "CRMe" } = Astro.props;
         if (a) {
           var r = document.documentElement;
           if (a.theme === "light" || a.theme === "dark") r.dataset.theme = a.theme;
-          var vars = { blue: a.accent, family: a.color_family, inner: a.color_inner, friends: a.color_friends };
-          for (var k in vars) if (vars[k]) r.style.setProperty("--" + k, vars[k]);
+          if (a.accent) r.style.setProperty("--blue", a.accent);
         }
       } catch (e) {}
     </script>

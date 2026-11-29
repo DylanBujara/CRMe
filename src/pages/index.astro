@@ -7,11 +7,7 @@ import Layout from "../layouts/Layout.astro";
     <section class="circles">
       <header class="topbar">
         <h1>CRMe</h1>
-        <div class="legend">
-          <span><i style="background:var(--family)"></i>Family</span>
-          <span><i style="background:var(--inner)"></i>Inner</span>
-          <span><i style="background:var(--friends)"></i>Friends</span>
-        </div>
+        <span class="topbar-spacer"></span>
         <button class="icon-btn" id="settings-btn" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -19,7 +15,14 @@ import Layout from "../layouts/Layout.astro";
           <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
       </header>
-      <svg id="orbit" viewBox="-20 -20 440 440" role="img" aria-label="Your circles of family, inner circle and friends"></svg>
+      <div class="orbit-wrap">
+        <svg id="orbit" viewBox="-20 -20 440 440" role="img" aria-label="Your people. Closer to the middle means more recently in touch."></svg>
+        <!-- Group filter: slide or tap to show All / one group; + adds a new group -->
+        <nav class="gfilter" id="gfilter" aria-label="Filter by group">
+          <div class="gf-track" id="gf-track" role="radiogroup"></div>
+          <button class="gf-add" id="gf-add" type="button" aria-label="Add a group" title="Add a group">+</button>
+        </nav>
+      </div>
       <p class="hint" id="circle-hint"></p>
     </section>
 
@@ -88,10 +91,6 @@ import Layout from "../layouts/Layout.astro";
               {["#0a84ff","#5e5ce6","#bf5af2","#ff375f","#ff9f0a","#34c759","#30b0c7","#8e8e93"].map((c) => <button type="button" data-v={c} style={`background:${c}`} aria-label={c}></button>)}
             </div>
           </div>
-          <label class="row">Family colour<input type="color" id="s-color_family" /></label>
-          <label class="row">Inner circle colour<input type="color" id="s-color_inner" /></label>
-          <label class="row">Friends colour<input type="color" id="s-color_friends" /></label>
-          <button class="row link-row" id="s-colors-reset" type="button">Reset colours</button>
         </div>
 
         <h3>Check-ins</h3>
@@ -103,13 +102,10 @@ import Layout from "../layouts/Layout.astro";
         </div>
         <p class="foot">CRMe asks you about people you haven't mentioned lately, and about upcoming birthdays.</p>
 
-        <h3>Catch-up goals</h3>
-        <div class="group">
-          <label class="row"><span><i class="dot" style="background:var(--family)"></i>Family</span><select id="s-cadence_family"><option value="3">Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option><option value="30">Every month</option><option value="60">Every 2 months</option><option value="90">Every 3 months</option><option value="180">Every 6 months</option></select></label>
-          <label class="row"><span><i class="dot" style="background:var(--inner)"></i>Inner circle</span><select id="s-cadence_inner"><option value="3">Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option><option value="30">Every month</option><option value="60">Every 2 months</option><option value="90">Every 3 months</option><option value="180">Every 6 months</option></select></label>
-          <label class="row"><span><i class="dot" style="background:var(--friends)"></i>Friends</span><select id="s-cadence_friends"><option value="3">Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option><option value="30">Every month</option><option value="60">Every 2 months</option><option value="90">Every 3 months</option><option value="180">Every 6 months</option></select></label>
-        </div>
-        <p class="foot">A person's outline turns yellow once you pass this goal, and red at twice the goal.</p>
+        <h3>Groups</h3>
+        <div class="group" id="s-groups"></div>
+        <button class="row link-row add-group-row" id="s-add-group" type="button">＋ Add a group</button>
+        <p class="foot">Groups like Family, Friends, Soccer team or Book club. Each has a colour and a catch-up goal: a person's outline turns yellow once you pass the goal, and red at twice the goal. Someone in several groups uses the shortest goal.</p>
 
         <h3>Notifications</h3>
         <div class="group">
@@ -130,6 +126,29 @@ import Layout from "../layouts/Layout.astro";
     </section>
 
     <div class="toast" id="toast" role="status"></div>
+
+    <!-- ───────── Group editor (add / edit a group) ───────── -->
+    <dialog id="group-dialog" class="small-dialog">
+      <form id="group-form" method="dialog">
+        <header class="sheet-head">
+          <button type="button" class="link" id="group-cancel">Cancel</button>
+          <strong id="group-title">New Group</strong>
+          <button type="submit" class="link bold">Save</button>
+        </header>
+        <div class="fields">
+          <label>Name<input name="name" required maxlength="40" placeholder="Soccer team, Book club…" autocomplete="off" /></label>
+          <label>Catch up<select name="cadence_days">
+            <option value="3">Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option>
+            <option value="30" selected>Every month</option><option value="60">Every 2 months</option><option value="90">Every 3 months</option><option value="180">Every 6 months</option>
+          </select></label>
+        </div>
+        <div class="gd-colors">
+          <span>Colour</span>
+          <div class="swatches" id="group-colors" role="radiogroup" aria-label="Group colour"></div>
+        </div>
+        <button type="button" class="danger" id="group-delete" hidden>Delete group</button>
+      </form>
+    </dialog>
 
     <!-- ───────── Person sheet (add / edit) ───────── -->
     <dialog id="sheet">
@@ -157,13 +176,7 @@ import Layout from "../layouts/Layout.astro";
 
         <div class="fields" id="person-fields">
           <label>Name<input name="name" required placeholder="Marsha White" autocomplete="off" /></label>
-          <label>Circle
-            <select name="ring">
-              <option value="family">Family</option>
-              <option value="inner">Inner circle</option>
-              <option value="friends" selected>Friends</option>
-            </select>
-          </label>
+          <div class="chip-row"><span>Groups</span><div class="chips" id="person-groups" role="group" aria-label="Groups"></div></div>
           <label>Phone<input name="phone" type="tel" inputmode="tel" placeholder="+1 555 010 2000" autocomplete="off" /></label>
           <label>Email<input name="email" type="email" placeholder="name@example.com" autocomplete="off" /></label>
           <label>Relationship<input name="relationship" placeholder="Sister, college roommate…" /></label>
@@ -173,7 +186,7 @@ import Layout from "../layouts/Layout.astro";
 
         <!-- After picking several contacts: choose a circle for each -->
         <div class="import-review" id="import-review" hidden>
-          <p class="foot">Choose a circle for each person. Untick anyone you don't want to add.</p>
+          <p class="foot">Choose a group for each person. Untick anyone you don't want to add.</p>
           <ul id="import-list" class="import-list"></ul>
           <button type="button" class="primary-btn" id="import-add">Add people</button>
         </div>
@@ -351,25 +364,68 @@ import Layout from "../layouts/Layout.astro";
   .primary-btn { width: 100%; padding: 14px; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 600; font-size: 16px; }
   .primary-btn:disabled { opacity: .5; }
   .toast { z-index: 20; }
+  /* ───────── Groups: orbit filter, chips, editor ───────── */
+  .topbar-spacer { flex: 1; }
+  .orbit-wrap { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 4px; position: relative; }
+  .orbit-wrap #orbit { flex: 1; min-width: 0; height: 100%; }
+  .gfilter { flex: none; width: 74px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; padding: 4px 0; min-height: 0; }
+  .gf-track { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 3px; border-radius: 16px; background: color-mix(in srgb, var(--muted) 14%, transparent); overflow-y: auto; scrollbar-width: none; touch-action: none; min-height: 0; }
+  .gf-track::-webkit-scrollbar { display: none; }
+  .gf-thumb { position: absolute; left: 3px; right: 3px; border-radius: 13px; background: var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.16); transition: top .28s cubic-bezier(.3,1.3,.5,1), height .28s; pointer-events: none; }
+  .gf-item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 13px; font-size: 10.5px; font-weight: 600; line-height: 1.1; color: var(--muted); text-align: center; word-break: break-word; }
+  .gf-item[aria-checked=true] { color: var(--text); }
+  .gf-item i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+  .gf-item .all-dot { background: conic-gradient(var(--family), var(--inner), var(--friends), var(--blue), var(--family)); }
+  .gf-add { align-self: center; width: 34px; height: 34px; border-radius: 50%; background: var(--panel); color: var(--blue); font-size: 22px; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,.08); flex: none; }
+  #orbit .glow { pointer-events: none; }
+  .chip-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; font-size: 15px; border-top: 1px solid var(--line); }
+  .fields > label:first-child + .chip-row { border-top: 1px solid var(--line); }
+  .chip-row > span { padding-top: 5px; }
+  .chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 14px; font-size: 14px; border: 1.5px solid var(--line); color: var(--muted); }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; }
+  .chip[aria-pressed=true] { color: var(--text); border-color: currentColor; background: color-mix(in srgb, var(--chip) 16%, transparent); }
+  .chip[aria-pressed=true] { border-color: var(--chip); }
+  .chip.add { color: var(--blue); border-style: dashed; }
+  dialog.small-dialog { border: 0; padding: 0 0 18px; width: min(420px, calc(100% - 24px)); border-radius: 16px; background: var(--bg); color: var(--text); }
+  dialog.small-dialog::backdrop { background: rgba(0,0,0,.35); }
+  .gd-colors { margin: 14px 16px 0; background: var(--panel); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+  .small-dialog .danger { margin: 14px 16px 0; width: calc(100% - 32px); }
+  .danger[hidden] { display: none; }
+  .add-group-row { background: var(--panel); border-radius: 12px; margin-top: 8px; }
+  #s-groups:empty { display: none; }
+  .grow-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 10px; flex: none; }
+  .grow-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .grow-meta { color: var(--muted); font-size: 14px; }
 </style>
 
 <script>
   import { parseVCards } from "../lib/vcard";
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  type Ring = "family" | "inner" | "friends";
+  interface Group { id: number; name: string; color: string; cadence_days: number; sort_order: number }
   interface Contact {
-    id: number; name: string; ring: Ring; birthday: string | null; interests: string; relationship: string;
-    phone: string; email: string; last_contacted_at: string | null; staleness: number; distance: number; days_until_birthday: number | null; days_since_contact: number | null;
+    id: number; name: string; birthday: string | null; interests: string; relationship: string;
+    phone: string; email: string; last_contacted_at: string | null; group_ids: number[];
+    staleness: number; days_apart: number; activity: number; days_until_birthday: number | null; days_since_contact: number | null;
   }
   interface Thread { contact_id: number | null; last_message: string; last_role: string; last_at: string; unread: number }
   interface Message { id: number; role: "user" | "assistant"; content: string; created_at: string }
   interface Note { id: number; kind: string; content: string; event_date: string | null; created_at: string }
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-  const RING_COLOR: Record<Ring, string> = { family: "var(--family)", inner: "var(--inner)", friends: "var(--friends)" };
+  const NO_GROUP_COLOR = "#8e8e93";
   const STALE_COLOR = ["var(--green)", "var(--yellow)", "var(--red)"];
 
-  let state: { aiEnabled: boolean; contacts: Contact[]; threads: Thread[] } = { aiEnabled: false, contacts: [], threads: [] };
+  let state: { aiEnabled: boolean; contacts: Contact[]; threads: Thread[]; groups: Group[] } = { aiEnabled: false, contacts: [], threads: [], groups: [] };
+  const groupById = (id: number) => state.groups.find((g) => g.id === id);
+  /** A person's colour: the group being filtered, else their first group, else grey. */
+  function colorOf(c: Contact) {
+    if (typeof filter === "number" && c.group_ids.includes(filter)) return groupById(filter)?.color ?? NO_GROUP_COLOR;
+    return (c.group_ids.length && groupById(c.group_ids[0])?.color) || NO_GROUP_COLOR;
+  }
+  const groupNames = (c: Contact) => c.group_ids.map((id) => groupById(id)?.name).filter(Boolean).join(", ");
+  // Which group the circle shows: "all" or a group id (remembered on this device)
+  let filter: "all" | number = (() => { try { const v = localStorage.getItem("crme_filter"); return v && v !== "all" ? Number(v) : "all"; } catch { return "all"; } })();
   let currentThread: "general" | number | null = null;
   let editingId: number | null = null;
 
@@ -394,69 +450,137 @@ import Layout from "../layouts/Layout.astro";
   function avatarHTML(c: Contact | null, size = 46) {
     if (!c) return `<span class="t-avatar" style="background:var(--blue);width:${size}px;height:${size}px;flex-basis:${size}px">
       <svg viewBox="0 0 24 24" width="${size * 0.5}" height="${size * 0.5}"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg></span>`;
-    return `<span class="t-avatar" style="background:${RING_COLOR[c.ring]};width:${size}px;height:${size}px;flex-basis:${size}px">${esc(initials(c.name))}</span>`;
+    return `<span class="t-avatar" style="background:${colorOf(c)};width:${size}px;height:${size}px;flex-basis:${size}px">${esc(initials(c.name))}</span>`;
   }
 
   // ───────── Circle (top half) ─────────
-  // Each circle is a band. A person sits near the INNER edge of their band when you've been in touch recently and
-  // drifts to the OUTER edge as time passes (distance from /api/state: 0 = just caught up, 1 = at goal, 2 = long overdue).
-  // Drag around the circle to spin it (with momentum); tap an empty spot for a fun spin. Tapping a person opens their chat.
+  // No rings: distance from "Me" = how recently you've been in touch (days_apart, on a gentle log scale), and
+  // bubble size = how much is going on in their life (notes saved in the last 90 days). Filter by group on the right.
+  // Drag around the circle to spin it (momentum); tap an empty spot for a playful spin; tap a person to open their chat.
   const C = 200;
-  const BANDS: Record<Ring, [number, number]> = { family: [52, 94], inner: [102, 144], friends: [152, 194] };
-  const SPIN_FACTOR: Record<Ring, number> = { family: 1.25, inner: 1, friends: 0.8 }; // inner rings spin a bit faster
-  const spin: Record<Ring, number> = { family: 0, inner: 0.45, friends: 0.9 };
-  let orbitPeople: { el: SVGGElement; ring: Ring; base: number; r: number }[] = [];
+  const R_MIN = 62, R_MAX = 194; // just caught up → R_MIN; 6+ months apart → R_MAX
+  let spinAngle = 0;
+  let orbitPeople: { el: SVGGElement; base: number; r: number }[] = [];
+  const radiusFor = (days: number) => R_MIN + (R_MAX - R_MIN) * Math.min(1, Math.log1p(Math.max(0, days)) / Math.log1p(180));
+  const sizeFor = (activity: number, crowd: number) => Math.min(29, 14 + 4 * Math.sqrt(activity)) * crowd;
 
   function layoutOrbit() {
     for (const p of orbitPeople) {
-      const a = p.base + spin[p.ring];
+      const a = p.base + spinAngle;
       p.el.setAttribute("transform", `translate(${(C + p.r * Math.cos(a)).toFixed(1)} ${(C + p.r * Math.sin(a)).toFixed(1)})`);
     }
+  }
+
+  function visiblePeople() {
+    return filter === "all" ? state.contacts : state.contacts.filter((c) => c.group_ids.includes(filter as number));
+  }
+
+  /** Spread people around the circle and nudge apart any that overlap (their distance from Me never changes). */
+  function placePeople(people: Contact[]) {
+    const crowd = Math.max(0.55, Math.min(1, Math.sqrt(30 / Math.max(1, people.length))));
+    const items = [...people]
+      .sort((a, b) => a.days_apart - b.days_apart || a.id - b.id)
+      .map((c, i) => ({ c, r: radiusFor(c.days_apart), size: sizeFor(c.activity, crowd), a: -Math.PI / 2 + i * 2.39996 })); // golden angle
+    for (let iter = 0; iter < 60; iter++) {
+      let moved = false;
+      for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+        const p = items[i], q = items[j];
+        const dx = p.r * Math.cos(p.a) - q.r * Math.cos(q.a), dy = p.r * Math.sin(p.a) - q.r * Math.sin(q.a);
+        const gap = p.size + q.size + 7 - Math.hypot(dx, dy);
+        if (gap > 0) {
+          let d = Math.atan2(Math.sin(p.a - q.a), Math.cos(p.a - q.a)) || 0.01;
+          const push = (gap / Math.max(30, (p.r + q.r) / 2)) * 0.5 * Math.sign(d);
+          p.a += push; q.a -= push; moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    return items;
   }
 
   function renderOrbit() {
     const svg = $("orbit") as unknown as SVGSVGElement;
     const unread = new Set(state.threads.filter((t) => t.unread > 0 && t.contact_id !== null).map((t) => t.contact_id));
-    let html = "";
-    (["friends", "inner", "family"] as Ring[]).forEach((ring) => {
-      const [lo, hi] = BANDS[ring];
-      html += `<circle class="band" cx="${C}" cy="${C}" r="${(lo + hi) / 2}" stroke-width="${hi - lo}" stroke="${RING_COLOR[ring]}"/>`;
-      html += `<circle class="ring" cx="${C}" cy="${C}" r="${hi}" stroke="${RING_COLOR[ring]}"/>`;
-    });
-    html += `<g class="person" tabindex="0" data-thread="general" aria-label="Me — general chat">
-      <circle cx="${C}" cy="${C}" r="30" fill="var(--blue)"/>
-      <text x="${C}" y="${C + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">Me</text></g>`;
-
-    const placed: { ring: Ring; base: number; r: number }[] = [];
-    (["family", "inner", "friends"] as Ring[]).forEach((ring) => {
-      const people = state.contacts.filter((c) => c.ring === ring);
-      const [lo, hi] = BANDS[ring];
-      const n = people.length;
-      const size = Math.max(11, Math.min(20, (2 * Math.PI * ((lo + hi) / 2)) / Math.max(n, 1) / 2.4));
-      people.forEach((c, i) => {
-        const r = lo + (hi - lo) * Math.min(1, Math.max(0, c.distance / 2));
-        placed.push({ ring, base: -Math.PI / 2 + (i / n) * 2 * Math.PI, r });
-        const bday = c.days_until_birthday !== null && c.days_until_birthday <= 7;
-        const since = c.days_since_contact === null ? "no updates yet" : c.days_since_contact === 0 ? "updated today" : `last update ${c.days_since_contact}d ago`;
-        html += `<g class="person" tabindex="0" data-thread="${c.id}" aria-label="${esc(c.name)}, ${since}">
-          <title>${esc(c.name)}${c.relationship ? ` · ${esc(c.relationship)}` : ""} · ${since}</title>
-          <circle r="${size + 3}" fill="var(--bg)" stroke="${STALE_COLOR[c.staleness]}" stroke-width="2.5"/>
-          <circle class="face" r="${size}" fill="${RING_COLOR[ring]}"/>
-          <text y="${size * 0.35}" text-anchor="middle" font-size="${size * 0.9}" font-weight="600" fill="#fff">${esc(initials(c.name))}</text>
-          ${unread.has(c.id) ? `<circle cx="${size * 0.8}" cy="${-size * 0.8}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` : ""}
-          ${bday ? `<text x="${-size * 0.95}" y="${-size * 0.55}" font-size="13">🎂</text>` : ""}
-        </g>`;
-      });
-    });
+    const people = visiblePeople();
+    let html = `<defs><radialGradient id="glow"><stop offset="0" stop-color="var(--blue)" stop-opacity=".16"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></radialGradient></defs>
+      <circle class="glow" cx="${C}" cy="${C}" r="${R_MAX + 20}" fill="url(#glow)"/>
+      <g class="person" tabindex="0" data-thread="general" aria-label="Me — general chat">
+        <circle cx="${C}" cy="${C}" r="30" fill="var(--blue)"/>
+        <text x="${C}" y="${C + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">Me</text></g>`;
+    const items = placePeople(people);
+    for (const { c, size } of items) {
+      const bday = c.days_until_birthday !== null && c.days_until_birthday <= 7;
+      const since = c.days_since_contact === null ? "no updates yet" : c.days_since_contact === 0 ? "updated today" : `last update ${c.days_since_contact}d ago`;
+      const going = c.activity ? `${c.activity} recent note${c.activity === 1 ? "" : "s"}` : "no recent notes";
+      html += `<g class="person" tabindex="0" data-thread="${c.id}" aria-label="${esc(c.name)}, ${since}, ${going}">
+        <title>${esc(c.name)}${groupNames(c) ? ` · ${esc(groupNames(c))}` : ""} · ${since} · ${going}</title>
+        <circle r="${(size + 3).toFixed(1)}" fill="var(--bg)" stroke="${STALE_COLOR[c.staleness]}" stroke-width="2.5"/>
+        <circle class="face" r="${size.toFixed(1)}" fill="${colorOf(c)}"/>
+        <text y="${(size * 0.35).toFixed(1)}" text-anchor="middle" font-size="${(size * 0.85).toFixed(1)}" font-weight="600" fill="#fff">${esc(initials(c.name))}</text>
+        ${unread.has(c.id) ? `<circle cx="${(size * 0.8).toFixed(1)}" cy="${(-size * 0.8).toFixed(1)}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` : ""}
+        ${bday ? `<text x="${(-size * 0.95).toFixed(1)}" y="${(-size * 0.55).toFixed(1)}" font-size="13">🎂</text>` : ""}
+      </g>`;
+    }
     svg.innerHTML = html;
     const els = [...svg.querySelectorAll<SVGGElement>('.person:not([data-thread="general"])')];
-    orbitPeople = placed.map((p, i) => ({ ...p, el: els[i] }));
+    orbitPeople = items.map((it, i) => ({ el: els[i], base: it.a, r: it.r }));
     layoutOrbit();
 
-    const due = state.contacts.filter((c) => c.staleness > 0).length;
+    const g = typeof filter === "number" ? groupById(filter) : null;
+    const due = people.filter((c) => c.staleness > 0).length;
     $("circle-hint").textContent = state.contacts.length === 0
       ? "Tap + to add your first person, or text CRMe below."
-      : `${state.contacts.length} people · ${due} due for a catch-up · closer to you = more recently in touch · drag to spin`;
+      : g && !people.length
+        ? `No one in ${g.name} yet. Open someone's card (tap their name in a chat) to add them.`
+        : `${people.length} ${g ? `in ${g.name}` : "people"} · ${due} due for a catch-up · closer = more recently in touch · bigger = more going on`;
+  }
+
+  // ───────── Group filter (right side) ─────────
+  function renderFilter() {
+    if (typeof filter === "number" && !groupById(filter)) filter = "all";
+    const items = [{ id: "all", name: "All", color: "" }, ...state.groups.map((g) => ({ id: String(g.id), name: g.name, color: g.color }))];
+    $("gf-track").innerHTML = `<span class="gf-thumb" id="gf-thumb"></span>` + items.map((it) => `
+      <button type="button" class="gf-item" role="radio" data-filter="${it.id}" aria-checked="${String(filter) === it.id}" title="${esc(it.name)}">
+        <i class="${it.color ? "" : "all-dot"}" style="${it.color ? `background:${it.color}` : ""}"></i>${esc(it.name.length > 14 ? it.name.slice(0, 13) + "…" : it.name)}
+      </button>`).join("");
+    moveThumb(false);
+  }
+  function moveThumb(animate = true) {
+    const active = $("gf-track").querySelector<HTMLElement>('[aria-checked="true"]');
+    const thumb = $("gf-thumb");
+    if (!active || !thumb) return;
+    if (!animate) thumb.style.transition = "none";
+    thumb.style.top = `${active.offsetTop}px`;
+    thumb.style.height = `${active.offsetHeight}px`;
+    if (!animate) requestAnimationFrame(() => (thumb.style.transition = ""));
+    active.scrollIntoView({ block: "nearest" });
+  }
+  function setFilter(v: "all" | number) {
+    if (v === filter) return;
+    filter = v;
+    try { localStorage.setItem("crme_filter", String(v)); } catch {}
+    $("gf-track").querySelectorAll<HTMLElement>(".gf-item").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.filter === String(v))));
+    moveThumb();
+    renderOrbit();
+  }
+  {
+    // Tap an option, or slide your finger up/down the filter to move between groups.
+    const track = $("gf-track");
+    let sliding = false;
+    const pick = (e: PointerEvent) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(".gf-item");
+      if (el) setFilter(el.dataset.filter === "all" ? "all" : Number(el.dataset.filter));
+    };
+    track.addEventListener("pointerdown", (e) => { sliding = true; track.setPointerCapture(e.pointerId); pick(e); });
+    track.addEventListener("pointermove", (e) => { if (sliding) pick(e); });
+    track.addEventListener("pointerup", () => (sliding = false));
+    track.addEventListener("pointercancel", () => (sliding = false));
+    track.addEventListener("keydown", (e) => {
+      const ids = ["all", ...state.groups.map((g) => g.id)] as ("all" | number)[];
+      const i = ids.indexOf(filter);
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); setFilter(ids[Math.min(ids.length - 1, i + 1)]); }
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); setFilter(ids[Math.max(0, i - 1)]); }
+    });
   }
 
   // ── Spinning ──
@@ -465,7 +589,7 @@ import Layout from "../layouts/Layout.astro";
   let spinFrame = 0;
   let suppressClick = false;
   function rotateBy(delta: number) {
-    for (const ring of Object.keys(spin) as Ring[]) spin[ring] += delta * SPIN_FACTOR[ring];
+    spinAngle += delta;
     layoutOrbit();
   }
   function coast() {
@@ -554,6 +678,7 @@ import Layout from "../layouts/Layout.astro";
 
   async function refresh() {
     state = await api("/api/state");
+    renderFilter();
     renderOrbit();
     renderThreads();
   }
@@ -652,6 +777,29 @@ import Layout from "../layouts/Layout.astro";
   }
 
   // ───────── Person sheet ─────────
+  // ── Group chips on the person card ──
+  function defaultGroupIds(): number[] {
+    if (typeof filter === "number") return [filter];
+    const friends = state.groups.find((g) => g.name.toLowerCase() === "friends");
+    return friends ? [friends.id] : [];
+  }
+  function renderPersonGroups(selected: number[]) {
+    $("person-groups").innerHTML = state.groups.map((g) =>
+      `<button type="button" class="chip" data-group="${g.id}" aria-pressed="${selected.includes(g.id)}" style="--chip:${g.color}"><i style="background:${g.color}"></i>${esc(g.name)}</button>`,
+    ).join("") + `<button type="button" class="chip add" data-new-group>＋ New</button>`;
+  }
+  const selectedGroupIds = () =>
+    [...$("person-groups").querySelectorAll<HTMLElement>('[aria-pressed="true"]')].map((b) => Number(b.dataset.group));
+  $("person-groups").addEventListener("click", (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>(".chip");
+    if (!chip) return;
+    if (chip.hasAttribute("data-new-group")) {
+      openGroupDialog(null, (g) => renderPersonGroups([...selectedGroupIds(), g.id]));
+      return;
+    }
+    chip.setAttribute("aria-pressed", String(chip.getAttribute("aria-pressed") !== "true"));
+  });
+
   function setSheetMode(mode: "add" | "edit" | "review") {
     $("import-box").hidden = mode !== "add";
     $("contact-actions").hidden = mode !== "edit";
@@ -667,11 +815,14 @@ import Layout from "../layouts/Layout.astro";
     const form = $("person-form") as HTMLFormElement;
     form.reset();
     setSheetMode(id ? "edit" : "add");
+    // New person: start in the group you're looking at (or "Friends").
+    renderPersonGroups(id ? [] : defaultGroupIds());
     if (id) {
       const { contact, notes } = await api<{ contact: Contact; notes: Note[] }>(`/api/contacts/${id}`);
-      for (const k of ["name", "ring", "phone", "email", "relationship", "birthday", "interests"] as const) {
+      for (const k of ["name", "phone", "email", "relationship", "birthday", "interests"] as const) {
         (form.elements.namedItem(k) as HTMLInputElement).value = (contact[k] as string) ?? "";
       }
+      renderPersonGroups(contact.group_ids ?? []);
       renderContactActions(contact);
       $("notes").innerHTML = notes.length
         ? notes.map((n) => `<li><span class="n-text">${esc(n.content)}<span class="n-meta">${n.kind.replace("_", " ")} · ${new Date(n.created_at).toLocaleDateString()}${n.event_date ? ` · for ${n.event_date}` : ""}</span></span><button type="button" class="n-del" data-note="${n.id}" aria-label="Delete note">×</button></li>`).join("")
@@ -711,7 +862,7 @@ import Layout from "../layouts/Layout.astro";
     $("import-list").innerHTML = picked.map((c, i) => `<li data-i="${i}">
         <input type="checkbox" checked aria-label="Add ${esc(c.name)}" />
         <div class="il-body"><div class="il-name">${esc(c.name)}</div><div class="il-meta">${esc([c.phone, c.email, c.birthday ? `🎂 ${c.birthday}` : ""].filter(Boolean).join(" · ") || "No phone number")}</div></div>
-        <select aria-label="Circle for ${esc(c.name)}"><option value="family">Family</option><option value="inner">Inner</option><option value="friends" selected>Friends</option></select>
+        <select aria-label="Group for ${esc(c.name)}"><option value="">No group</option>${state.groups.map((g) => `<option value="${g.id}" ${defaultGroupIds()[0] === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
       </li>`).join("");
     updateImportButton();
     setSheetMode("review");
@@ -731,7 +882,7 @@ import Layout from "../layouts/Layout.astro";
   $("import-add").addEventListener("click", async () => {
     const contacts = [...$("import-list").querySelectorAll<HTMLLIElement>("li")]
       .filter((li) => li.querySelector<HTMLInputElement>("input")!.checked)
-      .map((li) => ({ ...picked[Number(li.dataset.i)], ring: li.querySelector("select")!.value }));
+      .map((li) => ({ ...picked[Number(li.dataset.i)], group_id: Number(li.querySelector("select")!.value) || undefined }));
     const r = await api<{ added: string[]; updated: string[] }>("/api/contacts/import", { method: "POST", body: JSON.stringify({ contacts }) });
     ($("sheet") as HTMLDialogElement).close();
     await refresh();
@@ -760,7 +911,7 @@ import Layout from "../layouts/Layout.astro";
 
   $("person-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.target as HTMLFormElement)) as Record<string, string>;
+    const data: Record<string, unknown> = { ...Object.fromEntries(new FormData(e.target as HTMLFormElement)), group_ids: selectedGroupIds() };
     if (editingId) await api(`/api/contacts/${editingId}`, { method: "PUT", body: JSON.stringify(data) });
     else await api("/api/contacts", { method: "POST", body: JSON.stringify(data) });
     ($("sheet") as HTMLDialogElement).close();
@@ -784,11 +935,10 @@ import Layout from "../layouts/Layout.astro";
 
   // ───────── Settings ─────────
   interface Prefs {
-    theme: "system" | "light" | "dark"; accent: string; color_family: string; color_inner: string; color_friends: string;
+    theme: "system" | "light" | "dark"; accent: string;
     nudges_enabled: boolean; nudge_interval_days: number; nudges_per_day: number; birthday_lead_days: number;
-    cadence_family: number; cadence_inner: number; cadence_friends: number; notify_hour: number; timezone: string;
+    notify_hour: number; timezone: string;
   }
-  const DEFAULT_COLORS = { accent: "#0a84ff", color_family: "#ff9f0a", color_inner: "#bf5af2", color_friends: "#30b0c7" };
   let prefs: Prefs | null = null;
   let pushKey = "";
   let pushDevices = 0;
@@ -797,10 +947,9 @@ import Layout from "../layouts/Layout.astro";
   function applyAppearance(p: Prefs) {
     const r = document.documentElement;
     if (p.theme === "system") delete r.dataset.theme; else r.dataset.theme = p.theme;
-    const vars: Record<string, string> = { blue: p.accent, family: p.color_family, inner: p.color_inner, friends: p.color_friends };
-    for (const [k, v] of Object.entries(vars)) r.style.setProperty(`--${k}`, v);
+    r.style.setProperty("--blue", p.accent);
     try {
-      localStorage.setItem("crme_appearance", JSON.stringify({ theme: p.theme, accent: p.accent, color_family: p.color_family, color_inner: p.color_inner, color_friends: p.color_friends }));
+      localStorage.setItem("crme_appearance", JSON.stringify({ theme: p.theme, accent: p.accent }));
     } catch {}
   }
 
@@ -819,7 +968,6 @@ import Layout from "../layouts/Layout.astro";
     applyAppearance(prefs);
     fillSettings();
     if (!quiet) toast("Saved");
-    if (Object.keys(patch).some((k) => k.startsWith("cadence_") || k.startsWith("color_"))) refresh();
   }
 
   function fillSettings() {
@@ -827,9 +975,8 @@ import Layout from "../layouts/Layout.astro";
     const p = prefs;
     $("s-theme").querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === p.theme)));
     $("s-accent").querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === p.accent)));
-    for (const k of ["color_family", "color_inner", "color_friends"] as const) ($(`s-${k}`) as HTMLInputElement).value = p[k];
     ($("s-nudges_enabled") as HTMLInputElement).checked = p.nudges_enabled;
-    for (const k of ["nudge_interval_days", "nudges_per_day", "birthday_lead_days", "cadence_family", "cadence_inner", "cadence_friends", "notify_hour"] as const) {
+    for (const k of ["nudge_interval_days", "nudges_per_day", "birthday_lead_days", "notify_hour"] as const) {
       const sel = $(`s-${k}`) as unknown as HTMLSelectElement;
       if (![...sel.options].some((o) => o.value === String(p[k]))) sel.add(new Option(String(p[k]), String(p[k])));
       sel.value = String(p[k]);
@@ -858,6 +1005,7 @@ import Layout from "../layouts/Layout.astro";
     $("settings").setAttribute("aria-hidden", "false");
     history.pushState({ settings: 1 }, "");
     loadSettings();
+    renderGroupSettings();
   }
   function closeSettings() {
     settingsOpen = false;
@@ -889,16 +1037,86 @@ import Layout from "../layouts/Layout.astro";
   // Appearance
   $("s-theme").addEventListener("click", (e) => { const v = (e.target as HTMLElement).closest<HTMLElement>("[data-v]")?.dataset.v; if (v) savePrefs({ theme: v }); });
   $("s-accent").addEventListener("click", (e) => { const v = (e.target as HTMLElement).closest<HTMLElement>("[data-v]")?.dataset.v; if (v) savePrefs({ accent: v }); });
-  for (const k of ["color_family", "color_inner", "color_friends"] as const) {
-    const input = $(`s-${k}`) as HTMLInputElement;
-    input.addEventListener("input", () => document.documentElement.style.setProperty(`--${k.replace("color_", "")}`, input.value)); // live preview
-    input.addEventListener("change", () => savePrefs({ [k]: input.value }));
+  // ── Groups (Settings list + the add/edit dialog, also opened from the circle filter's "+") ──
+  const GROUP_COLORS = ["#ff9f0a", "#bf5af2", "#30b0c7", "#34c759", "#ff375f", "#5e5ce6", "#0a84ff", "#ffd60a", "#ac8e68", "#ff6482", "#64d2ff", "#8e8e93"];
+  const goalLabel = (d: number) => ({ 3: "Every 3 days", 7: "Every week", 14: "Every 2 weeks", 30: "Every month", 60: "Every 2 months", 90: "Every 3 months", 180: "Every 6 months" } as Record<number, string>)[d] ?? `Every ${d} days`;
+  function renderGroupSettings() {
+    $("s-groups").innerHTML = state.groups.map((g) => {
+      const n = state.contacts.filter((c) => c.group_ids.includes(g.id)).length;
+      return `<button type="button" class="row" data-edit-group="${g.id}"><span class="grow-dot" style="background:${g.color}"></span>
+        <span class="grow-name">${esc(g.name)}</span><span class="grow-meta">${n} · ${goalLabel(g.cadence_days)}</span><span class="chev muted">›</span></button>`;
+    }).join("");
   }
-  $("s-colors-reset").addEventListener("click", () => savePrefs({ ...DEFAULT_COLORS }));
+  $("s-groups").addEventListener("click", (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>("[data-edit-group]")?.dataset.editGroup;
+    if (id) openGroupDialog(groupById(Number(id)) ?? null);
+  });
+  $("s-add-group").addEventListener("click", () => openGroupDialog(null));
 
-  // Check-ins, goals, notification time
+  let editingGroup: Group | null = null;
+  let afterGroupSave: ((g: Group) => void) | null = null;
+  function openGroupDialog(g: Group | null, onSaved?: (g: Group) => void) {
+    editingGroup = g;
+    afterGroupSave = onSaved ?? null;
+    const form = $("group-form") as HTMLFormElement;
+    form.reset();
+    $("group-title").textContent = g ? "Edit Group" : "New Group";
+    $("group-delete").hidden = !g;
+    (form.elements.namedItem("name") as HTMLInputElement).value = g?.name ?? "";
+    const goal = form.elements.namedItem("cadence_days") as unknown as HTMLSelectElement;
+    const days = String(g?.cadence_days ?? 30);
+    if (![...goal.options].some((o) => o.value === days)) goal.add(new Option(goalLabel(Number(days)), days));
+    goal.value = days;
+    const used = new Set(state.groups.map((x) => x.color));
+    const color = g?.color ?? GROUP_COLORS.find((c) => !used.has(c)) ?? GROUP_COLORS[0];
+    $("group-colors").innerHTML = GROUP_COLORS.map((c) => `<button type="button" data-v="${c}" style="background:${c}" aria-label="${c}" aria-checked="${c === color}"></button>`).join("");
+    ($("group-dialog") as HTMLDialogElement).showModal();
+    if (!g) (form.elements.namedItem("name") as HTMLInputElement).focus();
+  }
+  $("group-colors").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-v]");
+    if (!b) return;
+    $("group-colors").querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+  });
+  $("group-cancel").addEventListener("click", () => ($("group-dialog") as HTMLDialogElement).close());
+  $("group-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const body = {
+      name: (form.elements.namedItem("name") as HTMLInputElement).value.trim(),
+      cadence_days: Number((form.elements.namedItem("cadence_days") as unknown as HTMLSelectElement).value),
+      color: $("group-colors").querySelector<HTMLElement>('[aria-checked="true"]')?.dataset.v,
+    };
+    if (!body.name) return;
+    let saved: Group;
+    if (editingGroup) {
+      await api(`/api/groups/${editingGroup.id}`, { method: "PUT", body: JSON.stringify(body) });
+      saved = { ...editingGroup, ...body, color: body.color ?? editingGroup.color };
+    } else {
+      saved = (await api<{ group: Group }>("/api/groups", { method: "POST", body: JSON.stringify(body) })).group;
+    }
+    ($("group-dialog") as HTMLDialogElement).close();
+    await refresh();
+    renderGroupSettings();
+    toast(editingGroup ? "Group saved" : `Added “${saved.name}”`);
+    afterGroupSave?.(saved);
+  });
+  $("group-delete").addEventListener("click", async () => {
+    const g = editingGroup;
+    if (!g || !confirm(`Delete the group “${g.name}”? The people in it stay in CRMe.`)) return;
+    await api(`/api/groups/${g.id}`, { method: "DELETE" });
+    ($("group-dialog") as HTMLDialogElement).close();
+    if (filter === g.id) setFilter("all");
+    await refresh();
+    renderGroupSettings();
+    toast("Group deleted");
+  });
+  // "+" under the circle filter: make a group and switch the circle to it
+  $("gf-add").addEventListener("click", () => openGroupDialog(null, (g) => setFilter(g.id)));
+
+  // Check-ins, notification time
   $("s-nudges_enabled").addEventListener("change", (e) => savePrefs({ nudges_enabled: (e.target as HTMLInputElement).checked }));
-  for (const k of ["nudge_interval_days", "nudges_per_day", "birthday_lead_days", "cadence_family", "cadence_inner", "cadence_friends", "notify_hour"]) {
+  for (const k of ["nudge_interval_days", "nudges_per_day", "birthday_lead_days", "notify_hour"]) {
     $(`s-${k}`).addEventListener("change", (e) => savePrefs({ [k]: Number((e.target as HTMLSelectElement).value) }).then(() => { if (k === "notify_hour") updatePushUI(); }));
   }
 
@@ -1000,7 +1218,7 @@ import Layout from "../layouts/Layout.astro";
     if (people.length) {
       html += `<div class="sr-h">People</div><ul class="threads sr-list">` + people.map((c) => `<li><button data-thread="${c.id}">
           ${avatarHTML(c)}<span class="t-body"><span class="t-row"><span class="t-name">${snippet(c.name, q)}</span></span>
-          <span class="t-preview">${esc([c.relationship, c.phone].filter(Boolean).join(" · ") || ({ family: "Family", inner: "Inner circle", friends: "Friends" } as const)[c.ring])}</span></span></button></li>`).join("") + `</ul>`;
+          <span class="t-preview">${esc([groupNames(c), c.relationship, c.phone].filter(Boolean).join(" · ") || "No group")}</span></span></button></li>`).join("") + `</ul>`;
     }
     const msgs = results.filter((m) => m.contact_id === null || byId.has(m.contact_id));
     if (msgs.length) {

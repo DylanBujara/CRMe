@@ -4,7 +4,7 @@ import { json } from "../../../lib/http";
 
 interface Incoming {
   name?: string;
-  ring?: string;
+  group_id?: number;
   phone?: string;
   email?: string;
   birthday?: string | null;
@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request }) => {
       }
       continue;
     }
-    await createContact({ name, ring: c.ring, phone: c.phone, email: c.email, birthday });
+    await createContact({ name, groupIds: c.group_id ? [Number(c.group_id)] : [], phone: c.phone, email: c.email, birthday });
     added.push(name);
   }
   return json({ added, updated });

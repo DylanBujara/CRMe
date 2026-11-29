@@ -1,15 +1,21 @@
 import { env } from "cloudflare:workers";
 
-export type Ring = "family" | "inner" | "friends";
-export const RINGS: Ring[] = ["family", "inner", "friends"];
+/** Catch-up goal (days) for someone who isn't in any group. */
+export const DEFAULT_CADENCE_DAYS = 30;
 
-/** Default "catch up every N days" goals per ring (the owner can change them in Settings → prefs.ts). */
-export const RING_CADENCE_DAYS: Record<Ring, number> = { family: 7, inner: 14, friends: 30 };
+/** A customizable group ("Family", "Soccer team", …). Contacts can be in several (table contact_groups). */
+export interface Group {
+  id: number;
+  name: string;
+  color: string;
+  cadence_days: number; // "catch up every N days" goal
+  sort_order: number;
+}
 
 export interface Contact {
   id: number;
   name: string;
-  ring: Ring;
+  ring: string; // legacy column from before groups existed — not used any more
   birthday: string | null;
   interests: string;
   relationship: string;
@@ -60,18 +66,93 @@ export async function findContactByName(name: string): Promise<Contact | null> {
   );
 }
 
+// ───────── Groups ─────────
+export async function listGroups(): Promise<Group[]> {
+  const { results } = await db()
+    .prepare("SELECT id, name, color, cadence_days, sort_order FROM groups ORDER BY sort_order, id")
+    .all<Group>();
+  return results;
+}
+
+export async function createGroup(g: { name: string; color: string; cadence_days: number }): Promise<Group> {
+  return (await db()
+    .prepare(
+      `INSERT INTO groups (name, color, cadence_days, sort_order)
+       VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM groups)) RETURNING id, name, color, cadence_days, sort_order`,
+    )
+    .bind(g.name, g.color, g.cadence_days)
+    .first<Group>())!;
+}
+
+export async function updateGroup(id: number, g: Partial<Pick<Group, "name" | "color" | "cadence_days" | "sort_order">>) {
+  const keys = (["name", "color", "cadence_days", "sort_order"] as const).filter((k) => g[k] !== undefined);
+  if (!keys.length) return;
+  await db()
+    .prepare(`UPDATE groups SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`)
+    .bind(...keys.map((k) => g[k]), id)
+    .run();
+}
+
+/** Deletes the group only — the people in it are kept. */
+export async function deleteGroup(id: number) {
+  await db().prepare("DELETE FROM groups WHERE id = ?").bind(id).run();
+}
+
+/** contact id → group ids (in group order). */
+export async function contactGroupMap(): Promise<Map<number, number[]>> {
+  const { results } = await db()
+    .prepare("SELECT cg.contact_id, cg.group_id FROM contact_groups cg JOIN groups g ON g.id = cg.group_id ORDER BY g.sort_order, g.id")
+    .all<{ contact_id: number; group_id: number }>();
+  const map = new Map<number, number[]>();
+  for (const r of results) map.set(r.contact_id, [...(map.get(r.contact_id) ?? []), r.group_id]);
+  return map;
+}
+
+export async function getContactGroupIds(contactId: number): Promise<number[]> {
+  return (await contactGroupMap()).get(contactId) ?? [];
+}
+
+export async function setContactGroups(contactId: number, groupIds: number[]) {
+  const ids = [...new Set(groupIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  await db().batch([
+    db().prepare("DELETE FROM contact_groups WHERE contact_id = ?").bind(contactId),
+    ...ids.map((g) =>
+      db().prepare("INSERT OR IGNORE INTO contact_groups (contact_id, group_id) SELECT ?, id FROM groups WHERE id = ?").bind(contactId, g),
+    ),
+  ]);
+}
+
+/** Finds a group by name (case-insensitive), e.g. when the AI says "add Sam to Soccer team". */
+export async function findGroupByName(name: string): Promise<Group | null> {
+  return db()
+    .prepare("SELECT id, name, color, cadence_days, sort_order FROM groups WHERE name = ? COLLATE NOCASE")
+    .bind(name.trim())
+    .first<Group>();
+}
+
+/** A person's catch-up goal = the shortest goal among their groups. */
+export function cadenceFor(groupIds: number[], groups: Group[]): number {
+  const goals = groups.filter((g) => groupIds.includes(g.id)).map((g) => g.cadence_days);
+  return goals.length ? Math.min(...goals) : DEFAULT_CADENCE_DAYS;
+}
+
+/** contact id → number of notes saved since `sinceIso` ("how much is going on in their life"). */
+export async function activityCounts(sinceIso: string): Promise<Map<number, number>> {
+  const { results } = await db()
+    .prepare("SELECT contact_id, COUNT(*) AS n FROM notes WHERE created_at > ? GROUP BY contact_id")
+    .bind(sinceIso)
+    .all<{ contact_id: number; n: number }>();
+  return new Map(results.map((r) => [r.contact_id, r.n]));
+}
+
 /** Keep phone numbers readable but drop junk characters (keeps digits, +, spaces, dashes, brackets, dots). */
 export function cleanPhone(phone: unknown): string {
   return String(phone ?? "").replace(/[^\d+\-().\s]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
 }
 
-export function normalizeRing(r: unknown): Ring {
-  return RINGS.includes(r as Ring) ? (r as Ring) : "friends";
-}
-
 export async function createContact(input: {
   name: string;
-  ring?: string;
+  groupIds?: number[];
   birthday?: string | null;
   interests?: string;
   relationship?: string;
@@ -80,11 +161,10 @@ export async function createContact(input: {
 }): Promise<Contact> {
   const row = await db()
     .prepare(
-      "INSERT INTO contacts (name, ring, birthday, interests, relationship, phone, email) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *",
+      "INSERT INTO contacts (name, birthday, interests, relationship, phone, email) VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
     )
     .bind(
       input.name.trim(),
-      normalizeRing(input.ring),
       input.birthday || null,
       input.interests ?? "",
       input.relationship ?? "",
@@ -92,19 +172,19 @@ export async function createContact(input: {
       (input.email ?? "").trim(),
     )
     .first<Contact>();
+  if (input.groupIds?.length) await setContactGroups(row!.id, input.groupIds);
   return row!;
 }
 
-export async function updateContact(id: number, fields: Partial<Omit<Contact, "id" | "created_at">>) {
-  const allowed = ["name", "ring", "birthday", "interests", "relationship", "phone", "email", "last_contacted_at"] as const;
+export async function updateContact(id: number, fields: Partial<Omit<Contact, "id" | "created_at" | "ring">>) {
+  const allowed = ["name", "birthday", "interests", "relationship", "phone", "email", "last_contacted_at"] as const;
   const sets: string[] = [];
   const values: unknown[] = [];
   for (const key of allowed) {
     if (key in fields) {
       sets.push(`${key} = ?`);
       values.push(
-        key === "ring" ? normalizeRing(fields[key])
-        : key === "phone" ? cleanPhone(fields[key])
+        key === "phone" ? cleanPhone(fields[key])
         : key === "email" ? String(fields[key] ?? "").trim()
         : (fields[key] ?? null),
       );
@@ -218,9 +298,8 @@ export function daysSince(iso: string | null, now = new Date()): number | null {
 }
 
 /** 0 = fresh, 1 = due, 2 = overdue — used to color people on the circle. */
-export function staleness(c: Contact, cadenceByRing: Record<Ring, number> = RING_CADENCE_DAYS, now = new Date()): number {
+export function staleness(c: Contact, cadence: number = DEFAULT_CADENCE_DAYS, now = new Date()): number {
   const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
-  const cadence = cadenceByRing[c.ring];
   if (since >= cadence * 2) return 2;
   if (since >= cadence) return 1;
   return 0;
