@@ -18,6 +18,13 @@ app in a working, deployed-ready state.
 - **Nudges** (`src/lib/nudges.ts`): every `nudge_interval_days` (Settings), when the app opens or from the hourly
   job, the bot posts up to `nudges_per_day` check-in questions (birthdays within `birthday_lead_days` first, then
   people most past their circle's catch-up goal). Uses the AI if available, otherwise template messages.
+- **Phone contacts, calls & texts**: the **+** sheet can import people. Android Chrome: the Contact Picker API
+  ("Choose from my contacts", `navigator.contacts.select`, shown only when supported). iPhone (no picker by default):
+  "Import a contact card" = a .vcf file shared from Contacts (parsed in the browser by `src/lib/vcard.ts`; iPhone's
+  yearless birthdays use year 1604 → stored as MM-DD). One person → fills the form; several → review list with a
+  circle each → `/api/contacts/import` (no duplicates by name; fills missing phone/email/birthday). Contacts have
+  `phone` and `email` (migration 0003). Chat header shows 💬/📞 and the person sheet shows message/call/mail, as
+  `sms:` / `tel:` / `mailto:` links that open the phone's own apps.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
   profile (name, change password), appearance (theme Auto/Light/Dark, accent + circle colours — applied as CSS
   variables and cached in localStorage `crme_appearance` so `Layout.astro` applies them before first paint),
@@ -62,6 +69,7 @@ src/lib/ai.ts                  Claude prompts and JSON schemas
 src/lib/nudges.ts              check-in logic (uses prefs: interval, count, birthday lead, goals)
 src/lib/prefs.ts               user settings: defaults, validation, load/save
 src/lib/scheduled.ts           hourly job (check-ins + daily push)
+src/lib/vcard.ts               .vcf contact card reader (browser side)
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
 src/worker.ts                  Worker entry: fetch = Astro, scheduled = hourly job
 migrations/NNNN_name.sql       database schema changes (append-only)
@@ -71,7 +79,8 @@ wrangler.jsonc                 Cloudflare config (D1 binding)
 ## Commands
 - `npm run build` — must pass before every commit.
 - `npm run check` — TypeScript/Astro type check; must report 0 errors.
-- Local test: `npm run build && npx wrangler d1 migrations apply crme-db --local -c dist/server/wrangler.json`,
+- Local test (NOTE: each `npm run build` wipes the local test database, so re-apply migrations and create a
+  test account after building): `npm run build && npx wrangler d1 migrations apply crme-db --local -c dist/server/wrangler.json`,
   then `npm run dev:local` → http://localhost:8787. Workers AI can't run locally (needs Cloudflare's servers), so
   `scripts/dev-local.mjs` removes it and the bot runs in "not connected" mode. Plain `wrangler dev` will fail
   without a `CLOUDFLARE_API_TOKEN`. To test real AI replies, check the deployed site.

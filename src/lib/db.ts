@@ -13,6 +13,8 @@ export interface Contact {
   birthday: string | null;
   interests: string;
   relationship: string;
+  phone: string;
+  email: string;
   last_contacted_at: string | null;
   created_at: string;
 }
@@ -58,6 +60,11 @@ export async function findContactByName(name: string): Promise<Contact | null> {
   );
 }
 
+/** Keep phone numbers readable but drop junk characters (keeps digits, +, spaces, dashes, brackets, dots). */
+export function cleanPhone(phone: unknown): string {
+  return String(phone ?? "").replace(/[^\d+\-().\s]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+}
+
 export function normalizeRing(r: unknown): Ring {
   return RINGS.includes(r as Ring) ? (r as Ring) : "friends";
 }
@@ -68,10 +75,12 @@ export async function createContact(input: {
   birthday?: string | null;
   interests?: string;
   relationship?: string;
+  phone?: string;
+  email?: string;
 }): Promise<Contact> {
   const row = await db()
     .prepare(
-      "INSERT INTO contacts (name, ring, birthday, interests, relationship) VALUES (?, ?, ?, ?, ?) RETURNING *",
+      "INSERT INTO contacts (name, ring, birthday, interests, relationship, phone, email) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *",
     )
     .bind(
       input.name.trim(),
@@ -79,19 +88,26 @@ export async function createContact(input: {
       input.birthday || null,
       input.interests ?? "",
       input.relationship ?? "",
+      cleanPhone(input.phone),
+      (input.email ?? "").trim(),
     )
     .first<Contact>();
   return row!;
 }
 
 export async function updateContact(id: number, fields: Partial<Omit<Contact, "id" | "created_at">>) {
-  const allowed = ["name", "ring", "birthday", "interests", "relationship", "last_contacted_at"] as const;
+  const allowed = ["name", "ring", "birthday", "interests", "relationship", "phone", "email", "last_contacted_at"] as const;
   const sets: string[] = [];
   const values: unknown[] = [];
   for (const key of allowed) {
     if (key in fields) {
       sets.push(`${key} = ?`);
-      values.push(key === "ring" ? normalizeRing(fields[key]) : (fields[key] ?? null));
+      values.push(
+        key === "ring" ? normalizeRing(fields[key])
+        : key === "phone" ? cleanPhone(fields[key])
+        : key === "email" ? String(fields[key] ?? "").trim()
+        : (fields[key] ?? null),
+      );
     }
   }
   if (!sets.length) return;

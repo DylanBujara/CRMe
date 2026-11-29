@@ -36,7 +36,7 @@ import Layout from "../layouts/Layout.astro";
           <svg viewBox="0 0 12 20" width="12" height="20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <button class="chat-title" id="chat-title"></button>
-        <span class="back-spacer"></span>
+        <div class="chat-actions" id="chat-actions"></div>
       </header>
       <div class="bubbles" id="bubbles"></div>
       <form class="composer" id="composer">
@@ -119,8 +119,9 @@ import Layout from "../layouts/Layout.astro";
         </div>
         <form method="post" action="/api/logout"><button class="danger" type="submit">Log out</button></form>
       </div>
-      <div class="toast" id="toast" role="status"></div>
     </section>
+
+    <div class="toast" id="toast" role="status"></div>
 
     <!-- ───────── Person sheet (add / edit) ───────── -->
     <dialog id="sheet">
@@ -128,10 +129,26 @@ import Layout from "../layouts/Layout.astro";
         <header class="sheet-head">
           <button type="button" class="link" id="sheet-cancel">Cancel</button>
           <strong id="sheet-title">New Person</strong>
-          <button type="submit" class="link bold">Save</button>
+          <button type="submit" class="link bold" id="sheet-save">Save</button>
         </header>
-        <div class="fields">
-          <label>Name<input name="name" required placeholder="Marsha White" /></label>
+        <!-- Add mode: bring people in from the phone's contacts -->
+        <div class="import-box" id="import-box">
+          <button type="button" class="import-btn" id="pick-contacts" hidden>
+            <span class="ib-icon">👥</span><span><strong>Choose from my contacts</strong><small>Pick one or more people from your phone</small></span>
+          </button>
+          <label class="import-btn">
+            <span class="ib-icon">📇</span><span><strong>Import a contact card</strong><small>A .vcf file shared from your Contacts app</small></span>
+            <input type="file" id="vcf-input" accept=".vcf,text/vcard,text/x-vcard" multiple hidden />
+          </label>
+          <p class="import-hint" id="import-hint"></p>
+          <p class="or">or add someone yourself</p>
+        </div>
+
+        <!-- Edit mode: call / text / email, like the iPhone contact card -->
+        <div class="contact-actions" id="contact-actions" hidden></div>
+
+        <div class="fields" id="person-fields">
+          <label>Name<input name="name" required placeholder="Marsha White" autocomplete="off" /></label>
           <label>Circle
             <select name="ring">
               <option value="family">Family</option>
@@ -139,10 +156,20 @@ import Layout from "../layouts/Layout.astro";
               <option value="friends" selected>Friends</option>
             </select>
           </label>
+          <label>Phone<input name="phone" type="tel" inputmode="tel" placeholder="+1 555 010 2000" autocomplete="off" /></label>
+          <label>Email<input name="email" type="email" placeholder="name@example.com" autocomplete="off" /></label>
           <label>Relationship<input name="relationship" placeholder="Sister, college roommate…" /></label>
           <label>Birthday<input name="birthday" placeholder="MM-DD or YYYY-MM-DD" pattern="(\d{4}-)?\d{2}-\d{2}" /></label>
           <label>Interests<input name="interests" placeholder="Climbing, sci-fi, coffee" /></label>
         </div>
+
+        <!-- After picking several contacts: choose a circle for each -->
+        <div class="import-review" id="import-review" hidden>
+          <p class="foot">Choose a circle for each person. Untick anyone you don't want to add.</p>
+          <ul id="import-list" class="import-list"></ul>
+          <button type="button" class="primary-btn" id="import-add">Add people</button>
+        </div>
+
         <div id="notes-wrap" hidden>
           <h3>What you know</h3>
           <ul id="notes" class="notes"></ul>
@@ -267,13 +294,49 @@ import Layout from "../layouts/Layout.astro";
   .pw-msg.err { color: var(--red); } .pw-msg.ok { color: var(--green); }
   .toast { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px); background: color-mix(in srgb, var(--text) 85%, transparent); color: var(--bg); padding: 9px 16px; border-radius: 20px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* ───────── Contacts import + call/text ───────── */
+  .chat-head { display: grid; grid-template-columns: 84px 1fr 84px; }
+  .chat-head .back { justify-self: start; }
+  .chat-actions { display: flex; gap: 6px; justify-content: flex-end; }
+  .chat-actions a { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+  .import-box { margin: 0 16px 6px; display: flex; flex-direction: column; gap: 8px; }
+  .import-box[hidden] { display: none; }
+  .import-btn { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--panel); border-radius: 12px; text-align: left; cursor: pointer; width: 100%; }
+  .import-btn[hidden] { display: none; }
+  .import-btn strong { display: block; color: var(--blue); font-weight: 600; font-size: 16px; }
+  .import-btn small { display: block; color: var(--muted); font-size: 13px; margin-top: 1px; }
+  .ib-icon { font-size: 24px; width: 32px; text-align: center; }
+  .import-hint { margin: 0 4px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .import-hint:empty { display: none; }
+  .or { margin: 10px 4px 2px; font-size: 13px; text-transform: uppercase; color: var(--muted); }
+  .fields input::placeholder { color: color-mix(in srgb, var(--muted) 55%, transparent); }
+  .contact-actions { display: flex; gap: 10px; margin: 0 16px 14px; }
+  .contact-actions[hidden] { display: none; }
+  .contact-actions a, .contact-actions span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 8px; border-radius: 12px; background: var(--panel); color: var(--blue); text-decoration: none; font-size: 12px; font-weight: 500; }
+  .contact-actions span { color: var(--muted); opacity: .5; }
+  .import-review { padding: 0 16px 20px; }
+  .import-review[hidden] { display: none; }
+  .import-list { list-style: none; margin: 8px 0 14px; padding: 0; background: var(--panel); border-radius: 12px; overflow: hidden; }
+  .import-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+  .import-list li + li { border-top: 1px solid var(--line); }
+  .import-list input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--blue); flex: none; }
+  .import-list .il-body { flex: 1; min-width: 0; }
+  .import-list .il-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .import-list .il-meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .import-list select { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 5px 6px; font-size: 14px; }
+  .import-list li.off .il-body { opacity: .45; }
+  .primary-btn { width: 100%; padding: 14px; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 600; font-size: 16px; }
+  .primary-btn:disabled { opacity: .5; }
+  .toast { z-index: 20; }
 </style>
 
 <script>
+  import { parseVCards } from "../lib/vcard";
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   type Ring = "family" | "inner" | "friends";
   interface Contact {
     id: number; name: string; ring: Ring; birthday: string | null; interests: string; relationship: string;
-    last_contacted_at: string | null; staleness: number; days_until_birthday: number | null; days_since_contact: number | null;
+    phone: string; email: string; last_contacted_at: string | null; staleness: number; days_until_birthday: number | null; days_since_contact: number | null;
   }
   interface Thread { contact_id: number | null; last_message: string; last_role: string; last_at: string; unread: number }
   interface Message { id: number; role: "user" | "assistant"; content: string; created_at: string }
@@ -393,10 +456,36 @@ import Layout from "../layouts/Layout.astro";
 
   function scrollDown() { const b = $("bubbles"); b.scrollTop = b.scrollHeight; }
 
+  // ───────── Call / text links (open the phone's own Phone / Messages / Mail apps) ─────────
+  const ICON = {
+    call: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>`,
+    text: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.6 3.4 6.1L4.5 21l4.2-2.3c1 .3 2.1.4 3.3.4 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>`,
+    mail: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+  };
+  const dialable = (phone: string) => phone.replace(/[^\d+]/g, "");
+  const telHref = (phone: string) => `tel:${dialable(phone)}`;
+  const smsHref = (phone: string) => `sms:${dialable(phone)}`;
+
+  function renderChatActions(c: Contact | null) {
+    $("chat-actions").innerHTML = c?.phone
+      ? `<a href="${smsHref(c.phone)}" aria-label="Text ${esc(c.name)}" title="Text">${ICON.text}</a><a href="${telHref(c.phone)}" aria-label="Call ${esc(c.name)}" title="Call">${ICON.call}</a>`
+      : "";
+  }
+
+  function renderContactActions(c: Contact) {
+    const btn = (ok: boolean, href: string, icon: string, label: string) =>
+      ok ? `<a href="${href}">${icon}${label}</a>` : `<span aria-disabled="true">${icon}${label}</span>`;
+    $("contact-actions").innerHTML =
+      btn(!!c.phone, c.phone ? smsHref(c.phone) : "", ICON.text, "message") +
+      btn(!!c.phone, c.phone ? telHref(c.phone) : "", ICON.call, "call") +
+      btn(!!c.email, c.email ? `mailto:${esc(c.email)}` : "", ICON.mail, "mail");
+  }
+
   async function openThread(key: "general" | number) {
     currentThread = key;
     const contact = key === "general" ? null : state.contacts.find((c) => c.id === key) ?? null;
     $("chat-title").innerHTML = `${avatarHTML(contact, 40)}<span>${contact ? esc(contact.name) : "CRMe"} ›</span>`;
+    renderChatActions(contact);
     ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `What's new with ${contact.name.split(" ")[0]}?` : "Text CRMe";
     $("bubbles").innerHTML = "";
     $("chat").classList.add("open");
@@ -448,23 +537,111 @@ import Layout from "../layouts/Layout.astro";
   }
 
   // ───────── Person sheet ─────────
+  function setSheetMode(mode: "add" | "edit" | "review") {
+    $("import-box").hidden = mode !== "add";
+    $("contact-actions").hidden = mode !== "edit";
+    $("person-fields").hidden = mode === "review";
+    $("import-review").hidden = mode !== "review";
+    $("notes-wrap").hidden = mode !== "edit";
+    $("sheet-save").hidden = mode === "review";
+    $("sheet-title").textContent = mode === "edit" ? "Edit Person" : mode === "review" ? "Add People" : "New Person";
+  }
+
   async function openSheet(id: number | null) {
     editingId = id;
     const form = $("person-form") as HTMLFormElement;
     form.reset();
-    $("sheet-title").textContent = id ? "Edit Person" : "New Person";
-    $("notes-wrap").hidden = !id;
+    setSheetMode(id ? "edit" : "add");
     if (id) {
       const { contact, notes } = await api<{ contact: Contact; notes: Note[] }>(`/api/contacts/${id}`);
-      for (const k of ["name", "ring", "relationship", "birthday", "interests"] as const) {
+      for (const k of ["name", "ring", "phone", "email", "relationship", "birthday", "interests"] as const) {
         (form.elements.namedItem(k) as HTMLInputElement).value = (contact[k] as string) ?? "";
       }
+      renderContactActions(contact);
       $("notes").innerHTML = notes.length
         ? notes.map((n) => `<li><span class="n-text">${esc(n.content)}<span class="n-meta">${n.kind.replace("_", " ")} · ${new Date(n.created_at).toLocaleDateString()}${n.event_date ? ` · for ${n.event_date}` : ""}</span></span><button type="button" class="n-del" data-note="${n.id}" aria-label="Delete note">×</button></li>`).join("")
         : `<li class="empty">No notes yet — text CRMe about them!</li>`;
     }
     ($("sheet") as HTMLDialogElement).showModal();
   }
+
+  // ───────── Import from the phone's contacts ─────────
+  interface Picked { name: string; phone: string; email: string; birthday: string | null }
+  type ContactPicker = { select(props: string[], opts: { multiple: boolean }): Promise<{ name?: string[]; tel?: string[]; email?: string[] }[]> };
+  const picker = (navigator as unknown as { contacts?: ContactPicker }).contacts;
+  const hasPicker = !!picker && "ContactsManager" in window;
+  $("pick-contacts").hidden = !hasPicker;
+  $("import-hint").textContent = hasPicker
+    ? ""
+    : isIOS
+      ? "On iPhone: open the Contacts app, choose a person, tap Share Contact → Save to Files. Then tap “Import a contact card” above and choose that file."
+      : "Export contacts from your Contacts app as a .vcf file, then import it above.";
+
+  let picked: Picked[] = [];
+
+  function usePicked(list: Picked[]) {
+    picked = list.filter((c) => c.name || c.phone).map((c) => ({ ...c, name: c.name || c.phone }));
+    if (!picked.length) { toast("No contacts found"); return; }
+    const form = $("person-form") as HTMLFormElement;
+    if (picked.length === 1) {
+      // One person: fill in the form so they can also choose circle, relationship, etc.
+      const c = picked[0];
+      const set = (k: string, v: string | null) => { (form.elements.namedItem(k) as HTMLInputElement).value = v ?? ""; };
+      set("name", c.name); set("phone", c.phone); set("email", c.email); set("birthday", c.birthday);
+      $("import-box").hidden = true;
+      toast("Filled in from your contacts");
+      return;
+    }
+    // Several people: review list with a circle for each
+    $("import-list").innerHTML = picked.map((c, i) => `<li data-i="${i}">
+        <input type="checkbox" checked aria-label="Add ${esc(c.name)}" />
+        <div class="il-body"><div class="il-name">${esc(c.name)}</div><div class="il-meta">${esc([c.phone, c.email, c.birthday ? `🎂 ${c.birthday}` : ""].filter(Boolean).join(" · ") || "No phone number")}</div></div>
+        <select aria-label="Circle for ${esc(c.name)}"><option value="family">Family</option><option value="inner">Inner</option><option value="friends" selected>Friends</option></select>
+      </li>`).join("");
+    updateImportButton();
+    setSheetMode("review");
+  }
+
+  function updateImportButton() {
+    const n = $("import-list").querySelectorAll("input:checked").length;
+    const b = $("import-add") as HTMLButtonElement;
+    b.textContent = n === 1 ? "Add 1 person" : `Add ${n} people`;
+    b.disabled = n === 0;
+  }
+  $("import-list").addEventListener("change", (e) => {
+    const li = (e.target as HTMLElement).closest("li")!;
+    if ((e.target as HTMLElement).matches("input[type=checkbox]")) li.classList.toggle("off", !(e.target as HTMLInputElement).checked);
+    updateImportButton();
+  });
+  $("import-add").addEventListener("click", async () => {
+    const contacts = [...$("import-list").querySelectorAll<HTMLLIElement>("li")]
+      .filter((li) => li.querySelector<HTMLInputElement>("input")!.checked)
+      .map((li) => ({ ...picked[Number(li.dataset.i)], ring: li.querySelector("select")!.value }));
+    const r = await api<{ added: string[]; updated: string[] }>("/api/contacts/import", { method: "POST", body: JSON.stringify({ contacts }) });
+    ($("sheet") as HTMLDialogElement).close();
+    await refresh();
+    const n = r.added.length;
+    toast(n || r.updated.length
+      ? `Added ${n} ${n === 1 ? "person" : "people"}${r.updated.length ? `, updated ${r.updated.length}` : ""}`
+      : "They're already in your circles");
+  });
+
+  $("pick-contacts").addEventListener("click", async () => {
+    try {
+      const res = await picker!.select(["name", "tel", "email"], { multiple: true });
+      usePicked(res.map((r) => ({ name: r.name?.[0] ?? "", phone: r.tel?.[0] ?? "", email: r.email?.[0] ?? "", birthday: null })));
+    } catch (err) {
+      console.error(err);
+    }
+  });
+  $("vcf-input").addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = "";
+    if (!files.length) return;
+    const texts = await Promise.all(files.map((f) => f.text()));
+    usePicked(texts.flatMap((t) => parseVCards(t)));
+  });
 
   $("person-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -612,7 +789,6 @@ import Layout from "../layouts/Layout.astro";
 
   // Push notifications (per device)
   const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isStandalone = matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
