@@ -28,7 +28,8 @@ app in a working, deployed-ready state.
 
 ## Tech stack
 - Astro 7 (server output) + `@astrojs/cloudflare` adapter → runs on **Cloudflare Workers** (worker name `crme`).
-- **Cloudflare D1** (SQLite) database `crme-db`, id `5ccfaac8-d81e-4baa-a6ff-74b158f5552a`, binding `env.DB`.
+- **Cloudflare D1** (SQLite) database `crme-db`, id `5ccfaac8-d81e-4baa-a6ff-74b158f5552a`, binding `env.DB`
+  (previews use test DB `crme-preview-db`, id `0a78e7ba-af62-4a3f-b49f-e2f0adafdce7`).
   Access bindings/secrets with `import { env } from "cloudflare:workers"`.
 - No UI framework: plain HTML/CSS + a `<script>` in `index.astro`. iOS look via CSS variables in
   `src/styles/global.css` (light + dark mode).
@@ -66,12 +67,14 @@ So "shipping" a change = get it onto `main` (commit on a branch → open a PR �
 **Previews are ON.** Pushing to any other branch builds a Preview (preview command `npx wrangler preview`). The owner
 opens it from Cloudflare → Workers & Pages → `crme` → Previews; the branch Preview URL stays the same across pushes.
 Workflow: build + test locally → push to the working branch → tell the owner the preview is ready → ship to `main`
-only when they say so. CONFIRMED: Previews share the production D1 database (no separate preview DB exists), so
-anything done in a preview changes the owner's real data. Never ship a preview with a destructive DB change.
+only when they say so. Previews do NOT inherit top-level bindings: they get theirs from the `previews` block in
+`wrangler.jsonc`, which points `DB` at a separate TEST database `crme-preview-db`
+(id `0a78e7ba-af62-4a3f-b49f-e2f0adafdce7`) plus the `AI` binding. Previews never touch the owner's real data, so the
+owner can freely test there (including creating a test account). Any new binding must be added in BOTH places.
 
 ## Database changes (important)
 1. Add a NEW file `migrations/000N_description.sql` (never edit an old migration).
-2. Apply it to production. Preferred: the Cloudflare MCP tool `d1_database_query` with database id above, running
+2. Apply it to BOTH databases — production `crme-db` and preview `crme-preview-db` (ids above). Preferred: the Cloudflare MCP tool `d1_database_query` with database id above, running
    the SQL, then record it so wrangler stays in sync:
    `INSERT INTO d1_migrations (name) VALUES ('000N_description.sql');`
    Alternative (needs `CLOUDFLARE_API_TOKEN`): `npm run db:migrate`.
