@@ -1,0 +1,405 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+<Layout>
+  <div class="app">
+    <!-- ───────── TOP HALF: your circles ───────── -->
+    <section class="circles">
+      <header class="topbar">
+        <h1>CRMe</h1>
+        <div class="legend">
+          <span><i style="background:var(--family)"></i>Family</span>
+          <span><i style="background:var(--inner)"></i>Inner</span>
+          <span><i style="background:var(--friends)"></i>Friends</span>
+        </div>
+        <button class="icon-btn" id="add-btn" aria-label="Add person" title="Add person">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <svg id="orbit" viewBox="0 0 400 400" role="img" aria-label="Your circles of family, inner circle and friends"></svg>
+      <p class="hint" id="circle-hint"></p>
+    </section>
+
+    <!-- ───────── BOTTOM HALF: conversations ───────── -->
+    <section class="inbox">
+      <h2>Messages</h2>
+      <ul id="threads" class="threads"></ul>
+    </section>
+
+    <!-- ───────── Chat screen (slides over) ───────── -->
+    <section class="chat" id="chat" aria-hidden="true">
+      <header class="chat-head">
+        <button class="back" id="chat-back" aria-label="Back">
+          <svg viewBox="0 0 12 20" width="12" height="20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="chat-title" id="chat-title"></button>
+        <span class="back-spacer"></span>
+      </header>
+      <div class="bubbles" id="bubbles"></div>
+      <form class="composer" id="composer">
+        <textarea id="composer-input" rows="1" placeholder="Text CRMe" autocomplete="off"></textarea>
+        <button type="submit" id="send-btn" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="var(--blue)"/><path d="M12 17V7m0 0-4 4m4-4 4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- ───────── Person sheet (add / edit) ───────── -->
+    <dialog id="sheet">
+      <form id="person-form" method="dialog">
+        <header class="sheet-head">
+          <button type="button" class="link" id="sheet-cancel">Cancel</button>
+          <strong id="sheet-title">New Person</strong>
+          <button type="submit" class="link bold">Save</button>
+        </header>
+        <div class="fields">
+          <label>Name<input name="name" required placeholder="Maya Patel" /></label>
+          <label>Circle
+            <select name="ring">
+              <option value="family">Family</option>
+              <option value="inner">Inner circle</option>
+              <option value="friends" selected>Friends</option>
+            </select>
+          </label>
+          <label>Relationship<input name="relationship" placeholder="Sister, college roommate…" /></label>
+          <label>Birthday<input name="birthday" placeholder="MM-DD or YYYY-MM-DD" pattern="(\d{4}-)?\d{2}-\d{2}" /></label>
+          <label>Interests<input name="interests" placeholder="Climbing, sci-fi, coffee" /></label>
+        </div>
+        <div id="notes-wrap" hidden>
+          <h3>What you know</h3>
+          <ul id="notes" class="notes"></ul>
+          <button type="button" class="danger" id="delete-person">Remove from circles</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+</Layout>
+
+<style is:global>
+  .app { max-width: 520px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden; background: var(--bg); }
+  .circles { flex: 0 0 50%; display: flex; flex-direction: column; min-height: 0; padding: env(safe-area-inset-top) 16px 0; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 0 2px; }
+  .topbar h1 { font-size: 28px; margin: 0; font-weight: 800; letter-spacing: -.5px; }
+  .legend { flex: 1; display: flex; gap: 10px; font-size: 12px; color: var(--muted); justify-content: center; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--panel); color: var(--blue); display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  #orbit { flex: 1; min-height: 0; width: 100%; }
+  #orbit .ring { fill: none; stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .55; }
+  #orbit .person { cursor: pointer; }
+  #orbit .person:hover .face, #orbit .person:focus .face { filter: brightness(1.1); }
+  #orbit text { font-family: inherit; pointer-events: none; }
+  .hint { margin: 0 0 6px; text-align: center; font-size: 12px; color: var(--muted); min-height: 15px; }
+
+  .inbox { flex: 1 1 50%; min-height: 0; overflow-y: auto; background: var(--panel); border-radius: 22px 22px 0 0; padding: 14px 0 env(safe-area-inset-bottom); box-shadow: 0 -1px 0 var(--line); }
+  .inbox h2 { margin: 0 16px 6px; font-size: 22px; font-weight: 700; }
+  .threads { list-style: none; margin: 0; padding: 0; }
+  .threads li button { width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px 16px; text-align: left; }
+  .threads li + li .t-body { border-top: 1px solid var(--line); }
+  .t-avatar { flex: 0 0 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 17px; position: relative; }
+  .t-body { flex: 1; min-width: 0; padding: 4px 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+  .t-row { display: flex; gap: 8px; align-items: baseline; }
+  .t-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-time { font-size: 13px; color: var(--muted); }
+  .t-preview { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .t-unread .t-name { font-weight: 700; }
+  .t-unread .t-preview { color: var(--text); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); flex: 0 0 10px; }
+  .dot.off { visibility: hidden; }
+  .empty { padding: 20px 16px; color: var(--muted); font-size: 14px; text-align: center; }
+
+  .chat { position: absolute; inset: 0; background: var(--panel); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+  .chat.open { transform: none; }
+  .chat-head { display: flex; align-items: center; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: blur(12px); }
+  .back, .back-spacer { width: 40px; color: var(--blue); display: grid; place-items: center; height: 40px; }
+  .chat-title { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
+  .chat-title .t-avatar { flex: none; width: 40px; height: 40px; font-size: 15px; }
+  .bubbles { flex: 1; overflow-y: auto; padding: 12px 12px 4px; display: flex; flex-direction: column; gap: 3px; }
+  .bubble { max-width: 78%; padding: 8px 13px; border-radius: var(--radius); line-height: 1.35; font-size: 16px; white-space: pre-wrap; word-wrap: break-word; }
+  .bubble.user { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
+  .bubble.assistant { align-self: flex-start; background: var(--bubble-them); border-bottom-left-radius: 6px; }
+  .bubble + .bubble.gap { margin-top: 10px; }
+  .stamp { align-self: center; font-size: 11px; color: var(--muted); margin: 12px 0 4px; }
+  .saved { align-self: flex-start; font-size: 11px; color: var(--muted); margin: 2px 6px 6px; }
+  .typing { display: inline-flex; gap: 4px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .3 } 30% { opacity: 1 } }
+  .composer { display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px); border-top: 1px solid var(--line); }
+  .composer textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 20px; padding: 8px 14px; background: var(--panel); max-height: 120px; font-size: 16px; line-height: 1.3; }
+  .composer textarea:focus { outline: none; border-color: var(--blue); }
+  .composer button:disabled { opacity: .4; }
+
+  dialog#sheet { border: 0; padding: 0; width: min(520px, 100%); max-height: 92dvh; margin: auto auto 0; border-radius: 14px 14px 0 0; background: var(--bg); color: var(--text); }
+  dialog#sheet::backdrop { background: rgba(0,0,0,.35); }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; }
+  .link { color: var(--blue); } .bold { font-weight: 600; }
+  .fields { margin: 0 16px; background: var(--panel); border-radius: 12px; overflow: hidden; }
+  .fields label { display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 15px; }
+  .fields label + label { border-top: 1px solid var(--line); }
+  .fields input, .fields select { flex: 1; border: 0; background: transparent; padding: 13px 0; text-align: right; outline: none; min-width: 0; }
+  #notes-wrap { padding: 8px 16px 24px; }
+  #notes-wrap h3 { font-size: 13px; text-transform: uppercase; color: var(--muted); font-weight: 500; margin: 18px 4px 6px; }
+  .notes { list-style: none; margin: 0; padding: 0; background: var(--panel); border-radius: 12px; overflow: hidden; }
+  .notes li { padding: 10px 14px; font-size: 14px; display: flex; gap: 8px; }
+  .notes li + li { border-top: 1px solid var(--line); }
+  .notes .n-text { flex: 1; } .notes .n-meta { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .notes .n-del { color: var(--muted); font-size: 18px; line-height: 1; }
+  .danger { display: block; width: 100%; margin-top: 18px; padding: 13px; border-radius: 12px; background: var(--panel); color: var(--red); }
+</style>
+
+<script>
+  type Ring = "family" | "inner" | "friends";
+  interface Contact {
+    id: number; name: string; ring: Ring; birthday: string | null; interests: string; relationship: string;
+    last_contacted_at: string | null; staleness: number; days_until_birthday: number | null; days_since_contact: number | null;
+  }
+  interface Thread { contact_id: number | null; last_message: string; last_role: string; last_at: string; unread: number }
+  interface Message { id: number; role: "user" | "assistant"; content: string; created_at: string }
+  interface Note { id: number; kind: string; content: string; event_date: string | null; created_at: string }
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const RING_COLOR: Record<Ring, string> = { family: "var(--family)", inner: "var(--inner)", friends: "var(--friends)" };
+  const STALE_COLOR = ["var(--green)", "var(--yellow)", "var(--red)"];
+
+  let state: { aiEnabled: boolean; contacts: Contact[]; threads: Thread[] } = { aiEnabled: false, contacts: [], threads: [] };
+  let currentThread: "general" | number | null = null;
+  let editingId: number | null = null;
+
+  async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(path, { headers: { "content-type": "application/json" }, ...init });
+    if (res.status === 401) { location.href = "/login"; throw new Error("auth"); }
+    return res.json();
+  }
+
+  const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+  function timeLabel(iso: string) {
+    const d = new Date(iso), now = new Date();
+    const days = Math.floor((new Date(now.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86400000);
+    if (days === 0) return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (days === 1) return "Yesterday";
+    if (days < 7) return d.toLocaleDateString([], { weekday: "long" });
+    return d.toLocaleDateString([], { month: "numeric", day: "numeric", year: "2-digit" });
+  }
+
+  function avatarHTML(c: Contact | null, size = 46) {
+    if (!c) return `<span class="t-avatar" style="background:var(--blue);width:${size}px;height:${size}px;flex-basis:${size}px">
+      <svg viewBox="0 0 24 24" width="${size * 0.5}" height="${size * 0.5}"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg></span>`;
+    return `<span class="t-avatar" style="background:${RING_COLOR[c.ring]};width:${size}px;height:${size}px;flex-basis:${size}px">${esc(initials(c.name))}</span>`;
+  }
+
+  // ───────── Circle (top half) ─────────
+  function renderOrbit() {
+    const svg = $("orbit") as unknown as SVGSVGElement;
+    const C = 200;
+    const RADII: Record<Ring, number> = { family: 72, inner: 126, friends: 180 };
+    const unread = new Set(state.threads.filter((t) => t.unread > 0 && t.contact_id !== null).map((t) => t.contact_id));
+    let html = "";
+    (["friends", "inner", "family"] as Ring[]).forEach((ring) => {
+      html += `<circle class="ring" cx="${C}" cy="${C}" r="${RADII[ring]}" stroke="${RING_COLOR[ring]}"/>`;
+    });
+    // "Me" in the middle
+    html += `<g class="person" tabindex="0" data-thread="general" aria-label="Me — general chat">
+      <circle cx="${C}" cy="${C}" r="30" fill="var(--blue)"/>
+      <text x="${C}" y="${C + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">Me</text></g>`;
+
+    (["family", "inner", "friends"] as Ring[]).forEach((ring, ri) => {
+      const people = state.contacts.filter((c) => c.ring === ring);
+      const r = RADII[ring];
+      const n = people.length;
+      const size = Math.max(11, Math.min(22, (2 * Math.PI * r) / Math.max(n, 1) / 2.4));
+      people.forEach((c, i) => {
+        const angle = -Math.PI / 2 + (i / n) * 2 * Math.PI + ri * 0.45;
+        const x = C + r * Math.cos(angle), y = C + r * Math.sin(angle);
+        const bday = c.days_until_birthday !== null && c.days_until_birthday <= 7;
+        html += `<g class="person" tabindex="0" data-thread="${c.id}" aria-label="${esc(c.name)}">
+          <title>${esc(c.name)}${c.relationship ? ` · ${esc(c.relationship)}` : ""}${c.days_since_contact !== null ? ` · last update ${c.days_since_contact}d ago` : ""}</title>
+          <circle cx="${x}" cy="${y}" r="${size + 3}" fill="none" stroke="${STALE_COLOR[c.staleness]}" stroke-width="2.5"/>
+          <circle class="face" cx="${x}" cy="${y}" r="${size}" fill="${RING_COLOR[ring]}"/>
+          <text x="${x}" y="${y + size * 0.35}" text-anchor="middle" font-size="${size * 0.9}" font-weight="600" fill="#fff">${esc(initials(c.name))}</text>
+          ${unread.has(c.id) ? `<circle cx="${x + size * 0.8}" cy="${y - size * 0.8}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` : ""}
+          ${bday ? `<text x="${x - size * 0.95}" y="${y - size * 0.55}" font-size="13">🎂</text>` : ""}
+        </g>`;
+      });
+    });
+    svg.innerHTML = html;
+
+    const due = state.contacts.filter((c) => c.staleness > 0).length;
+    $("circle-hint").textContent = state.contacts.length === 0
+      ? "Tap + to add your first person, or text CRMe below."
+      : `${state.contacts.length} people · ${due} due for a catch-up · ring color = how recently you checked in`;
+  }
+
+  // ───────── Conversation list (bottom half) ─────────
+  function renderThreads() {
+    const byId = new Map(state.contacts.map((c) => [c.id, c]));
+    const threads = [...state.threads];
+    if (!threads.some((t) => t.contact_id === null)) {
+      threads.push({ contact_id: null, last_message: "Tell me about anyone — I'll remember the details and remind you to check in.", last_role: "assistant", last_at: "", unread: 0 });
+    }
+    const ul = $("threads");
+    ul.innerHTML = threads.map((t) => {
+      const c = t.contact_id === null ? null : byId.get(t.contact_id) ?? null;
+      if (t.contact_id !== null && !c) return "";
+      return `<li class="${t.unread ? "t-unread" : ""}"><button data-thread="${t.contact_id ?? "general"}">
+        <span class="dot ${t.unread ? "" : "off"}"></span>
+        ${avatarHTML(c)}
+        <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "CRMe"}</span><span class="t-time">${t.last_at ? timeLabel(t.last_at) : ""}</span></span>
+        <span class="t-preview">${t.last_role === "user" ? "You: " : ""}${esc(t.last_message)}</span></span>
+      </button></li>`;
+    }).join("");
+    if (!state.aiEnabled) ul.insertAdjacentHTML("beforeend", `<li class="empty">AI is off until the ANTHROPIC_API_KEY secret is set in Cloudflare.</li>`);
+  }
+
+  async function refresh() {
+    state = await api("/api/state");
+    renderOrbit();
+    renderThreads();
+  }
+
+  // ───────── Chat screen ─────────
+  function bubbleHTML(m: Message, prev?: Message) {
+    let out = "";
+    if (!prev || new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() > 60 * 60 * 1000) {
+      const d = new Date(m.created_at);
+      out += `<div class="stamp">${d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} at ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</div>`;
+    }
+    const gap = prev && prev.role !== m.role ? " gap" : "";
+    return out + `<div class="bubble ${m.role}${gap}">${esc(m.content)}</div>`;
+  }
+
+  function scrollDown() { const b = $("bubbles"); b.scrollTop = b.scrollHeight; }
+
+  async function openThread(key: "general" | number) {
+    currentThread = key;
+    const contact = key === "general" ? null : state.contacts.find((c) => c.id === key) ?? null;
+    $("chat-title").innerHTML = `${avatarHTML(contact, 40)}<span>${contact ? esc(contact.name) : "CRMe"} ›</span>`;
+    ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `What's new with ${contact.name.split(" ")[0]}?` : "Text CRMe";
+    $("bubbles").innerHTML = "";
+    $("chat").classList.add("open");
+    $("chat").setAttribute("aria-hidden", "false");
+    history.pushState({ chat: key }, "");
+    const data = await api<{ messages: Message[] }>(`/api/threads/${key}`);
+    let msgs = data.messages;
+    if (!msgs.length) {
+      msgs = [{ id: 0, role: "assistant", created_at: new Date().toISOString(),
+        content: contact
+          ? `What's ${contact.name.split(" ")[0]} been up to lately? Tell me anything — recent news, what they're working on, upcoming plans.`
+          : "Hi! 👋 Tell me about the people in your life — e.g. \"My sister Maya just started a new job at Stripe, her birthday is 03-14.\" I'll keep notes and nudge you to stay in touch." }];
+    }
+    $("bubbles").innerHTML = msgs.map((m, i) => bubbleHTML(m, msgs[i - 1])).join("");
+    scrollDown();
+    refresh();
+  }
+
+  function closeThread() {
+    currentThread = null;
+    $("chat").classList.remove("open");
+    $("chat").setAttribute("aria-hidden", "true");
+    refresh();
+  }
+
+  async function send(text: string) {
+    const bubbles = $("bubbles");
+    const now = new Date().toISOString();
+    bubbles.insertAdjacentHTML("beforeend", `<div class="bubble user">${esc(text)}</div>`);
+    bubbles.insertAdjacentHTML("beforeend", `<div class="bubble assistant gap" id="typing"><span class="typing"><i></i><i></i><i></i></span></div>`);
+    scrollDown();
+    try {
+      const res = await api<{ messages: Message[]; changes: { notes: number; newContacts: string[] }; error?: string }>("/api/chat", {
+        method: "POST", body: JSON.stringify({ thread: currentThread, text }),
+      });
+      $("typing")?.remove();
+      const reply = res.messages?.[1];
+      if (reply) bubbles.insertAdjacentHTML("beforeend", bubbleHTML(reply, { ...reply, role: "user", created_at: now }));
+      const bits = [];
+      if (res.changes?.notes) bits.push(`📝 Saved ${res.changes.notes} note${res.changes.notes > 1 ? "s" : ""}`);
+      if (res.changes?.newContacts?.length) bits.push(`➕ Added ${res.changes.newContacts.join(", ")}`);
+      if (bits.length) bubbles.insertAdjacentHTML("beforeend", `<div class="saved">${esc(bits.join(" · "))}</div>`);
+    } catch {
+      $("typing")?.remove();
+      bubbles.insertAdjacentHTML("beforeend", `<div class="saved">⚠️ Couldn't send — check your connection.</div>`);
+    }
+    scrollDown();
+    refresh();
+  }
+
+  // ───────── Person sheet ─────────
+  async function openSheet(id: number | null) {
+    editingId = id;
+    const form = $("person-form") as HTMLFormElement;
+    form.reset();
+    $("sheet-title").textContent = id ? "Edit Person" : "New Person";
+    $("notes-wrap").hidden = !id;
+    if (id) {
+      const { contact, notes } = await api<{ contact: Contact; notes: Note[] }>(`/api/contacts/${id}`);
+      for (const k of ["name", "ring", "relationship", "birthday", "interests"] as const) {
+        (form.elements.namedItem(k) as HTMLInputElement).value = (contact[k] as string) ?? "";
+      }
+      $("notes").innerHTML = notes.length
+        ? notes.map((n) => `<li><span class="n-text">${esc(n.content)}<span class="n-meta">${n.kind.replace("_", " ")} · ${new Date(n.created_at).toLocaleDateString()}${n.event_date ? ` · for ${n.event_date}` : ""}</span></span><button type="button" class="n-del" data-note="${n.id}" aria-label="Delete note">×</button></li>`).join("")
+        : `<li class="empty">No notes yet — text CRMe about them!</li>`;
+    }
+    ($("sheet") as HTMLDialogElement).showModal();
+  }
+
+  $("person-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target as HTMLFormElement)) as Record<string, string>;
+    if (editingId) await api(`/api/contacts/${editingId}`, { method: "PUT", body: JSON.stringify(data) });
+    else await api("/api/contacts", { method: "POST", body: JSON.stringify(data) });
+    ($("sheet") as HTMLDialogElement).close();
+    await refresh();
+    if (currentThread && currentThread !== "general") openThread(currentThread);
+  });
+  $("sheet-cancel").addEventListener("click", () => ($("sheet") as HTMLDialogElement).close());
+  $("delete-person").addEventListener("click", async () => {
+    if (!editingId || !confirm("Remove this person and all their notes and messages?")) return;
+    await api(`/api/contacts/${editingId}`, { method: "DELETE" });
+    ($("sheet") as HTMLDialogElement).close();
+    if (currentThread === editingId) closeThread(); else refresh();
+  });
+  $("notes").addEventListener("click", async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-note]");
+    if (!btn) return;
+    await api(`/api/notes/${btn.dataset.note}`, { method: "DELETE" });
+    btn.closest("li")?.remove();
+  });
+
+  // ───────── Wiring ─────────
+  function threadFromEvent(e: Event) {
+    const el = (e.target as Element).closest<HTMLElement | SVGElement>("[data-thread]");
+    if (!el) return null;
+    const v = el.dataset.thread!;
+    return v === "general" ? "general" : Number(v);
+  }
+  for (const id of ["orbit", "threads"]) {
+    $(id).addEventListener("click", (e) => { const t = threadFromEvent(e); if (t !== null) openThread(t); });
+    $(id).addEventListener("keydown", (e) => {
+      if ((e as KeyboardEvent).key !== "Enter") return;
+      const t = threadFromEvent(e); if (t !== null) openThread(t);
+    });
+  }
+  $("add-btn").addEventListener("click", () => openSheet(null));
+  $("chat-title").addEventListener("click", () => { if (typeof currentThread === "number") openSheet(currentThread); });
+  $("chat-back").addEventListener("click", () => history.back());
+  window.addEventListener("popstate", () => { if (currentThread !== null) closeThread(); });
+
+  const input = $("composer-input") as HTMLTextAreaElement;
+  const autosize = () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; };
+  input.addEventListener("input", autosize);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $<HTMLFormElement>("composer").requestSubmit(); }
+  });
+  $("composer").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || currentThread === null) return;
+    input.value = ""; autosize();
+    send(text);
+  });
+
+  // Start: load, then let the bot create today's check-ins (once per day).
+  refresh().then(() => api("/api/nudges", { method: "POST" })).then((r) => { if (r?.created) refresh(); });
+</script>

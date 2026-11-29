@@ -1,0 +1,104 @@
+import type { APIRoute } from "astro";
+import {
+  addMessage,
+  addNote,
+  createContact,
+  findContactByName,
+  getContact,
+  listContacts,
+  listMessages,
+  listNotes,
+  updateContact,
+} from "../../lib/db";
+import { chat, hasAI } from "../../lib/ai";
+import { json } from "../../lib/http";
+
+/**
+ * The user sent a text in a thread.
+ * Body: { thread: "general" | contactId, text: string }
+ * Saves the message, asks the AI, saves extracted notes/contacts, returns the bot reply.
+ */
+export const POST: APIRoute = async ({ request }) => {
+  const body = (await request.json()) as { thread: string | number; text: string };
+  const text = body.text?.trim();
+  if (!text) return json({ error: "Empty message" }, 400);
+
+  const contactId = body.thread === "general" ? null : Number(body.thread);
+  const focus = contactId === null ? null : await getContact(contactId);
+  if (contactId !== null && !focus) return json({ error: "Contact not found" }, 404);
+
+  const userMessage = await addMessage(contactId, "user", text);
+
+  if (!hasAI()) {
+    const reply = await addMessage(
+      contactId,
+      "assistant",
+      "I can't think yet — the ANTHROPIC_API_KEY secret isn't set in Cloudflare. I saved your message though! 📝",
+    );
+    if (focus) await addNote(focus.id, "note", text, null);
+    return json({ messages: [userMessage, reply], changes: { notes: focus ? 1 : 0, newContacts: [] } });
+  }
+
+  const [allContacts, focusNotes, history] = await Promise.all([
+    listContacts(),
+    focus ? listNotes(focus.id, 25) : Promise.resolve([]),
+    listMessages(contactId, 30),
+  ]);
+
+  let result;
+  try {
+    result = await chat({ focus, focusNotes, allContacts, history });
+  } catch (err) {
+    console.error("AI chat failed", err);
+    const reply = await addMessage(contactId, "assistant", "Sorry, I had trouble thinking just now. Try again in a moment? 🙏");
+    return json({ messages: [userMessage, reply], changes: { notes: 0, newContacts: [] } });
+  }
+
+  // 1) New people
+  const newContacts: string[] = [];
+  for (const nc of result.new_contacts) {
+    if (!nc.name.trim() || (await findContactByName(nc.name))) continue;
+    await createContact(nc);
+    newContacts.push(nc.name);
+  }
+
+  // Resolve a name the AI used → contact (defaults to this thread's person)
+  const resolve = async (name: string) => (name ? await findContactByName(name) : null) ?? focus;
+
+  // 2) Profile updates
+  for (const u of result.contact_updates) {
+    const c = await resolve(u.contact_name);
+    if (!c) continue;
+    const fields: Record<string, string> = {};
+    if (u.birthday) fields.birthday = u.birthday;
+    if (u.relationship) fields.relationship = u.relationship;
+    if (u.add_interests.length) {
+      const existing = c.interests.split(",").map((s) => s.trim()).filter(Boolean);
+      const merged = [...new Set([...existing, ...u.add_interests.map((s) => s.trim())])];
+      fields.interests = merged.join(", ");
+    }
+    await updateContact(c.id, fields);
+  }
+
+  // 3) Notes
+  let noteCount = 0;
+  const touched = new Set<number>();
+  for (const n of result.notes) {
+    const c = await resolve(n.contact_name);
+    if (!c) continue;
+    await addNote(c.id, n.kind, n.content, n.event_date);
+    touched.add(c.id);
+    noteCount++;
+  }
+
+  // 4) Mark people as caught up with (resets their "overdue" color on the circle)
+  for (const name of result.caught_up_with) {
+    const c = await resolve(name);
+    if (c) touched.add(c.id);
+  }
+  const now = new Date().toISOString();
+  for (const id of touched) await updateContact(id, { last_contacted_at: now });
+
+  const reply = await addMessage(contactId, "assistant", result.reply);
+  return json({ messages: [userMessage, reply], changes: { notes: noteCount, newContacts } });
+};

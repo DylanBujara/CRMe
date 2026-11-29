@@ -1,0 +1,32 @@
+:root {
+  --bg: #f2f2f7;
+  --panel: #ffffff;
+  --text: #000000;
+  --muted: #8e8e93;
+  --line: #d1d1d6;
+  --blue: #0a84ff;
+  --bubble-them: #e9e9eb;
+  --green: #34c759;
+  --yellow: #ffcc00;
+  --red: #ff3b30;
+  --family: #ff9f0a;
+  --inner: #bf5af2;
+  --friends: #30b0c7;
+  --radius: 18px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --panel: #1c1c1e;
+    --text: #ffffff;
+    --muted: #8e8e93;
+    --line: #38383a;
+    --bubble-them: #26252a;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+input, select, textarea { font: inherit; color: inherit; }
