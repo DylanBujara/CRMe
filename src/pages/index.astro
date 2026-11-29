@@ -117,6 +117,7 @@ import Layout from "../layouts/Layout.astro";
 
         <h3>Account</h3>
         <div class="group">
+          <button class="row link-row" type="button" id="s-share-setup">Add from iPhone Contacts<span class="chev">›</span></button>
           <a class="row link-row" href="/api/export" download>Export my data<span class="chev">›</span></a>
           <a class="row link-row" href="/welcome?tour=1">Replay the welcome tour<span class="chev">›</span></a>
           <div class="row">AI assistant<span class="muted" id="s-ai"></span></div>
@@ -126,6 +127,38 @@ import Layout from "../layouts/Layout.astro";
     </section>
 
     <div class="toast" id="toast" role="status"></div>
+
+    <!-- ───────── iPhone: "Add to CRMe" in the Contacts share menu (via an Apple Shortcut) ───────── -->
+    <dialog id="share-dialog" class="small-dialog share-dialog">
+      <header class="sheet-head">
+        <span></span>
+        <strong>Add from iPhone Contacts</strong>
+        <button type="button" class="link bold" id="share-close">Done</button>
+      </header>
+      <div class="share-body">
+        <p class="share-intro">Set this up once and CRMe appears in the <b>Share</b> menu of the Contacts app:</p>
+        <div class="share-use">Contacts → pick someone → <b>Share Contact</b> → <b>Add to CRMe</b></div>
+
+        <h4>One-time setup (about 2 minutes)</h4>
+        <div class="share-link">
+          <span>1.</span>
+          <div>Copy your private link:
+            <div class="link-box"><code id="share-url">…</code><button type="button" id="share-copy">Copy</button></div>
+          </div>
+        </div>
+        <ol class="share-steps" start="2">
+          <li>Open the <b>Shortcuts</b> app and tap <b>+</b> to make a new shortcut. <button type="button" class="mini-btn" id="share-open-shortcuts">Open Shortcuts</button></li>
+          <li>Tap the name at the top, choose <b>Rename</b> and call it <b>Add to CRMe</b>.</li>
+          <li>Tap <b>ⓘ</b> (or the name’s menu) and turn on <b>Show in Share Sheet</b>. At the top of the shortcut, tap <b>Any</b> (next to “Receive”) and choose only <b>Contacts</b>.</li>
+          <li>Tap <b>Search Actions</b>, find <b>Get Contents of URL</b> and tap it.</li>
+          <li>Tap <b>URL</b> and paste your link.</li>
+          <li>Tap the <b>›</b> arrow on that action: set <b>Method</b> to <b>POST</b>, <b>Request Body</b> to <b>File</b>, then tap <b>File</b> and choose <b>Shortcut Input</b>.</li>
+          <li>Search Actions again, add <b>Show Result</b>, then tap <b>Done</b>.</li>
+        </ol>
+        <p class="foot">The first time you use it, iPhone asks to allow the shortcut to connect to CRMe: tap <b>Allow</b>. New people go into <b>Friends</b>; change their groups any time on their card. Your link can only add people — it can't read anything.</p>
+        <button type="button" class="link small-link" id="share-rotate">Make a new link (stops old shortcuts working)</button>
+      </div>
+    </dialog>
 
     <!-- ───────── Group editor (add / edit a group) ───────── -->
     <dialog id="group-dialog" class="small-dialog">
@@ -160,12 +193,15 @@ import Layout from "../layouts/Layout.astro";
         </header>
         <!-- Add mode: bring people in from the phone's contacts -->
         <div class="import-box" id="import-box">
+          <button type="button" class="import-btn" id="share-setup-btn" hidden>
+            <span class="ib-icon">📲</span><span><strong>Add from the Contacts app</strong><small>Contacts → Share Contact → Add to CRMe. Tap to set up.</small></span>
+          </button>
           <button type="button" class="import-btn" id="pick-contacts" hidden>
             <span class="ib-icon">👥</span><span><strong>Choose from my contacts</strong><small>Pick one or more people from your phone</small></span>
           </button>
           <label class="import-btn">
             <span class="ib-icon">📇</span><span><strong>Import a contact card</strong><small>A .vcf file shared from your Contacts app</small></span>
-            <input type="file" id="vcf-input" accept=".vcf,text/vcard,text/x-vcard" multiple hidden />
+            <input type="file" id="vcf-input" accept=".vcf,.vcard,text/vcard,text/x-vcard,text/directory" multiple hidden />
           </label>
           <p class="import-hint" id="import-hint"></p>
           <p class="or">or add someone yourself</p>
@@ -397,6 +433,22 @@ import Layout from "../layouts/Layout.astro";
   .grow-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 10px; flex: none; }
   .grow-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
   .grow-meta { color: var(--muted); font-size: 14px; }
+  /* ───────── iPhone share setup ───────── */
+  .share-dialog { max-height: 90dvh; overflow-y: auto; }
+  .share-body { padding: 0 18px; font-size: 15px; line-height: 1.45; }
+  .share-intro { margin: 0 0 8px; }
+  .share-use { background: color-mix(in srgb, var(--blue) 12%, var(--panel)); border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+  .share-body h4 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .share-link { display: flex; gap: 10px; }
+  .share-link > span, .share-steps li::marker { color: var(--blue); font-weight: 700; }
+  .share-link > div { flex: 1; min-width: 0; }
+  .link-box { display: flex; align-items: center; gap: 8px; margin-top: 6px; background: var(--panel); border-radius: 10px; padding: 6px 6px 6px 10px; }
+  .link-box code { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .link-box button, .mini-btn { flex: none; padding: 6px 12px; border-radius: 8px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 600; }
+  .mini-btn { display: inline-block; margin-top: 4px; padding: 4px 10px; font-size: 13px; }
+  .share-steps { margin: 8px 0 0; padding-left: 22px; }
+  .share-steps li { margin-bottom: 8px; padding-left: 2px; }
+  .small-link { display: block; margin: 12px 0 4px; font-size: 14px; color: var(--red); }
 </style>
 
 <script>
@@ -837,10 +889,12 @@ import Layout from "../layouts/Layout.astro";
   const picker = (navigator as unknown as { contacts?: ContactPicker }).contacts;
   const hasPicker = !!picker && "ContactsManager" in window;
   $("pick-contacts").hidden = !hasPicker;
+  $("share-setup-btn").hidden = !isIOS;
+  if (isIOS) $("vcf-input").removeAttribute("accept"); // iPhone's Files picker can grey out .vcf files with a filter
   $("import-hint").textContent = hasPicker
     ? ""
     : isIOS
-      ? "On iPhone: open the Contacts app, choose a person, tap Share Contact → Save to Files. Then tap “Import a contact card” above and choose that file."
+      ? "Or: in Contacts tap Share Contact → Save to Files, then “Import a contact card” here."
       : "Export contacts from your Contacts app as a .vcf file, then import it above.";
 
   let picked: Picked[] = [];
@@ -1235,6 +1289,27 @@ import Layout from "../layouts/Layout.astro";
   $("search").addEventListener("keydown", (e) => { if (e.key === "Escape") { ($("search") as HTMLInputElement).value = ""; runSearch(); } });
   $("search-clear").addEventListener("click", () => { ($("search") as HTMLInputElement).value = ""; runSearch(); ($("search") as HTMLInputElement).blur(); });
   $("search-results").addEventListener("click", (e) => { const t = threadFromEvent(e); if (t !== null) openThread(t); });
+
+  // ───────── iPhone: "Add to CRMe" share-menu setup ─────────
+  async function openShareSetup(rotate = false) {
+    const d = $("share-dialog") as HTMLDialogElement;
+    if (!d.open) d.showModal();
+    $("share-url").textContent = "…";
+    const { url } = await api<{ url: string }>("/api/share/key", { method: rotate ? "POST" : "GET" });
+    $("share-url").textContent = url;
+  }
+  $("share-copy").addEventListener("click", async () => {
+    const url = $("share-url").textContent ?? "";
+    try { await navigator.clipboard.writeText(url); toast("Link copied"); }
+    catch { const r = document.createRange(); r.selectNodeContents($("share-url")); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); toast("Press and hold to copy"); }
+  });
+  $("share-open-shortcuts").addEventListener("click", () => { location.href = "shortcuts://create-shortcut"; });
+  $("share-rotate").addEventListener("click", () => {
+    if (confirm("Make a new link? Your current Add to CRMe shortcut will stop working until you paste the new link into it.")) openShareSetup(true);
+  });
+  $("share-close").addEventListener("click", () => ($("share-dialog") as HTMLDialogElement).close());
+  $("s-share-setup").addEventListener("click", () => openShareSetup());
+  $("share-setup-btn").addEventListener("click", () => { ($("sheet") as HTMLDialogElement).close(); openShareSetup(); });
 
   // ───────── Wiring ─────────
   function threadFromEvent(e: Event) {

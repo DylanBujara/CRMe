@@ -36,6 +36,14 @@ app in a working, deployed-ready state.
   group each → `/api/contacts/import` (no duplicates by name; fills missing phone/email/birthday). Contacts have
   `phone` and `email` (migration 0003). Chat header shows 💬/📞 and the person sheet shows message/call/mail, as
   `sms:` / `tel:` / `mailto:` links that open the phone's own apps.
+- **iPhone "Add to CRMe" share option**: a web app can't open the Contacts app or appear in its Share menu, so the
+  owner builds a one-time Apple Shortcut ("Add to CRMe", Show in Share Sheet, receives Contacts → Get Contents of
+  URL POST with Request Body = File = Shortcut Input → Show Result). Instructions + private link live in the
+  "Add from iPhone Contacts" dialog (Settings → Account, and the 📲 button in the + sheet on iPhone). The link is
+  `/api/share/contact?key=…` — a PUBLIC route (whitelisted in `src/middleware.ts`) guarded by the `share_key`
+  setting (`src/lib/share.ts`; "Make a new link" rotates it; `/api/share/key` GET/POST). It accepts raw .vcf,
+  multipart .vcf files or JSON, adds people to "Friends" via `src/lib/importer.ts` (shared with the + sheet
+  import, no duplicates) and replies with a plain-text sentence the Shortcut shows.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
   profile (name, change password), appearance (theme Auto/Light/Dark, accent colour — applied as CSS
   variables and cached in localStorage `crme_appearance` so `Layout.astro` applies them before first paint),
@@ -80,7 +88,9 @@ src/lib/ai.ts                  Claude prompts and JSON schemas
 src/lib/nudges.ts              check-in logic (uses prefs: interval, count, birthday lead, goals)
 src/lib/prefs.ts               user settings: defaults, validation, load/save
 src/lib/scheduled.ts           hourly job (check-ins + daily push)
-src/lib/vcard.ts               .vcf contact card reader (browser side)
+src/lib/vcard.ts               .vcf contact card reader (used in the browser and by /api/share/contact)
+src/lib/importer.ts            add people without duplicates (import + share Shortcut)
+src/lib/share.ts               private key for the iPhone "Add to CRMe" Shortcut
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
 src/worker.ts                  Worker entry: fetch = Astro, scheduled = hourly job
 migrations/NNNN_name.sql       database schema changes (append-only)

@@ -10,6 +10,8 @@ const PUBLIC_PATHS = [
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   if (PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/_astro/")) return next();
+  // The iPhone "Add to CRMe" Shortcut can't log in; that route checks its own private share key instead.
+  if (pathname === "/api/share/contact") return next();
 
   // No account yet, or not logged in → /login (which sends first-time visitors to the /welcome tour).
   const token = await expectedToken();
