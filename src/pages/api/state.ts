@@ -16,6 +16,8 @@ export const GET: APIRoute = async () => {
       staleness: staleness(c, cadence),
       days_until_birthday: daysUntilBirthday(c.birthday),
       days_since_contact: daysSince(c.last_contacted_at),
+      // 0 = just caught up … 1 = at the catch-up goal … 2+ = long overdue. Drives how far from "Me" they sit.
+      distance: Math.min(2, (daysSince(c.last_contacted_at ?? c.created_at) ?? 0) / cadence[c.ring]),
     })),
     threads,
   });

@@ -19,14 +19,22 @@ import Layout from "../layouts/Layout.astro";
           <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
       </header>
-      <svg id="orbit" viewBox="0 0 400 400" role="img" aria-label="Your circles of family, inner circle and friends"></svg>
+      <svg id="orbit" viewBox="-20 -20 440 440" role="img" aria-label="Your circles of family, inner circle and friends"></svg>
       <p class="hint" id="circle-hint"></p>
     </section>
 
     <!-- ───────── BOTTOM HALF: conversations ───────── -->
     <section class="inbox">
-      <h2>Messages</h2>
+      <div class="inbox-head">
+        <h2>Messages</h2>
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="search" placeholder="Search people and messages" autocomplete="off" enterkeyhint="search" />
+          <button type="button" id="search-clear" aria-label="Clear search" hidden>✕</button>
+        </label>
+      </div>
       <ul id="threads" class="threads"></ul>
+      <div id="search-results" class="search-results" hidden></div>
     </section>
 
     <!-- ───────── Chat screen (slides over) ───────── -->
@@ -181,22 +189,37 @@ import Layout from "../layouts/Layout.astro";
 </Layout>
 
 <style is:global>
-  .app { max-width: 520px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden; background: var(--bg); }
+  /* The app fills the screen and never scrolls as a whole: the circles stay put, only the message list scrolls. */
+  html:has(.app), html:has(.app) body { overflow: hidden; overscroll-behavior: none; height: 100%; }
+  .app { position: fixed; inset: 0; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
   .circles { flex: 0 0 50%; display: flex; flex-direction: column; min-height: 0; padding: env(safe-area-inset-top) 16px 0; }
   .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 0 2px; }
   .topbar h1 { font-size: 28px; margin: 0; font-weight: 800; letter-spacing: -.5px; }
   .legend { flex: 1; display: flex; gap: 10px; font-size: 12px; color: var(--muted); justify-content: center; flex-wrap: wrap; }
   .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
   .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--panel); color: var(--blue); display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-  #orbit { flex: 1; min-height: 0; width: 100%; }
-  #orbit .ring { fill: none; stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .55; }
+  #orbit { flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  #orbit.dragging { cursor: grabbing; }
+  #orbit .band { fill: none; opacity: .09; }
+  #orbit .ring { fill: none; stroke-width: 1.2; stroke-dasharray: 3 5; opacity: .5; }
   #orbit .person { cursor: pointer; }
   #orbit .person:hover .face, #orbit .person:focus .face { filter: brightness(1.1); }
   #orbit text { font-family: inherit; pointer-events: none; }
   .hint { margin: 0 0 6px; text-align: center; font-size: 12px; color: var(--muted); min-height: 15px; }
 
-  .inbox { flex: 1 1 50%; min-height: 0; overflow-y: auto; background: var(--panel); border-radius: 22px 22px 0 0; padding: 14px 0 env(safe-area-inset-bottom); box-shadow: 0 -1px 0 var(--line); }
-  .inbox h2 { margin: 0 16px 6px; font-size: 22px; font-weight: 700; }
+  .inbox { flex: 1 1 50%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border-radius: 22px 22px 0 0; padding-top: 14px; box-shadow: 0 -1px 0 var(--line); }
+  .inbox-head { flex: none; padding: 0 16px 8px; }
+  .inbox h2 { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
+  .threads, .search-results { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: env(safe-area-inset-bottom); }
+  .search { display: flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--muted) 16%, transparent); border-radius: 10px; padding: 0 10px; color: var(--muted); }
+  .search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 0; font-size: 16px; outline: none; color: var(--text); -webkit-appearance: none; }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search button { color: var(--muted); font-size: 13px; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 30%, transparent); color: var(--panel); display: grid; place-items: center; }
+  .search-results[hidden], .threads[hidden], .search button[hidden] { display: none; }
+  .sr-list { flex: none; overflow: visible; padding-bottom: 0; }
+  .sr-h { margin: 10px 16px 2px; font-size: 13px; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+  .sr-empty { padding: 24px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+  .search-results mark { background: color-mix(in srgb, var(--blue) 25%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
   .threads { list-style: none; margin: 0; padding: 0; }
   .threads li button { width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px 16px; text-align: left; }
   .threads li + li .t-body { border-top: 1px solid var(--line); }
@@ -336,7 +359,7 @@ import Layout from "../layouts/Layout.astro";
   type Ring = "family" | "inner" | "friends";
   interface Contact {
     id: number; name: string; ring: Ring; birthday: string | null; interests: string; relationship: string;
-    phone: string; email: string; last_contacted_at: string | null; staleness: number; days_until_birthday: number | null; days_since_contact: number | null;
+    phone: string; email: string; last_contacted_at: string | null; staleness: number; distance: number; days_until_birthday: number | null; days_since_contact: number | null;
   }
   interface Thread { contact_id: number | null; last_message: string; last_role: string; last_at: string; unread: number }
   interface Message { id: number; role: "user" | "assistant"; content: string; created_at: string }
@@ -375,45 +398,137 @@ import Layout from "../layouts/Layout.astro";
   }
 
   // ───────── Circle (top half) ─────────
+  // Each circle is a band. A person sits near the INNER edge of their band when you've been in touch recently and
+  // drifts to the OUTER edge as time passes (distance from /api/state: 0 = just caught up, 1 = at goal, 2 = long overdue).
+  // Drag around the circle to spin it (with momentum); tap an empty spot for a fun spin. Tapping a person opens their chat.
+  const C = 200;
+  const BANDS: Record<Ring, [number, number]> = { family: [52, 94], inner: [102, 144], friends: [152, 194] };
+  const SPIN_FACTOR: Record<Ring, number> = { family: 1.25, inner: 1, friends: 0.8 }; // inner rings spin a bit faster
+  const spin: Record<Ring, number> = { family: 0, inner: 0.45, friends: 0.9 };
+  let orbitPeople: { el: SVGGElement; ring: Ring; base: number; r: number }[] = [];
+
+  function layoutOrbit() {
+    for (const p of orbitPeople) {
+      const a = p.base + spin[p.ring];
+      p.el.setAttribute("transform", `translate(${(C + p.r * Math.cos(a)).toFixed(1)} ${(C + p.r * Math.sin(a)).toFixed(1)})`);
+    }
+  }
+
   function renderOrbit() {
     const svg = $("orbit") as unknown as SVGSVGElement;
-    const C = 200;
-    const RADII: Record<Ring, number> = { family: 72, inner: 126, friends: 180 };
     const unread = new Set(state.threads.filter((t) => t.unread > 0 && t.contact_id !== null).map((t) => t.contact_id));
     let html = "";
     (["friends", "inner", "family"] as Ring[]).forEach((ring) => {
-      html += `<circle class="ring" cx="${C}" cy="${C}" r="${RADII[ring]}" stroke="${RING_COLOR[ring]}"/>`;
+      const [lo, hi] = BANDS[ring];
+      html += `<circle class="band" cx="${C}" cy="${C}" r="${(lo + hi) / 2}" stroke-width="${hi - lo}" stroke="${RING_COLOR[ring]}"/>`;
+      html += `<circle class="ring" cx="${C}" cy="${C}" r="${hi}" stroke="${RING_COLOR[ring]}"/>`;
     });
-    // "Me" in the middle
     html += `<g class="person" tabindex="0" data-thread="general" aria-label="Me — general chat">
       <circle cx="${C}" cy="${C}" r="30" fill="var(--blue)"/>
       <text x="${C}" y="${C + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">Me</text></g>`;
 
-    (["family", "inner", "friends"] as Ring[]).forEach((ring, ri) => {
+    const placed: { ring: Ring; base: number; r: number }[] = [];
+    (["family", "inner", "friends"] as Ring[]).forEach((ring) => {
       const people = state.contacts.filter((c) => c.ring === ring);
-      const r = RADII[ring];
+      const [lo, hi] = BANDS[ring];
       const n = people.length;
-      const size = Math.max(11, Math.min(22, (2 * Math.PI * r) / Math.max(n, 1) / 2.4));
+      const size = Math.max(11, Math.min(20, (2 * Math.PI * ((lo + hi) / 2)) / Math.max(n, 1) / 2.4));
       people.forEach((c, i) => {
-        const angle = -Math.PI / 2 + (i / n) * 2 * Math.PI + ri * 0.45;
-        const x = C + r * Math.cos(angle), y = C + r * Math.sin(angle);
+        const r = lo + (hi - lo) * Math.min(1, Math.max(0, c.distance / 2));
+        placed.push({ ring, base: -Math.PI / 2 + (i / n) * 2 * Math.PI, r });
         const bday = c.days_until_birthday !== null && c.days_until_birthday <= 7;
-        html += `<g class="person" tabindex="0" data-thread="${c.id}" aria-label="${esc(c.name)}">
-          <title>${esc(c.name)}${c.relationship ? ` · ${esc(c.relationship)}` : ""}${c.days_since_contact !== null ? ` · last update ${c.days_since_contact}d ago` : ""}</title>
-          <circle cx="${x}" cy="${y}" r="${size + 3}" fill="none" stroke="${STALE_COLOR[c.staleness]}" stroke-width="2.5"/>
-          <circle class="face" cx="${x}" cy="${y}" r="${size}" fill="${RING_COLOR[ring]}"/>
-          <text x="${x}" y="${y + size * 0.35}" text-anchor="middle" font-size="${size * 0.9}" font-weight="600" fill="#fff">${esc(initials(c.name))}</text>
-          ${unread.has(c.id) ? `<circle cx="${x + size * 0.8}" cy="${y - size * 0.8}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` : ""}
-          ${bday ? `<text x="${x - size * 0.95}" y="${y - size * 0.55}" font-size="13">🎂</text>` : ""}
+        const since = c.days_since_contact === null ? "no updates yet" : c.days_since_contact === 0 ? "updated today" : `last update ${c.days_since_contact}d ago`;
+        html += `<g class="person" tabindex="0" data-thread="${c.id}" aria-label="${esc(c.name)}, ${since}">
+          <title>${esc(c.name)}${c.relationship ? ` · ${esc(c.relationship)}` : ""} · ${since}</title>
+          <circle r="${size + 3}" fill="var(--bg)" stroke="${STALE_COLOR[c.staleness]}" stroke-width="2.5"/>
+          <circle class="face" r="${size}" fill="${RING_COLOR[ring]}"/>
+          <text y="${size * 0.35}" text-anchor="middle" font-size="${size * 0.9}" font-weight="600" fill="#fff">${esc(initials(c.name))}</text>
+          ${unread.has(c.id) ? `<circle cx="${size * 0.8}" cy="${-size * 0.8}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` : ""}
+          ${bday ? `<text x="${-size * 0.95}" y="${-size * 0.55}" font-size="13">🎂</text>` : ""}
         </g>`;
       });
     });
     svg.innerHTML = html;
+    const els = [...svg.querySelectorAll<SVGGElement>('.person:not([data-thread="general"])')];
+    orbitPeople = placed.map((p, i) => ({ ...p, el: els[i] }));
+    layoutOrbit();
 
     const due = state.contacts.filter((c) => c.staleness > 0).length;
     $("circle-hint").textContent = state.contacts.length === 0
       ? "Tap + to add your first person, or text CRMe below."
-      : `${state.contacts.length} people · ${due} due for a catch-up · ring color = how recently you checked in`;
+      : `${state.contacts.length} people · ${due} due for a catch-up · closer to you = more recently in touch · drag to spin`;
+  }
+
+  // ── Spinning ──
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let velocity = 0; // radians per ms
+  let spinFrame = 0;
+  let suppressClick = false;
+  function rotateBy(delta: number) {
+    for (const ring of Object.keys(spin) as Ring[]) spin[ring] += delta * SPIN_FACTOR[ring];
+    layoutOrbit();
+  }
+  function coast() {
+    cancelAnimationFrame(spinFrame);
+    if (reduceMotion) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(48, now - last);
+      last = now;
+      rotateBy(velocity * dt);
+      velocity *= Math.pow(0.955, dt / 16);
+      if (Math.abs(velocity) > 0.00003) spinFrame = requestAnimationFrame(step);
+    };
+    spinFrame = requestAnimationFrame(step);
+  }
+  {
+    const orbit = $("orbit") as unknown as SVGSVGElement;
+    let drag: { id: number; angle: number; time: number; startX: number; startY: number; moving: boolean } | null = null;
+    const angleAt = (e: PointerEvent) => {
+      const b = orbit.getBoundingClientRect();
+      return Math.atan2(e.clientY - (b.top + b.height / 2), e.clientX - (b.left + b.width / 2));
+    };
+    orbit.addEventListener("pointerdown", (e) => {
+      cancelAnimationFrame(spinFrame);
+      velocity = 0;
+      drag = { id: e.pointerId, angle: angleAt(e), time: performance.now(), startX: e.clientX, startY: e.clientY, moving: false };
+    });
+    orbit.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moving && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 8) {
+        drag.moving = true;
+        orbit.setPointerCapture(e.pointerId);
+        orbit.classList.add("dragging");
+      }
+      if (!drag.moving) return;
+      const a = angleAt(e);
+      let d = a - drag.angle;
+      if (d > Math.PI) d -= 2 * Math.PI;
+      if (d < -Math.PI) d += 2 * Math.PI;
+      const now = performance.now();
+      velocity = 0.7 * velocity + 0.3 * (d / Math.max(1, now - drag.time));
+      drag.angle = a;
+      drag.time = now;
+      rotateBy(d);
+    });
+    const end = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const wasDrag = drag.moving;
+      const lastMove = drag.time;
+      drag = null;
+      orbit.classList.remove("dragging");
+      if (wasDrag) {
+        suppressClick = true; // a drag isn't a tap
+        setTimeout(() => (suppressClick = false), 0);
+        if (performance.now() - lastMove > 90) velocity = 0; // finger paused before lifting: stop
+        coast();
+      } else if (!(e.target as Element).closest("[data-thread]")) {
+        velocity = (Math.random() < 0.5 ? -1 : 1) * 0.012; // tap on empty space: playful spin
+        coast();
+      }
+    };
+    orbit.addEventListener("pointerup", end);
+    orbit.addEventListener("pointercancel", end);
   }
 
   // ───────── Conversation list (bottom half) ─────────
@@ -859,6 +974,50 @@ import Layout from "../layouts/Layout.astro";
   $("settings-btn").addEventListener("click", openSettings);
   $("settings-done").addEventListener("click", () => history.back());
 
+  // ───────── Search (people + every message) ─────────
+  let searchTimer = 0;
+  let searchSeq = 0;
+  function snippet(text: string, q: string) {
+    const i = text.toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return esc(text.slice(0, 90));
+    const from = Math.max(0, i - 35);
+    const to = Math.min(text.length, i + q.length + 55);
+    return (from > 0 ? "…" : "") + esc(text.slice(from, i)) + `<mark>${esc(text.slice(i, i + q.length))}</mark>` + esc(text.slice(i + q.length, to)) + (to < text.length ? "…" : "");
+  }
+  async function runSearch() {
+    const q = ($("search") as HTMLInputElement).value.trim();
+    const seq = ++searchSeq;
+    $("search-clear").hidden = !q;
+    $("threads").hidden = !!q;
+    $("search-results").hidden = !q;
+    if (!q) return;
+    const byId = new Map(state.contacts.map((c) => [c.id, c]));
+    const ql = q.toLowerCase();
+    const people = state.contacts.filter((c) => [c.name, c.relationship, c.interests, c.phone].some((f) => f?.toLowerCase().includes(ql)));
+    const { results } = q.length >= 2 ? await api<{ results: (Message & { contact_id: number | null })[] }>(`/api/search?q=${encodeURIComponent(q)}`) : { results: [] };
+    if (seq !== searchSeq) return; // a newer search started
+    let html = "";
+    if (people.length) {
+      html += `<div class="sr-h">People</div><ul class="threads sr-list">` + people.map((c) => `<li><button data-thread="${c.id}">
+          ${avatarHTML(c)}<span class="t-body"><span class="t-row"><span class="t-name">${snippet(c.name, q)}</span></span>
+          <span class="t-preview">${esc([c.relationship, c.phone].filter(Boolean).join(" · ") || ({ family: "Family", inner: "Inner circle", friends: "Friends" } as const)[c.ring])}</span></span></button></li>`).join("") + `</ul>`;
+    }
+    const msgs = results.filter((m) => m.contact_id === null || byId.has(m.contact_id));
+    if (msgs.length) {
+      html += `<div class="sr-h">Messages</div><ul class="threads sr-list">` + msgs.map((m) => {
+        const c = m.contact_id === null ? null : byId.get(m.contact_id)!;
+        return `<li><button data-thread="${m.contact_id ?? "general"}">${avatarHTML(c)}
+          <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "CRMe"}</span><span class="t-time">${timeLabel(m.created_at)}</span></span>
+          <span class="t-preview">${m.role === "user" ? "You: " : ""}${snippet(m.content, q)}</span></span></button></li>`;
+      }).join("") + `</ul>`;
+    }
+    $("search-results").innerHTML = html || `<div class="sr-empty">No people or messages match “${esc(q)}”.</div>`;
+  }
+  $("search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = window.setTimeout(runSearch, 180); });
+  $("search").addEventListener("keydown", (e) => { if (e.key === "Escape") { ($("search") as HTMLInputElement).value = ""; runSearch(); } });
+  $("search-clear").addEventListener("click", () => { ($("search") as HTMLInputElement).value = ""; runSearch(); ($("search") as HTMLInputElement).blur(); });
+  $("search-results").addEventListener("click", (e) => { const t = threadFromEvent(e); if (t !== null) openThread(t); });
+
   // ───────── Wiring ─────────
   function threadFromEvent(e: Event) {
     const el = (e.target as Element).closest<HTMLElement | SVGElement>("[data-thread]");
@@ -867,7 +1026,7 @@ import Layout from "../layouts/Layout.astro";
     return v === "general" ? "general" : Number(v);
   }
   for (const id of ["orbit", "threads"]) {
-    $(id).addEventListener("click", (e) => { const t = threadFromEvent(e); if (t !== null) openThread(t); });
+    $(id).addEventListener("click", (e) => { if (suppressClick) return; const t = threadFromEvent(e); if (t !== null) openThread(t); });
     $(id).addEventListener("keydown", (e) => {
       if ((e as KeyboardEvent).key !== "Enter") return;
       const t = threadFromEvent(e); if (t !== null) openThread(t);

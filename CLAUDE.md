@@ -5,12 +5,17 @@ project only through Claude Code. Explain what you changed in plain language, av
 app in a working, deployed-ready state.
 
 ## What the app does
-- **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system". "Me" in the center, then rings for
-  **family** (inner), **inner circle** (middle), **friends** (outer). Each person's outline color shows how recently
-  the owner logged an update (green = fresh, yellow = due, red = overdue — cadence in `RING_CADENCE_DAYS`,
-  `src/lib/db.ts`). 🎂 = birthday within 7 days. Blue dot = unread bot message.
-- **Bottom half**: a Messages-style conversation list. One thread per person + a general "CRMe" thread
-  (`contact_id IS NULL`). Tapping a person on the circle or a row opens the chat screen.
+- **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never
+  scrolls; `.app` is `position: fixed`). "Me" in the center, then 3 bands (`BANDS`): **family** (inner), **inner
+  circle** (middle), **friends** (outer). Within its band a person sits near the inner edge when recently in touch and
+  drifts outward as time passes (`distance` from `/api/state` = days since last update ÷ the circle's catch-up goal,
+  capped at 2). Outline color: green = fresh, yellow = due, red = overdue. 🎂 = birthday within 7 days. Blue dot =
+  unread bot message. Drag around the circle to spin it (momentum, inner bands spin faster — `SPIN_FACTOR`); tap an
+  empty spot for a playful spin; a tap on a person opens their chat (drags never do). Person positions are set by
+  `layoutOrbit()` via `translate` on each `<g>` so spinning doesn't rebuild the SVG.
+- **Bottom half**: a Messages-style conversation list that scrolls on its own, with a search bar (people by
+  name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
+  a general "CRMe" thread (`contact_id IS NULL`). Tapping a person on the circle or a row opens the chat screen.
 - **AI bot** (`src/lib/ai.ts`): uses **free Cloudflare Workers AI** (`FREE_MODEL`, Llama 3.3 70B, JSON mode) by
   default; switches to **Claude** automatically if the `ANTHROPIC_API_KEY` secret is set. Either way it returns a JSON reply that also
   extracts notes, profile updates (birthday, interests), new contacts and "caught up with" people.
