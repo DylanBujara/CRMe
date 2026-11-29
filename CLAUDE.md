@@ -66,8 +66,8 @@ So "shipping" a change = get it onto `main` (commit on a branch → open a PR �
 **Previews are ON.** Pushing to any other branch builds a Preview (preview command `npx wrangler preview`). The owner
 opens it from Cloudflare → Workers & Pages → `crme` → Previews; the branch Preview URL stays the same across pushes.
 Workflow: build + test locally → push to the working branch → tell the owner the preview is ready → ship to `main`
-only when they say so. Until confirmed otherwise, assume a Preview may share the production D1 database: tell the
-owner not to create their account or enter real data in a preview.
+only when they say so. CONFIRMED: Previews share the production D1 database (no separate preview DB exists), so
+anything done in a preview changes the owner's real data. Never ship a preview with a destructive DB change.
 
 ## Database changes (important)
 1. Add a NEW file `migrations/000N_description.sql` (never edit an old migration).
