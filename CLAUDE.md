@@ -11,8 +11,10 @@ app in a working, deployed-ready state.
   from the circle filter's "+", and as chips on the person card (`/api/groups`, `/api/groups/[id]`). A person's
   colour = the filtered group, else their first group, else grey; their catch-up goal = shortest goal of their groups.
 - **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never
-  scrolls; `.app` is `position: fixed`). "Me" in the center, NO rings. Distance from Me = how recently you've been in
-  touch (`days_apart` from `/api/state`, log scale `radiusFor`: today → R_MIN, 6+ months → R_MAX). Bubble size = how
+  scrolls; `.app` is `position: fixed`). "Me" in the center (it must never move — so there is NO text under the circle;
+  an empty-state tip is drawn inside the SVG instead). Behind the people: static, evenly spaced bullseye rings
+  labelled 1 wk / 1 mo / 3 mo / 6 mo (+ an outer band). Distance from Me = how recently you've been in touch
+  (`days_apart` from `/api/state` → `radiusFor`, piecewise-linear through `TIME_MARKS` so it matches the rings). Bubble size = how
   much is going on in their life (`activity` = notes saved in the last 90 days, `sizeFor`). `placePeople` spreads
   people by golden angle and nudges overlapping bubbles apart. Right side: vertical group filter slider (`renderFilter`,
   All + each group; tap or slide a finger; remembered in localStorage `crme_filter`) with a "+" to add a group.

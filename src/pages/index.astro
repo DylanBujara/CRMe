@@ -23,7 +23,6 @@ import Layout from "../layouts/Layout.astro";
           <button class="gf-add" id="gf-add" type="button" aria-label="Add a group" title="Add a group">+</button>
         </nav>
       </div>
-      <p class="hint" id="circle-hint"></p>
     </section>
 
     <!-- ───────── BOTTOM HALF: conversations ───────── -->
@@ -267,7 +266,11 @@ import Layout from "../layouts/Layout.astro";
   #orbit .person { cursor: pointer; }
   #orbit .person:hover .face, #orbit .person:focus .face { filter: brightness(1.1); }
   #orbit text { font-family: inherit; pointer-events: none; }
-  .hint { margin: 0 0 6px; text-align: center; font-size: 12px; color: var(--muted); min-height: 15px; }
+  /* Bullseye rings behind the people: how long since you were last in touch */
+  #orbit .bull { fill: var(--blue); }
+  #orbit .bull-line { fill: none; stroke: var(--blue); stroke-opacity: .28; stroke-width: 1; }
+  #orbit .bull-label { font-size: 11px; font-weight: 600; fill: var(--muted); letter-spacing: .2px; pointer-events: none; }
+  #orbit .empty-msg { font-size: 15px; fill: var(--muted); pointer-events: none; }
 
   .inbox { flex: 1 1 50%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border-radius: 22px 22px 0 0; padding-top: 14px; box-shadow: 0 -1px 0 var(--line); }
   .inbox-head { flex: none; padding: 0 16px 8px; }
@@ -540,7 +543,16 @@ import Layout from "../layouts/Layout.astro";
   const R_MIN = 62, R_MAX = 194; // just caught up → R_MIN; 6+ months apart → R_MAX
   let spinAngle = 0;
   let orbitPeople: { el: SVGGElement; base: number; r: number }[] = [];
-  const radiusFor = (days: number) => R_MIN + (R_MAX - R_MIN) * Math.min(1, Math.log1p(Math.max(0, days)) / Math.log1p(180));
+  // Evenly spaced bullseye: today → R_MIN, 1 week → ¼, 1 month → ½, 3 months → ¾, 6 months+ → R_MAX (straight lines between).
+  const TIME_MARKS: [number, number][] = [[0, 0], [7, 0.25], [30, 0.5], [90, 0.75], [180, 1]];
+  const radiusFor = (days: number) => {
+    const d = Math.max(0, days);
+    for (let i = 1; i < TIME_MARKS.length; i++) {
+      const [d0, f0] = TIME_MARKS[i - 1], [d1, f1] = TIME_MARKS[i];
+      if (d <= d1) return R_MIN + (R_MAX - R_MIN) * (f0 + ((d - d0) / (d1 - d0)) * (f1 - f0));
+    }
+    return R_MAX;
+  };
   const sizeFor = (activity: number, crowd: number) => Math.min(29, 14 + 4 * Math.sqrt(activity)) * crowd;
 
   function layoutOrbit() {
@@ -581,8 +593,13 @@ import Layout from "../layouts/Layout.astro";
     const svg = $("orbit") as unknown as SVGSVGElement;
     const unread = new Set(state.threads.filter((t) => t.unread > 0 && t.contact_id !== null).map((t) => t.contact_id));
     const people = visiblePeople();
-    let html = `<defs><radialGradient id="glow"><stop offset="0" stop-color="var(--blue)" stop-opacity=".16"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></radialGradient></defs>
-      <circle class="glow" cx="${C}" cy="${C}" r="${R_MAX + 20}" fill="url(#glow)"/>
+    // Bullseye: shaded rings at 1 week / 1 month / 3 months / 6 months+ (they stay still while people spin)
+    // Rings sit exactly at 1 week / 1 month / 3 months / 6 months; the outermost band = longer than that.
+    const rings: [number, string][] = [[R_MAX + 16, ""], [radiusFor(180), "6 mo"], [radiusFor(90), "3 mo"], [radiusFor(30), "1 mo"], [radiusFor(7), "1 wk"]];
+    let html = rings.map(([r], i) => `<circle class="bull" cx="${C}" cy="${C}" r="${r.toFixed(1)}" fill-opacity="${i % 2 ? 0.08 : 0.035}"/>`).join("");
+    html += rings.map(([r]) => `<circle class="bull-line" cx="${C}" cy="${C}" r="${r.toFixed(1)}"/>`).join("");
+    html += rings.filter(([, l]) => l).map(([r, l]) => `<text class="bull-label" x="${C}" y="${(C - r + 13).toFixed(1)}" text-anchor="middle">${l}</text>`).join("");
+    html += `
       <g class="person" tabindex="0" data-thread="general" aria-label="Me — general chat">
         <circle cx="${C}" cy="${C}" r="30" fill="var(--blue)"/>
         <text x="${C}" y="${C + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">Me</text></g>`;
@@ -605,13 +622,10 @@ import Layout from "../layouts/Layout.astro";
     orbitPeople = items.map((it, i) => ({ el: els[i], base: it.a, r: it.r }));
     layoutOrbit();
 
+    // Only when there's nobody to show, a short tip appears inside the circle (no text below it, so "Me" never moves)
     const g = typeof filter === "number" ? groupById(filter) : null;
-    const due = people.filter((c) => c.staleness > 0).length;
-    $("circle-hint").textContent = state.contacts.length === 0
-      ? "Tap + to add your first person, or text CRMe below."
-      : g && !people.length
-        ? `No one in ${g.name} yet. Open someone's card (tap their name in a chat) to add them.`
-        : `${people.length} ${g ? `in ${g.name}` : "people"} · ${due} due for a catch-up · closer = more recently in touch · bigger = more going on`;
+    const tip = state.contacts.length === 0 ? "Tap + to add your first person" : g && !people.length ? `No one in ${g.name} yet` : "";
+    if (tip) svg.insertAdjacentHTML("beforeend", `<text class="empty-msg" x="${C}" y="${C + 62}" text-anchor="middle">${esc(tip)}</text>`);
   }
 
   // ───────── Group filter (right side) ─────────
