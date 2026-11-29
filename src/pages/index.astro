@@ -161,16 +161,20 @@ import Layout from "../layouts/Layout.astro";
             <div class="link-box"><code id="share-url">…</code><button type="button" id="share-copy">Copy</button></div>
           </div>
         </div>
+        <p class="steps-note">Written for the latest iPhone software (iOS 26). Button names in <i>grey italics</i> are what older versions call them.</p>
         <ol class="share-steps" start="2">
-          <li>Open the <b>Shortcuts</b> app and tap <b>+</b> to make a new shortcut. <button type="button" class="mini-btn" id="share-open-shortcuts">Open Shortcuts</button></li>
-          <li>Tap the name at the top, choose <b>Rename</b> and call it <b>Add to CRMe</b>.</li>
-          <li>Tap <b>ⓘ</b> (or the name’s menu) and turn on <b>Show in Share Sheet</b>. At the top of the shortcut, tap <b>Any</b> (next to “Receive”) and choose only <b>Contacts</b>.</li>
-          <li>Tap <b>Search Actions</b>, find <b>Get Contents of URL</b> and tap it.</li>
-          <li>Tap <b>URL</b> and paste your link.</li>
-          <li>Tap the <b>›</b> arrow on that action: set <b>Method</b> to <b>POST</b>, <b>Request Body</b> to <b>File</b>, then tap <b>File</b> and choose <b>Shortcut Input</b>.</li>
-          <li>Search Actions again, add <b>Show Result</b>, then tap <b>Done</b>.</li>
+          <li><b>Make a new shortcut:</b> open the <b>Shortcuts</b> app, go to the <b>Shortcuts</b> tab and tap <b>+</b> (top right). <button type="button" class="mini-btn" id="share-open-shortcuts">Open Shortcuts</button></li>
+          <li><b>Name it:</b> tap the name at the top (“New Shortcut”) → <b>Rename</b> → type <b>Add to CRMe</b>.</li>
+          <li><b>Put it in the Share menu:</b> tap the name at the top again → <b>Details</b> <i>(or the ⓘ button at the bottom)</i> → turn on <b>Show in Share Sheet</b> → <b>Done</b>.</li>
+          <li><b>Only for contacts:</b> a new block appears at the top: “Receive <b>Any</b> input from Share Sheet”. Tap the blue <b>Any</b> <i>(or “Images and 18 more”)</i> → tap <b>Clear</b> <i>(or “Deselect All”)</i> → tick <b>Contacts</b> → <b>Done</b>.</li>
+          <li><b>Add the sending step:</b> tap the search bar at the bottom <i>(“Search for apps and actions” / “Search Actions”)</i>, type <b>Get Contents of URL</b> and tap it.</li>
+          <li><b>Paste your link:</b> in that action, tap the blue <b>URL</b> and paste the link you copied in step 1.</li>
+          <li><b>Send the contact:</b> on the same action tap <b>Show More</b> <i>(or the › arrow)</i>. Set <b>Method</b> to <b>POST</b>. Set <b>Request Body</b> to <b>File</b>. Tap the <b>File</b> field → <b>Select Variable</b> <i>(if offered)</i> → tap the blue <b>Shortcut Input</b> bubble.</li>
+          <li><b>See the result:</b> search actions again for <b>Show Result</b>, add it, then tap <b>Done</b> (or ✓) to save.</li>
         </ol>
-        <p class="foot">The first time you use it, iPhone asks to allow the shortcut to connect to CRMe: tap <b>Allow</b>. New people go into <b>Friends</b>; change their groups any time on their card. Your link can only add people — it can't read anything.</p>
+        <h4>Using it</h4>
+        <p class="steps-note">In Contacts, open someone → scroll down → <b>Share Contact</b> → in the row of app and action icons, tap <b>Add to CRMe</b>. Don't see it? Scroll the row, or tap <b>More</b> / <b>Edit Actions</b> and add it to your favourites so it's always at the top.</p>
+        <p class="foot">The first time you use it, iPhone asks to allow the shortcut to connect to CRMe: tap <b>Always Allow</b> (or <b>Allow</b>). New people go into <b>Friends</b>; change their groups any time on their card. Your link can only add people — it can't read anything.</p>
         <button type="button" class="link small-link" id="share-rotate">Make a new link (stops old shortcuts working)</button>
       </div>
     </dialog>
@@ -468,6 +472,8 @@ import Layout from "../layouts/Layout.astro";
   .link-box button, .mini-btn { flex: none; padding: 6px 12px; border-radius: 8px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 600; }
   .mini-btn { display: inline-block; margin-top: 4px; padding: 4px 10px; font-size: 13px; }
   .share-steps { margin: 8px 0 0; padding-left: 22px; }
+  .share-steps i, .steps-note i { color: var(--muted); }
+  .steps-note { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.4; }
   .share-steps li { margin-bottom: 8px; padding-left: 2px; }
   .small-link { display: block; margin: 12px 0 4px; font-size: 14px; color: var(--red); }
   /* ───────── Suggested texts ───────── */
