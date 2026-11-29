@@ -190,9 +190,9 @@ import Layout from "../layouts/Layout.astro";
   const row = (id: string, txt: string, color: string, name: string, prev: string, unread = false, extra = "") =>
     `<div class="m-row ${extra}" id="${id}"><span class="m-dot ${unread ? "" : "off"}"></span>${av(txt, color)}
       <div class="m-body"><div class="m-name">${name}</div><div class="m-prev">${prev}</div></div></div>`;
-  const chat = (cls: string, bubbles: string, inputPlaceholder = "What's new with Maya?") => `
+  const chat = (cls: string, bubbles: string, inputPlaceholder = "What's new with Marsha?") => `
     <div class="m-chat ${cls}" id="chat">
-      <div class="m-chead" id="chead"><span class="back">‹</span>${av("MP", C.family, 32)}<span>Maya Patel ›</span></div>
+      <div class="m-chead" id="chead"><span class="back">‹</span>${av("MW", C.family, 32)}<span>Marsha White ›</span></div>
       <div class="m-bubbles" id="bubbles">${bubbles}</div>
       <div class="m-comp"><div class="m-input" id="input">${inputPlaceholder}</div><span class="m-send">↑</span></div>
     </div>`;
@@ -264,31 +264,31 @@ import Layout from "../layouts/Layout.astro";
       text: "Tap anyone and tell CRMe what's new. It replies like a friend and saves the details for you.",
       html: `<div class="m-title">CRMe</div>
         <div class="m-panel" style="top:150px"><div class="m-h">Messages</div>
-          ${row("r1", "MP", C.family, "Maya Patel", "What's Maya been up to lately?", true)}
+          ${row("r1", "MW", C.family, "Marsha White", "What's Marsha been up to lately?", true)}
           ${row("r2", "SL", C.inner, "Sam Lee", "You: He's training for a marathon")}
           ${row("r3", "C", C.friends, "Chris", "It's been a while — how's Chris?")}
-        </div>${chat("", `<div class="m-b bot show">What's Maya been up to lately?</div>`)}`,
+        </div>${chat("", `<div class="m-b bot show">What's Marsha been up to lately?</div>`)}`,
       play: (s) => {
         s.wait(500).finger(200, 330).wait(100).finger(125, 207).wait(800).add("#r1", "hl").tap();
         s.wait(150).add("#chat", "in").wait(700).finger(110, 395).wait(700).tap();
-        s.type("#input", "Maya started at Stripe! 🎉").wait(300).finger(227, 395).wait(750).tap();
-        s.do(() => { const i = s.$("#input"); i.textContent = "What's new with Maya?"; i.classList.remove("typing"); });
-        s.bubble("me gap", "Maya started at Stripe! 🎉").wait(500).finger(200, 300);
+        s.type("#input", "Marsha started at Stripe! 🎉").wait(300).finger(227, 395).wait(750).tap();
+        s.do(() => { const i = s.$("#input"); i.textContent = "What's new with Marsha?"; i.classList.remove("typing"); });
+        s.bubble("me gap", "Marsha started at Stripe! 🎉").wait(500).finger(200, 300);
         s.bubble("bot gap", `<span class="m-typing"><i></i><i></i><i></i></span>`).wait(1300);
         s.do(() => { const b = s.$("#bubbles").lastElementChild!; b.innerHTML = "Amazing! 🎉 What's her role there?"; });
-        s.wait(500).bubble("", "").do(() => { const b = s.$("#bubbles").lastElementChild as HTMLElement; b.className = "m-saved"; b.textContent = "📝 Saved a note about Maya"; requestAnimationFrame(() => b.classList.add("show")); });
+        s.wait(500).bubble("", "").do(() => { const b = s.$("#bubbles").lastElementChild as HTMLElement; b.className = "m-saved"; b.textContent = "📝 Saved a note about Marsha"; requestAnimationFrame(() => b.classList.add("show")); });
         return s.wait(2600).t;
       },
     },
     {
       title: "Their story, saved",
       text: "Tap a name to see everything you know about them: birthday, interests, plans and recent news.",
-      html: chat("in instant", `<div class="m-b bot show">What's Maya been up to lately?</div>
-          <div class="m-b me gap show">Maya started at Stripe! 🎉</div>
+      html: chat("in instant", `<div class="m-b bot show">What's Marsha been up to lately?</div>
+          <div class="m-b me gap show">Marsha started at Stripe! 🎉</div>
           <div class="m-b bot gap show">Amazing! 🎉 What's her role there?</div>
           <div class="m-b me gap show">Designer. Also training for the April marathon 🏃‍♀️</div>`) + `
         <div class="m-sheet" id="sheet">
-          <div class="m-sh-head"><span>Cancel</span><strong>Maya Patel</strong><span>Edit</span></div>
+          <div class="m-sh-head"><span>Cancel</span><strong>Marsha White</strong><span>Edit</span></div>
           <div class="m-card">
             <div class="m-field"><span>Circle</span><span>Family</span></div>
             <div class="m-field"><span>Relationship</span><span>Sister</span></div>
@@ -316,9 +316,9 @@ import Layout from "../layouts/Layout.astro";
         <div class="m-panel" style="top:110px"><div class="m-h">Messages</div>
           ${row("new1", "SL", C.inner, "Sam Lee", "How did Sam's marathon go? 🏃", true, "new")}
           ${row("new2", "M", C.family, "Mom", "🎂 Mom's birthday is Friday! Any plans?", true, "new")}
-          ${row("r1", "MP", C.family, "Maya Patel", "Amazing! What's her role there?")}
+          ${row("r1", "MW", C.family, "Marsha White", "Amazing! What's her role there?")}
           ${row("r2", "C", C.friends, "Chris", "You: Moved to Denver last month")}
-        </div>${chat("", "").replace("Maya Patel ›", "Sam Lee ›").replace(">MP<", ">SL<").replace(`background:${C.family}`, `background:${C.inner}`).replace("What's new with Maya?", "What's new with Sam?")}`,
+        </div>${chat("", "").replace("Marsha White ›", "Sam Lee ›").replace(">MW<", ">SL<").replace(`background:${C.family}`, `background:${C.inner}`).replace("What's new with Marsha?", "What's new with Sam?")}`,
       play: (s) => {
         s.wait(700).add("#new2", "show").wait(700).add("#new1", "show");
         s.wait(700).finger(200, 330).wait(100).finger(125, 167).wait(800).add("#new1", "hl").tap();

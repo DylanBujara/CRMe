@@ -50,7 +50,7 @@ export async function findContactByName(name: string): Promise<Contact | null> {
   const clean = name.trim();
   return (
     (await db().prepare("SELECT * FROM contacts WHERE name = ? COLLATE NOCASE").bind(clean).first<Contact>()) ??
-    // fall back to first-name match ("Maya" → "Maya Patel")
+    // fall back to first-name match ("Marsha" → "Marsha White")
     (await db()
       .prepare("SELECT * FROM contacts WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name) LIMIT 1")
       .bind(`${clean}%`)

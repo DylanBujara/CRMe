@@ -53,7 +53,7 @@ import Layout from "../layouts/Layout.astro";
           <button type="submit" class="link bold">Save</button>
         </header>
         <div class="fields">
-          <label>Name<input name="name" required placeholder="Maya Patel" /></label>
+          <label>Name<input name="name" required placeholder="Marsha White" /></label>
           <label>Circle
             <select name="ring">
               <option value="family">Family</option>
@@ -286,7 +286,7 @@ import Layout from "../layouts/Layout.astro";
       msgs = [{ id: 0, role: "assistant", created_at: new Date().toISOString(),
         content: contact
           ? `What's ${contact.name.split(" ")[0]} been up to lately? Tell me anything — recent news, what they're working on, upcoming plans.`
-          : "Hi! 👋 Tell me about the people in your life — e.g. \"My sister Maya just started a new job at Stripe, her birthday is 03-14.\" I'll keep notes and nudge you to stay in touch." }];
+          : "Hi! 👋 Tell me about the people in your life — e.g. \"My sister Marsha just started a new job at Stripe, her birthday is 03-14.\" I'll keep notes and nudge you to stay in touch." }];
     }
     $("bubbles").innerHTML = msgs.map((m, i) => bubbleHTML(m, msgs[i - 1])).join("");
     scrollDown();
