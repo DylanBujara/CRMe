@@ -11,7 +11,8 @@ app in a working, deployed-ready state.
   `src/lib/db.ts`). 🎂 = birthday within 7 days. Blue dot = unread bot message.
 - **Bottom half**: a Messages-style conversation list. One thread per person + a general "CRMe" thread
   (`contact_id IS NULL`). Tapping a person on the circle or a row opens the chat screen.
-- **AI bot** (`src/lib/ai.ts`): Claude replies via the Anthropic SDK with a JSON reply (structured outputs) that also
+- **AI bot** (`src/lib/ai.ts`): uses **free Cloudflare Workers AI** (`FREE_MODEL`, Llama 3.3 70B, JSON mode) by
+  default; switches to **Claude** automatically if the `ANTHROPIC_API_KEY` secret is set. Either way it returns a JSON reply that also
   extracts notes, profile updates (birthday, interests), new contacts and "caught up with" people.
   `src/pages/api/chat.ts` saves those to the database.
 - **Nudges** (`src/lib/nudges.ts`): once per day, when the app opens, the bot posts up to 3 check-in questions
@@ -25,7 +26,9 @@ app in a working, deployed-ready state.
   Access bindings/secrets with `import { env } from "cloudflare:workers"`.
 - No UI framework: plain HTML/CSS + a `<script>` in `index.astro`. iOS look via CSS variables in
   `src/styles/global.css` (light + dark mode).
-- Model: `MODEL` constant in `src/lib/ai.ts` (`claude-opus-5-5`, effort `low`). Server-side refusal fallback is on.
+- AI: Workers AI binding `env.AI` (free daily allowance; model `FREE_MODEL` in `src/lib/ai.ts`). Optional Claude:
+  `MODEL` constant (`claude-opus-5-5`, effort `low`, server-side refusal fallback on), used only when
+  `ANTHROPIC_API_KEY` is set. Open models handle nullable fields poorly, so `askWorkersAI` swaps them for `""`.
 
 ## Files
 ```
@@ -42,8 +45,10 @@ wrangler.jsonc                 Cloudflare config (D1 binding)
 ## Commands
 - `npm run build` — must pass before every commit.
 - `npm run check` — TypeScript/Astro type check; must report 0 errors.
-- Local test: `npx wrangler d1 migrations apply crme-db --local`, then `npx wrangler dev --port 8787`
-  (AI replies are stubbed unless a `.dev.vars` file has `ANTHROPIC_API_KEY=...`; never commit `.dev.vars`).
+- Local test: `npm run build && npx wrangler d1 migrations apply crme-db --local -c dist/server/wrangler.json`,
+  then `npm run dev:local` → http://localhost:8787. Workers AI can't run locally (needs Cloudflare's servers), so
+  `scripts/dev-local.mjs` removes it and the bot runs in "not connected" mode. Plain `wrangler dev` will fail
+  without a `CLOUDFLARE_API_TOKEN`. To test real AI replies, check the deployed site.
   Use Playwright (pre-installed) to screenshot `http://localhost:8787` at iPhone size to verify UI changes.
 
 ## Deploying
@@ -62,7 +67,7 @@ Never drop tables or delete owner data without explicit confirmation — this is
 
 ## Secrets (set by the owner in the Cloudflare dashboard, never in code)
 Workers & Pages → `crme` → Settings → Variables and Secrets:
-- `ANTHROPIC_API_KEY` — from console.anthropic.com
+- `ANTHROPIC_API_KEY` — OPTIONAL, from console.anthropic.com (paid). If set, Claude replaces the free AI.
 - `APP_PASSWORD` — the app login password
 When you add a new secret, also add it to the `Cloudflare.Env` interface in `src/env.d.ts`.
 

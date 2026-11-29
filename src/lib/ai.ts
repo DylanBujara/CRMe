@@ -9,10 +9,15 @@ import {
   RING_CADENCE_DAYS,
 } from "./db";
 
-/** The Claude model the bot uses. Change here to switch models. */
+/** The Claude model the bot uses when an ANTHROPIC_API_KEY secret is set. */
 export const MODEL = "claude-opus-5-5";
 
-export const hasAI = () => !!env.ANTHROPIC_API_KEY;
+/** The free Cloudflare Workers AI model used when there's no Anthropic key. Must support JSON mode. */
+export const FREE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+const useClaude = () => !!env.ANTHROPIC_API_KEY;
+export const hasAI = () => useClaude() || !!env.AI;
+export const aiProvider = () => (useClaude() ? "claude" : env.AI ? "cloudflare" : "none");
 
 function client() {
   return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
@@ -121,8 +126,12 @@ export interface ChatResult {
   caught_up_with: string[];
 }
 
-/** Ask Claude for a JSON object matching `schema`. */
+/** Ask the AI for a JSON object matching `schema` — Claude if a key is set, otherwise free Workers AI. */
 async function askJSON<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object): Promise<T> {
+  return useClaude() ? askClaude<T>(system, messages, schema) : askWorkersAI<T>(system, messages, schema);
+}
+
+async function askClaude<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object): Promise<T> {
   const params = {
     model: MODEL,
     max_tokens: 4000,
@@ -147,6 +156,47 @@ async function askJSON<T>(system: string, messages: Anthropic.Beta.BetaMessagePa
   if (response.stop_reason === "refusal") throw new Error("The AI declined to answer that message.");
   const text = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   return JSON.parse(text) as T;
+}
+
+/** Smaller open models handle "string or null" poorly, so ask for "" instead and convert back. */
+function simplifySchema(node: any): any {
+  if (Array.isArray(node)) return node.map(simplifySchema);
+  if (!node || typeof node !== "object") return node;
+  if (node.anyOf) return { type: "string", description: 'Use "" if unknown.' };
+  const out: any = {};
+  for (const [k, v] of Object.entries(node)) if (k !== "additionalProperties") out[k] = simplifySchema(v);
+  return out;
+}
+
+function emptyToNull(value: any): any {
+  if (Array.isArray(value)) return value.map(emptyToNull);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, emptyToNull(v)]));
+  }
+  return value === "" ? null : value;
+}
+
+async function askWorkersAI<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object): Promise<T> {
+  const result: any = await (env.AI as any).run(FREE_MODEL, {
+    messages: [
+      { role: "system", content: `${system}\n\nRespond ONLY with a JSON object matching the required schema.` },
+      ...messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content : "" })),
+    ],
+    response_format: { type: "json_schema", json_schema: simplifySchema(schema) },
+    max_tokens: 1500,
+    temperature: 0.4,
+  });
+  const raw = result?.response;
+  const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+  if (!parsed || typeof parsed !== "object") throw new Error("Workers AI returned no JSON");
+  const data = emptyToNull(parsed);
+  // Fill in any arrays the model left out so the rest of the app can rely on them.
+  for (const key of ["notes", "contact_updates", "new_contacts", "caught_up_with", "nudges"]) {
+    if (key in (schema as any).properties && !Array.isArray(data[key])) data[key] = [];
+  }
+  for (const u of data.contact_updates ?? []) if (!Array.isArray(u.add_interests)) u.add_interests = [];
+  if ("reply" in (schema as any).properties && typeof data.reply !== "string") data.reply = "Got it! 📝";
+  return data as T;
 }
 
 /**

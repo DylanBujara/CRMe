@@ -11,7 +11,8 @@
     "db:migrate": "wrangler d1 migrations apply crme-db --remote",
     "db:migrate:local": "wrangler d1 migrations apply crme-db --local",
     "generate-types": "wrangler types",
-    "check": "astro check"
+    "check": "astro check",
+    "dev:local": "astro build && node scripts/dev-local.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

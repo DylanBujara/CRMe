@@ -16,10 +16,14 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// Cloudflare Workers AI (free daily allowance) — used when no ANTHROPIC_API_KEY is set
+	"ai": {
+		"binding": "AI"
+	},
 	"observability": {
 		"enabled": true
 	}
 	// Secrets (set in Cloudflare dashboard → Workers → crme → Settings → Variables and Secrets):
-	//   ANTHROPIC_API_KEY  – lets the AI bot talk
+	//   ANTHROPIC_API_KEY  – optional: use Claude instead of the free Cloudflare AI
 	//   APP_PASSWORD       – password to open the app
 }

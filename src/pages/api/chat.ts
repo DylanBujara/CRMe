@@ -33,7 +33,9 @@ export const POST: APIRoute = async ({ request }) => {
     const reply = await addMessage(
       contactId,
       "assistant",
-      "I can't think yet — the ANTHROPIC_API_KEY secret isn't set in Cloudflare. I saved your message though! 📝",
+      focus
+        ? "My AI brain isn't connected yet, but I saved that as a note! 📝"
+        : "My AI brain isn't connected yet — open a person's chat and I'll save what you tell me as notes. 📝",
     );
     if (focus) await addNote(focus.id, "note", text, null);
     return json({ messages: [userMessage, reply], changes: { notes: focus ? 1 : 0, newContacts: [] } });

@@ -249,7 +249,7 @@ import Layout from "../layouts/Layout.astro";
         <span class="t-preview">${t.last_role === "user" ? "You: " : ""}${esc(t.last_message)}</span></span>
       </button></li>`;
     }).join("");
-    if (!state.aiEnabled) ul.insertAdjacentHTML("beforeend", `<li class="empty">AI is off until the ANTHROPIC_API_KEY secret is set in Cloudflare.</li>`);
+    if (!state.aiEnabled) ul.insertAdjacentHTML("beforeend", `<li class="empty">The AI assistant isn't connected yet — your messages are still saved as notes.</li>`);
   }
 
   async function refresh() {
