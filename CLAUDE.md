@@ -63,6 +63,12 @@ Cloudflare **Workers Builds** is connected to the GitHub repo: every push to `ma
 (build: `npm run build`, deploy: `npx wrangler deploy`). Pushes to other branches create preview versions.
 So "shipping" a change = get it onto `main` (commit on a branch → open a PR → merge, when the owner asks).
 
+**Previews are ON.** Pushing to any other branch builds a Preview (preview command `npx wrangler preview`). The owner
+opens it from Cloudflare → Workers & Pages → `crme` → Previews; the branch Preview URL stays the same across pushes.
+Workflow: build + test locally → push to the working branch → tell the owner the preview is ready → ship to `main`
+only when they say so. Until confirmed otherwise, assume a Preview may share the production D1 database: tell the
+owner not to create their account or enter real data in a preview.
+
 ## Database changes (important)
 1. Add a NEW file `migrations/000N_description.sql` (never edit an old migration).
 2. Apply it to production. Preferred: the Cloudflare MCP tool `d1_database_query` with database id above, running
