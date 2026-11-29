@@ -44,6 +44,14 @@ app in a working, deployed-ready state.
   setting (`src/lib/share.ts`; "Make a new link" rotates it; `/api/share/key` GET/POST). It accepts raw .vcf,
   multipart .vcf files or JSON, adds people to "Friends" via `src/lib/importer.ts` (shared with the + sheet
   import, no duplicates) and replies with a plain-text sentence the Shortcut shows.
+- **Suggested texts** (in each person's chat, `loadSuggestions` in index.astro): a "✨ Suggested text" card above
+  the composer with a ready-to-send text written AS the owner TO that person, based on their notes/birthday
+  (`writeTextSuggestions` in `src/lib/ai.ts`; templates if no AI). `src/lib/suggest.ts` caches 3 ideas per person in
+  `settings` (key `suggest:<id>`) until a new note/update or 3 days pass; "Another idea" cycles, then fetches fresh
+  (`/api/suggest/[id]?fresh=1`). The text is editable. "Send to <name>" is an `sms:` link with the body filled in
+  (`sms:NUMBER&body=` on iPhone, `?body=` elsewhere) that opens the phone's Messages app; tapping it also calls
+  `/api/contacts/[id]/reached-out` (sets last_contacted_at → they move closer to Me, logs "📤 Texted …" in the chat).
+  ✕ hides the card for that person for the rest of the day.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
   profile (name, change password), appearance (theme Auto/Light/Dark, accent colour — applied as CSS
   variables and cached in localStorage `crme_appearance` so `Layout.astro` applies them before first paint),
@@ -91,6 +99,7 @@ src/lib/scheduled.ts           hourly job (check-ins + daily push)
 src/lib/vcard.ts               .vcf contact card reader (used in the browser and by /api/share/contact)
 src/lib/importer.ts            add people without duplicates (import + share Shortcut)
 src/lib/share.ts               private key for the iPhone "Add to CRMe" Shortcut
+src/lib/suggest.ts             suggested texts (AI + templates, cached per person)
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
 src/worker.ts                  Worker entry: fetch = Astro, scheduled = hourly job
 migrations/NNNN_name.sql       database schema changes (append-only)

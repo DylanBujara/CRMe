@@ -273,3 +273,32 @@ If you know little about the person, ask an easy open question about what they'v
   );
   return result.nudges;
 }
+
+const SUGGEST_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["texts"],
+  properties: { texts: { type: "array", items: { type: "string" } } },
+} as const;
+
+/**
+ * Ready-to-send text messages the USER can send directly to this person (shown as "Suggested text" in their chat;
+ * tapping Send opens the phone's Messages app with the text filled in).
+ */
+export async function writeTextSuggestions(c: Contact, notes: Note[], groups: string[], cadence: number): Promise<string[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  const first = c.name.split(/\s+/)[0];
+  const system = `You write text messages that the user will send from their own phone directly to a friend or family member. Today is ${today}.
+Write 3 different short texts the user could send to ${c.name} to check in, based on what's going on in ${first}'s life.
+Rules:
+- Write AS the user, in first person, speaking TO ${first} (e.g. "Hey ${first}! How's the new job going?"). Never mention CRMe, notes or an assistant.
+- Make each one specific: refer to recent news, upcoming or just-passed plans, interests, or a birthday that's coming up. If little is known, ask warmly what they've been up to.
+- Casual, warm, natural texting style. One or two short sentences, under 160 characters. At most one emoji.
+- Match the relationship (e.g. a parent vs. a friend).`;
+  const result = await askJSON<{ texts: string[] }>(
+    system,
+    [{ role: "user", content: describeContact(c, notes, groups, cadence) }],
+    SUGGEST_SCHEMA,
+  );
+  return (result.texts ?? []).map((t) => String(t).trim()).filter((t) => t && t.length < 300).slice(0, 3);
+}

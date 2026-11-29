@@ -50,6 +50,19 @@ import Layout from "../layouts/Layout.astro";
         <div class="chat-actions" id="chat-actions"></div>
       </header>
       <div class="bubbles" id="bubbles"></div>
+      <!-- AI-suggested text to send to this person; "Send" opens the phone's Messages app with it filled in -->
+      <div class="suggest" id="suggest" hidden>
+        <div class="sg-head">
+          <span>✨ Suggested text</span>
+          <button type="button" id="sg-close" aria-label="Hide suggestion">✕</button>
+        </div>
+        <textarea id="sg-text" rows="2" aria-label="Suggested text (you can edit it)"></textarea>
+        <div class="sg-actions">
+          <button type="button" id="sg-next">↻ Another idea</button>
+          <a id="sg-send" class="sg-send" href="#">Send</a>
+        </div>
+        <p class="sg-note" id="sg-note" hidden></p>
+      </div>
       <form class="composer" id="composer">
         <textarea id="composer-input" rows="1" placeholder="Text CRMe" autocomplete="off"></textarea>
         <button type="submit" id="send-btn" aria-label="Send">
@@ -284,7 +297,7 @@ import Layout from "../layouts/Layout.astro";
   .dot.off { visibility: hidden; }
   .empty { padding: 20px 16px; color: var(--muted); font-size: 14px; text-align: center; }
 
-  .chat { position: absolute; inset: 0; background: var(--panel); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+  .chat { z-index: 4; position: absolute; inset: 0; background: var(--panel); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
   .chat.open { transform: none; }
   .chat-head { display: flex; align-items: center; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: blur(12px); }
   .back, .back-spacer { width: 40px; color: var(--blue); display: grid; place-items: center; height: 40px; }
@@ -449,6 +462,20 @@ import Layout from "../layouts/Layout.astro";
   .share-steps { margin: 8px 0 0; padding-left: 22px; }
   .share-steps li { margin-bottom: 8px; padding-left: 2px; }
   .small-link { display: block; margin: 12px 0 4px; font-size: 14px; color: var(--red); }
+  /* ───────── Suggested texts ───────── */
+  .suggest { margin: 4px 10px 8px; padding: 10px 12px 10px; border-radius: 16px; background: color-mix(in srgb, var(--blue) 9%, var(--panel)); border: 1px solid color-mix(in srgb, var(--blue) 25%, transparent); animation: sgin .3s ease; }
+  .suggest[hidden] { display: none; }
+  @keyframes sgin { from { opacity: 0; transform: translateY(8px); } }
+  .sg-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--blue); text-transform: uppercase; letter-spacing: .3px; }
+  .sg-head button { color: var(--muted); font-size: 13px; width: 24px; height: 24px; }
+  .suggest textarea { width: 100%; border: 0; background: transparent; resize: none; font-size: 16px; line-height: 1.35; padding: 4px 0; outline: none; color: var(--text); }
+  .suggest.loading textarea { color: var(--muted); }
+  .sg-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .sg-actions button { color: var(--blue); font-size: 14px; font-weight: 500; }
+  .sg-send { padding: 7px 16px; border-radius: 16px; background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
+  .suggest.loading .sg-send { opacity: .4; pointer-events: none; }
+  .sg-note { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+  .sg-note button { color: var(--blue); font-size: 12px; }
 </style>
 
 <script>
@@ -773,16 +800,17 @@ import Layout from "../layouts/Layout.astro";
       btn(!!c.email, c.email ? `mailto:${esc(c.email)}` : "", ICON.mail, "mail");
   }
 
-  async function openThread(key: "general" | number) {
+  async function openThread(key: "general" | number, reload = false) {
     currentThread = key;
     const contact = key === "general" ? null : state.contacts.find((c) => c.id === key) ?? null;
     $("chat-title").innerHTML = `${avatarHTML(contact, 40)}<span>${contact ? esc(contact.name) : "CRMe"} ›</span>`;
     renderChatActions(contact);
+    loadSuggestions(contact);
     ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `What's new with ${contact.name.split(" ")[0]}?` : "Text CRMe";
     $("bubbles").innerHTML = "";
     $("chat").classList.add("open");
     $("chat").setAttribute("aria-hidden", "false");
-    history.pushState({ chat: key }, "");
+    if (!reload) history.pushState({ chat: key }, "");
     const data = await api<{ messages: Message[] }>(`/api/threads/${key}`);
     let msgs = data.messages;
     if (!msgs.length) {
@@ -1310,6 +1338,70 @@ import Layout from "../layouts/Layout.astro";
   $("share-close").addEventListener("click", () => ($("share-dialog") as HTMLDialogElement).close());
   $("s-share-setup").addEventListener("click", () => openShareSetup());
   $("share-setup-btn").addEventListener("click", () => { ($("sheet") as HTMLDialogElement).close(); openShareSetup(); });
+
+  // ───────── Suggested texts (AI writes a text you can send from your own phone) ─────────
+  let sgTexts: string[] = [];
+  let sgIndex = 0;
+  let sgContact: Contact | null = null;
+  const sgHiddenKey = (id: number) => `crme_sg_hide_${id}_${new Date().toDateString()}`;
+  /** sms: link that opens Messages with the text filled in (iPhone uses "&body=", Android "?body="). */
+  const smsWithBody = (phone: string, body: string) => `sms:${dialable(phone)}${isIOS ? "&" : "?"}body=${encodeURIComponent(body)}`;
+
+  function showSuggestion() {
+    const text = sgTexts[sgIndex] ?? "";
+    ($("sg-text") as HTMLTextAreaElement).value = text;
+    updateSendLink();
+  }
+  function updateSendLink() {
+    if (!sgContact) return;
+    const text = ($("sg-text") as HTMLTextAreaElement).value.trim();
+    $("sg-send").setAttribute("href", smsWithBody(sgContact.phone || "", text));
+    $("sg-send").textContent = `Send to ${sgContact.name.split(/\s+/)[0]}`;
+  }
+  async function loadSuggestions(c: Contact | null, fresh = false) {
+    sgContact = c;
+    const box = $("suggest");
+    let hidden = false;
+    try { hidden = !!c && sessionStorage.getItem(sgHiddenKey(c.id)) === "1"; } catch {}
+    if (!c || hidden) { box.hidden = true; return; }
+    box.hidden = false;
+    box.classList.add("loading");
+    ($("sg-text") as HTMLTextAreaElement).value = fresh ? "Thinking of another idea…" : "Writing a text you could send…";
+    const note = $("sg-note");
+    note.hidden = !!c.phone;
+    note.innerHTML = c.phone ? "" : `No number saved for ${esc(c.name.split(/\s+/)[0])} — Messages will ask who to send it to. <button type="button" id="sg-add-number">Add their number</button>`;
+    try {
+      const { texts } = await api<{ texts: string[] }>(`/api/suggest/${c.id}${fresh ? "?fresh=1" : ""}`);
+      if (sgContact?.id !== c.id) return; // switched chats meanwhile
+      sgTexts = texts;
+      sgIndex = 0;
+      showSuggestion();
+    } catch {
+      box.hidden = true;
+    } finally {
+      box.classList.remove("loading");
+    }
+  }
+  $("sg-text").addEventListener("input", updateSendLink);
+  $("sg-next").addEventListener("click", () => {
+    if (sgIndex < sgTexts.length - 1) { sgIndex++; showSuggestion(); }
+    else loadSuggestions(sgContact, true); // out of ideas: ask the AI for new ones
+  });
+  $("sg-close").addEventListener("click", () => {
+    if (sgContact) try { sessionStorage.setItem(sgHiddenKey(sgContact.id), "1"); } catch {}
+    $("suggest").hidden = true;
+  });
+  $("sg-note").addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).id === "sg-add-number" && sgContact) openSheet(sgContact.id);
+  });
+  $("sg-send").addEventListener("click", () => {
+    // Let the link open Messages, and remember that you reached out (moves them closer to Me).
+    const c = sgContact;
+    const text = ($("sg-text") as HTMLTextAreaElement).value.trim();
+    if (!c || !text) return;
+    fetch(`/api/contacts/${c.id}/reached-out`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }), keepalive: true })
+      .then(() => { try { sessionStorage.setItem(sgHiddenKey(c.id), "1"); } catch {} setTimeout(() => { if (currentThread === c.id) openThread(c.id, true); }, 600); });
+  });
 
   // ───────── Wiring ─────────
   function threadFromEvent(e: Event) {
