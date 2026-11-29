@@ -3,7 +3,7 @@
 	"name": "crme",
 	"compatibility_date": "2026-11-23",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-	"main": "@astrojs/cloudflare/entrypoints/server",
+	"main": "./src/worker.ts", // Astro app + hourly scheduled job
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS"
@@ -22,6 +22,10 @@
 	},
 	"observability": {
 		"enabled": true
+	},
+	// Hourly job: daily check-ins + push notifications at the owner's chosen hour (src/lib/scheduled.ts)
+	"triggers": {
+		"crons": ["0 * * * *"]
 	},
 	// Preview builds (non-main branches) do NOT inherit the settings above.
 	// They use a separate TEST database so previews can never touch the owner's real data.

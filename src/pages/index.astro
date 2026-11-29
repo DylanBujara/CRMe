@@ -12,6 +12,9 @@ import Layout from "../layouts/Layout.astro";
           <span><i style="background:var(--inner)"></i>Inner</span>
           <span><i style="background:var(--friends)"></i>Friends</span>
         </div>
+        <button class="icon-btn" id="settings-btn" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         <button class="icon-btn" id="add-btn" aria-label="Add person" title="Add person">
           <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
@@ -42,6 +45,81 @@ import Layout from "../layouts/Layout.astro";
           <svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="var(--blue)"/><path d="M12 17V7m0 0-4 4m4-4 4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </form>
+    </section>
+
+    <!-- ───────── Settings screen (slides over) ───────── -->
+    <section class="settings" id="settings" aria-hidden="true" aria-label="Settings">
+      <header class="set-head">
+        <span></span>
+        <strong>Settings</strong>
+        <button class="link bold" id="settings-done">Done</button>
+      </header>
+      <div class="set-body">
+        <h3>Profile</h3>
+        <div class="group">
+          <label class="row">Your name<input id="s-name" placeholder="Your name" autocomplete="given-name" /></label>
+          <button class="row link-row" id="s-pw-toggle" type="button">Change password<span class="chev">›</span></button>
+          <form class="pw" id="s-pw-form" hidden>
+            <input type="password" name="current" placeholder="Current password" autocomplete="current-password" required />
+            <input type="password" name="next" placeholder="New password (8+ characters)" autocomplete="new-password" minlength="8" required />
+            <input type="password" name="confirm" placeholder="Confirm new password" autocomplete="new-password" minlength="8" required />
+            <button type="submit">Update password</button>
+            <p class="pw-msg" id="s-pw-msg"></p>
+          </form>
+        </div>
+
+        <h3>Appearance</h3>
+        <div class="group">
+          <div class="row">Theme
+            <div class="seg" id="s-theme" role="radiogroup" aria-label="Theme">
+              <button type="button" data-v="system">Auto</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button>
+            </div>
+          </div>
+          <div class="row stack">Accent colour
+            <div class="swatches" id="s-accent" role="radiogroup" aria-label="Accent colour">
+              {["#0a84ff","#5e5ce6","#bf5af2","#ff375f","#ff9f0a","#34c759","#30b0c7","#8e8e93"].map((c) => <button type="button" data-v={c} style={`background:${c}`} aria-label={c}></button>)}
+            </div>
+          </div>
+          <label class="row">Family colour<input type="color" id="s-color_family" /></label>
+          <label class="row">Inner circle colour<input type="color" id="s-color_inner" /></label>
+          <label class="row">Friends colour<input type="color" id="s-color_friends" /></label>
+          <button class="row link-row" id="s-colors-reset" type="button">Reset colours</button>
+        </div>
+
+        <h3>Check-ins</h3>
+        <div class="group">
+          <label class="row">Bot check-ins<input type="checkbox" class="switch" id="s-nudges_enabled" /></label>
+          <label class="row">How often<select id="s-nudge_interval_days"><option value="1">Every day</option><option value="2">Every 2 days</option><option value="3">Every 3 days</option><option value="7">Once a week</option></select></label>
+          <label class="row">People each time<select id="s-nudges_per_day"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+          <label class="row">Birthday heads-up<select id="s-birthday_lead_days"><option value="0">On the day</option><option value="1">1 day before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option></select></label>
+        </div>
+        <p class="foot">CRMe asks you about people you haven't mentioned lately, and about upcoming birthdays.</p>
+
+        <h3>Catch-up goals</h3>
+        <div class="group">
+          <label class="row"><span><i class="dot" style="background:var(--family)"></i>Family</span><select id="s-cadence_family"><option value="3">Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option><option value="30">Every month</option><option value="60">Every 2 months</option><option value="90">Every 3 months</option><option value="180">Every 6 months</option></select></label>
+          <label class="row"><span><i class="dot" style="background:var(--inner)"></i>Inner circle</span><select id="s-cadence_inner"><option value="3">Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option><option value="30">Every month</option><option value="60">Every 2 months</option><option value="90">Every 3 months</option><option value="180">Every 6 months</option></select></label>
+          <label class="row"><span><i class="dot" style="background:var(--friends)"></i>Friends</span><select id="s-cadence_friends"><option value="3">Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option><option value="30">Every month</option><option value="60">Every 2 months</option><option value="90">Every 3 months</option><option value="180">Every 6 months</option></select></label>
+        </div>
+        <p class="foot">A person's outline turns yellow once you pass this goal, and red at twice the goal.</p>
+
+        <h3>Notifications</h3>
+        <div class="group">
+          <label class="row">Notifications on this device<input type="checkbox" class="switch" id="s-push" /></label>
+          <label class="row">Notify me at<select id="s-notify_hour"><option value="0">12:00 AM</option><option value="1">1:00 AM</option><option value="2">2:00 AM</option><option value="3">3:00 AM</option><option value="4">4:00 AM</option><option value="5">5:00 AM</option><option value="6">6:00 AM</option><option value="7">7:00 AM</option><option value="8">8:00 AM</option><option value="9">9:00 AM</option><option value="10">10:00 AM</option><option value="11">11:00 AM</option><option value="12">12:00 PM</option><option value="13">1:00 PM</option><option value="14">2:00 PM</option><option value="15">3:00 PM</option><option value="16">4:00 PM</option><option value="17">5:00 PM</option><option value="18">6:00 PM</option><option value="19">7:00 PM</option><option value="20">8:00 PM</option><option value="21">9:00 PM</option><option value="22">10:00 PM</option><option value="23">11:00 PM</option></select></label>
+          <button class="row link-row" id="s-push-test" type="button">Send a test notification</button>
+        </div>
+        <p class="foot" id="s-push-note"></p>
+
+        <h3>Account</h3>
+        <div class="group">
+          <a class="row link-row" href="/api/export" download>Export my data<span class="chev">›</span></a>
+          <a class="row link-row" href="/welcome?tour=1">Replay the welcome tour<span class="chev">›</span></a>
+          <div class="row">AI assistant<span class="muted" id="s-ai"></span></div>
+        </div>
+        <form method="post" action="/api/logout"><button class="danger" type="submit">Log out</button></form>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
     </section>
 
     <!-- ───────── Person sheet (add / edit) ───────── -->
@@ -145,6 +223,50 @@ import Layout from "../layouts/Layout.astro";
   .notes .n-text { flex: 1; } .notes .n-meta { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
   .notes .n-del { color: var(--muted); font-size: 18px; line-height: 1; }
   .danger { display: block; width: 100%; margin-top: 18px; padding: 13px; border-radius: 12px; background: var(--panel); color: var(--red); }
+  /* ───────── Settings ───────── */
+  .topbar .icon-btn + .icon-btn { margin-left: -4px; }
+  .settings { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); z-index: 5; }
+  .settings.open { transform: none; }
+  .set-head { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; text-align: center; padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .set-head strong { font-size: 17px; }
+  .set-head .link { justify-self: end; font-size: 17px; }
+  .set-body { flex: 1; overflow-y: auto; padding: 4px 16px calc(env(safe-area-inset-bottom) + 28px); }
+  .set-body h3 { font-size: 13px; font-weight: 500; text-transform: uppercase; color: var(--muted); margin: 22px 14px 7px; letter-spacing: .2px; }
+  .group { background: var(--panel); border-radius: 12px; overflow: hidden; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 0 14px; font-size: 16px; width: 100%; text-align: left; color: var(--text); text-decoration: none; position: relative; }
+  .row + .row, .group > .row ~ .row, .pw + .row { border-top: 1px solid var(--line); }
+  .row.stack { flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; padding: 12px 14px; }
+  .row input:not([type]), .row input[type=text] { flex: 1; min-width: 0; border: 0; background: transparent; text-align: right; outline: none; font-size: 16px; color: var(--muted); }
+  .row input:not([type]):focus { color: var(--text); }
+  .row select { border: 0; background: transparent; color: var(--muted); font-size: 16px; text-align: right; outline: none; max-width: 60%; }
+  .row input[type=color] { width: 34px; height: 34px; border: 0; padding: 0; background: none; border-radius: 50%; cursor: pointer; }
+  .row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .row input[type=color]::-webkit-color-swatch { border: 2px solid var(--line); border-radius: 50%; }
+  .row:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 12px; }
+  .link-row { color: var(--blue); }
+  .link-row .chev { color: var(--muted); font-size: 20px; }
+  .row .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+  .muted { color: var(--muted); }
+  .foot { font-size: 13px; color: var(--muted); margin: 7px 14px 0; line-height: 1.35; }
+  .seg { display: inline-flex; background: var(--bg); border-radius: 9px; padding: 2px; }
+  .seg button { padding: 6px 12px; border-radius: 7px; font-size: 14px; font-weight: 500; }
+  .seg button[aria-checked=true] { background: var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 12px; }
+  .swatches button { width: 30px; height: 30px; border-radius: 50%; outline-offset: 3px; }
+  .swatches button[aria-checked=true] { outline: 2.5px solid var(--text); }
+  .switch { appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 16px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; flex: none; margin: 0; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform .2s; }
+  .switch:checked { background: var(--green); }
+  .switch:checked::after { transform: translateX(20px); }
+  .switch:disabled { opacity: .5; }
+  .pw { display: flex; flex-direction: column; border-top: 1px solid var(--line); padding: 10px 14px 12px; gap: 8px; }
+  .pw[hidden] { display: none; }
+  .pw input { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); font-size: 16px; }
+  .pw button { padding: 11px; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 600; }
+  .pw-msg { margin: 0; font-size: 13px; min-height: 1em; }
+  .pw-msg.err { color: var(--red); } .pw-msg.ok { color: var(--green); }
+  .toast { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px); background: color-mix(in srgb, var(--text) 85%, transparent); color: var(--bg); padding: 9px 16px; border-radius: 20px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 
 <script>
@@ -367,6 +489,200 @@ import Layout from "../layouts/Layout.astro";
     btn.closest("li")?.remove();
   });
 
+
+  // ───────── Settings ─────────
+  interface Prefs {
+    theme: "system" | "light" | "dark"; accent: string; color_family: string; color_inner: string; color_friends: string;
+    nudges_enabled: boolean; nudge_interval_days: number; nudges_per_day: number; birthday_lead_days: number;
+    cadence_family: number; cadence_inner: number; cadence_friends: number; notify_hour: number; timezone: string;
+  }
+  const DEFAULT_COLORS = { accent: "#0a84ff", color_family: "#ff9f0a", color_inner: "#bf5af2", color_friends: "#30b0c7" };
+  let prefs: Prefs | null = null;
+  let pushKey = "";
+  let pushDevices = 0;
+  let settingsOpen = false;
+
+  function applyAppearance(p: Prefs) {
+    const r = document.documentElement;
+    if (p.theme === "system") delete r.dataset.theme; else r.dataset.theme = p.theme;
+    const vars: Record<string, string> = { blue: p.accent, family: p.color_family, inner: p.color_inner, friends: p.color_friends };
+    for (const [k, v] of Object.entries(vars)) r.style.setProperty(`--${k}`, v);
+    try {
+      localStorage.setItem("crme_appearance", JSON.stringify({ theme: p.theme, accent: p.accent, color_family: p.color_family, color_inner: p.color_inner, color_friends: p.color_friends }));
+    } catch {}
+  }
+
+  let toastTimer = 0;
+  function toast(text: string) {
+    const t = $("toast");
+    t.textContent = text;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => t.classList.remove("show"), 1600);
+  }
+
+  async function savePrefs(patch: Record<string, unknown>, quiet = false) {
+    const res = await api<{ prefs: Prefs }>("/api/settings", { method: "PUT", body: JSON.stringify(patch) });
+    prefs = res.prefs;
+    applyAppearance(prefs);
+    fillSettings();
+    if (!quiet) toast("Saved");
+    if (Object.keys(patch).some((k) => k.startsWith("cadence_") || k.startsWith("color_"))) refresh();
+  }
+
+  function fillSettings() {
+    if (!prefs) return;
+    const p = prefs;
+    $("s-theme").querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === p.theme)));
+    $("s-accent").querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === p.accent)));
+    for (const k of ["color_family", "color_inner", "color_friends"] as const) ($(`s-${k}`) as HTMLInputElement).value = p[k];
+    ($("s-nudges_enabled") as HTMLInputElement).checked = p.nudges_enabled;
+    for (const k of ["nudge_interval_days", "nudges_per_day", "birthday_lead_days", "cadence_family", "cadence_inner", "cadence_friends", "notify_hour"] as const) {
+      const sel = $(`s-${k}`) as unknown as HTMLSelectElement;
+      if (![...sel.options].some((o) => o.value === String(p[k]))) sel.add(new Option(String(p[k]), String(p[k])));
+      sel.value = String(p[k]);
+    }
+    for (const id of ["s-nudge_interval_days", "s-nudges_per_day", "s-birthday_lead_days"]) ($(id) as unknown as HTMLSelectElement).disabled = !p.nudges_enabled;
+  }
+
+  async function loadSettings() {
+    const d = await api<{ prefs: Prefs; name: string; push: { publicKey: string; devices: number }; aiProvider: string }>("/api/settings");
+    prefs = d.prefs;
+    pushKey = d.push.publicKey;
+    pushDevices = d.push.devices;
+    ($("s-name") as HTMLInputElement).value = d.name;
+    $("s-ai").textContent = d.aiProvider === "claude" ? "Claude" : d.aiProvider === "cloudflare" ? "Free (Cloudflare AI)" : "Not connected";
+    applyAppearance(prefs);
+    fillSettings();
+    updatePushUI();
+    // Keep the notification time in the owner's own time zone.
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && tz !== prefs.timezone) savePrefs({ timezone: tz }, true);
+  }
+
+  function openSettings() {
+    settingsOpen = true;
+    $("settings").classList.add("open");
+    $("settings").setAttribute("aria-hidden", "false");
+    history.pushState({ settings: 1 }, "");
+    loadSettings();
+  }
+  function closeSettings() {
+    settingsOpen = false;
+    $("settings").classList.remove("open");
+    $("settings").setAttribute("aria-hidden", "true");
+    $("s-pw-form").hidden = true;
+  }
+
+  // Profile
+  $("s-name").addEventListener("change", (e) => {
+    const name = (e.target as HTMLInputElement).value.trim();
+    if (name) savePrefs({ name });
+  });
+  $("s-pw-toggle").addEventListener("click", () => { const f = $("s-pw-form"); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("input")!.focus(); });
+  $("s-pw-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const msg = $("s-pw-msg");
+    if (data.next !== data.confirm) { msg.className = "pw-msg err"; msg.textContent = "New passwords don't match."; return; }
+    const res = await fetch("/api/settings/password", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+    const out = (await res.json()) as { error?: string };
+    if (!res.ok) { msg.className = "pw-msg err"; msg.textContent = out.error ?? "Couldn't change password."; return; }
+    form.reset();
+    msg.className = "pw-msg ok";
+    msg.textContent = "Password changed. Other devices will need to log in again.";
+  });
+
+  // Appearance
+  $("s-theme").addEventListener("click", (e) => { const v = (e.target as HTMLElement).closest<HTMLElement>("[data-v]")?.dataset.v; if (v) savePrefs({ theme: v }); });
+  $("s-accent").addEventListener("click", (e) => { const v = (e.target as HTMLElement).closest<HTMLElement>("[data-v]")?.dataset.v; if (v) savePrefs({ accent: v }); });
+  for (const k of ["color_family", "color_inner", "color_friends"] as const) {
+    const input = $(`s-${k}`) as HTMLInputElement;
+    input.addEventListener("input", () => document.documentElement.style.setProperty(`--${k.replace("color_", "")}`, input.value)); // live preview
+    input.addEventListener("change", () => savePrefs({ [k]: input.value }));
+  }
+  $("s-colors-reset").addEventListener("click", () => savePrefs({ ...DEFAULT_COLORS }));
+
+  // Check-ins, goals, notification time
+  $("s-nudges_enabled").addEventListener("change", (e) => savePrefs({ nudges_enabled: (e.target as HTMLInputElement).checked }));
+  for (const k of ["nudge_interval_days", "nudges_per_day", "birthday_lead_days", "cadence_family", "cadence_inner", "cadence_friends", "notify_hour"]) {
+    $(`s-${k}`).addEventListener("change", (e) => savePrefs({ [k]: Number((e.target as HTMLSelectElement).value) }).then(() => { if (k === "notify_hour") updatePushUI(); }));
+  }
+
+  // Push notifications (per device)
+  const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+  const b64ToBytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+  async function currentSubscription() {
+    if (!pushSupported) return null;
+    const reg = await navigator.serviceWorker.getRegistration();
+    return reg ? reg.pushManager.getSubscription() : null;
+  }
+
+  async function updatePushUI() {
+    const cb = $("s-push") as HTMLInputElement;
+    const note = $("s-push-note");
+    const hour = prefs ? new Date(2000, 0, 1, prefs.notify_hour).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    if (!pushSupported) {
+      cb.checked = false;
+      cb.disabled = true;
+      note.textContent = isIOS && !isStandalone
+        ? "On iPhone, first add CRMe to your Home Screen (tap Share → Add to Home Screen), then open it from there to turn on notifications."
+        : "This browser doesn't support notifications.";
+      return;
+    }
+    cb.disabled = false;
+    cb.checked = !!(await currentSubscription());
+    if (Notification.permission === "denied") {
+      note.textContent = "Notifications are blocked for CRMe. Allow them in your phone or browser settings, then try again.";
+    } else {
+      note.textContent = `You'll get one notification a day at ${hour} when CRMe has new check-ins. ${pushDevices} device${pushDevices === 1 ? "" : "s"} signed up.`;
+    }
+  }
+
+  $("s-push").addEventListener("change", async (e) => {
+    const cb = e.target as HTMLInputElement;
+    cb.disabled = true;
+    try {
+      if (cb.checked) {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") { cb.checked = false; toast("Notifications not allowed"); return; }
+        const reg = await navigator.serviceWorker.register("/sw.js");
+        await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(pushKey) });
+        await api("/api/push/subscribe", { method: "POST", body: JSON.stringify(sub.toJSON()) });
+        pushDevices++;
+        toast("Notifications on");
+      } else {
+        const sub = await currentSubscription();
+        if (sub) {
+          await api("/api/push/subscribe", { method: "DELETE", body: JSON.stringify({ endpoint: sub.endpoint }) });
+          await sub.unsubscribe();
+          pushDevices = Math.max(0, pushDevices - 1);
+        }
+        toast("Notifications off");
+      }
+    } catch (err) {
+      console.error(err);
+      cb.checked = false;
+      toast("Couldn't change notifications");
+    } finally {
+      cb.disabled = false;
+      updatePushUI();
+    }
+  });
+  $("s-push-test").addEventListener("click", async () => {
+    const r = await api<{ sent: number; failed: number }>("/api/push/test", { method: "POST" });
+    toast(r.sent ? `Sent to ${r.sent} device${r.sent === 1 ? "" : "s"}` : "No devices have notifications on yet");
+  });
+
+  $("settings-btn").addEventListener("click", openSettings);
+  $("settings-done").addEventListener("click", () => history.back());
+
   // ───────── Wiring ─────────
   function threadFromEvent(e: Event) {
     const el = (e.target as Element).closest<HTMLElement | SVGElement>("[data-thread]");
@@ -384,7 +700,10 @@ import Layout from "../layouts/Layout.astro";
   $("add-btn").addEventListener("click", () => openSheet(null));
   $("chat-title").addEventListener("click", () => { if (typeof currentThread === "number") openSheet(currentThread); });
   $("chat-back").addEventListener("click", () => history.back());
-  window.addEventListener("popstate", () => { if (currentThread !== null) closeThread(); });
+  window.addEventListener("popstate", () => {
+    if (settingsOpen) closeSettings();
+    else if (currentThread !== null) closeThread();
+  });
 
   const input = $("composer-input") as HTMLTextAreaElement;
   const autosize = () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; };
@@ -402,4 +721,5 @@ import Layout from "../layouts/Layout.astro";
 
   // Start: load, then let the bot create today's check-ins (once per day).
   refresh().then(() => api("/api/nudges", { method: "POST" })).then((r) => { if (r?.created) refresh(); });
+  loadSettings(); // applies saved theme/colours on this device and keeps the time zone up to date
 </script>

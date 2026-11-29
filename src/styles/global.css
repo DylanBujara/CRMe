@@ -14,17 +14,28 @@
   --friends: #30b0c7;
   --radius: 18px;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  color-scheme: light dark;
+  color-scheme: light;
 }
+/* Dark mode: follows the phone (theme "system") unless Settings → Theme forces light or dark. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #000000;
     --panel: #1c1c1e;
     --text: #ffffff;
     --muted: #8e8e93;
     --line: #38383a;
     --bubble-them: #26252a;
+    color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --panel: #1c1c1e;
+  --text: #ffffff;
+  --muted: #8e8e93;
+  --line: #38383a;
+  --bubble-them: #26252a;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }

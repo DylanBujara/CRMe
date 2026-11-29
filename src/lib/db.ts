@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 export type Ring = "family" | "inner" | "friends";
 export const RINGS: Ring[] = ["family", "inner", "friends"];
 
-/** How often (in days) you'd like to catch up with someone in each ring. */
+/** Default "catch up every N days" goals per ring (the owner can change them in Settings → prefs.ts). */
 export const RING_CADENCE_DAYS: Record<Ring, number> = { family: 7, inner: 14, friends: 30 };
 
 export interface Contact {
@@ -202,10 +202,24 @@ export function daysSince(iso: string | null, now = new Date()): number | null {
 }
 
 /** 0 = fresh, 1 = due, 2 = overdue — used to color people on the circle. */
-export function staleness(c: Contact, now = new Date()): number {
+export function staleness(c: Contact, cadenceByRing: Record<Ring, number> = RING_CADENCE_DAYS, now = new Date()): number {
   const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
-  const cadence = RING_CADENCE_DAYS[c.ring];
+  const cadence = cadenceByRing[c.ring];
   if (since >= cadence * 2) return 2;
   if (since >= cadence) return 1;
   return 0;
+}
+
+/** Unread bot messages created after `sinceIso`, newest first, with the person's name. */
+export async function unreadBotMessagesSince(sinceIso: string) {
+  const { results } = await db()
+    .prepare(
+      `SELECT m.id, m.contact_id, m.content, m.created_at, c.name
+       FROM messages m LEFT JOIN contacts c ON c.id = m.contact_id
+       WHERE m.role = 'assistant' AND m.is_read = 0 AND m.created_at > ?
+       ORDER BY m.id DESC`,
+    )
+    .bind(sinceIso)
+    .all<{ id: number; contact_id: number | null; content: string; created_at: string; name: string | null }>();
+  return results;
 }

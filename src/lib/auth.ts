@@ -64,6 +64,16 @@ export async function createAccount(name: string, password: string): Promise<str
   return token;
 }
 
+/** Sets a new password and signs out every other device (new login cookie). Returns the new cookie value. */
+export async function changePassword(newPassword: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await pbkdf2(newPassword, salt, ITERATIONS);
+  await setSetting("password_hash", ["pbkdf2", ITERATIONS, toHex(salt), hash].join("$"));
+  const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
+  await setSetting("session_token", token);
+  return token;
+}
+
 export const cookieOptions = {
   path: "/",
   httpOnly: true,

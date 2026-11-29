@@ -2,7 +2,10 @@ import { defineMiddleware } from "astro:middleware";
 import { AUTH_COOKIE, expectedToken } from "./lib/auth";
 
 // Pages anyone can see without logging in.
-const PUBLIC_PATHS = ["/welcome", "/login", "/api/login", "/api/signup", "/favicon.svg"];
+const PUBLIC_PATHS = [
+  "/welcome", "/login", "/api/login", "/api/signup",
+  "/favicon.svg", "/sw.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png",
+];
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;

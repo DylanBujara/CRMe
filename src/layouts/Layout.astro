@@ -12,8 +12,22 @@ const { title = "CRMe" } = Astro.props;
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="CRMe" />
     <title>{title}</title>
+    <!-- Apply saved theme + colours (Settings → Appearance) before first paint, to avoid a flash. -->
+    <script is:inline>
+      try {
+        var a = JSON.parse(localStorage.getItem("crme_appearance") || "null");
+        if (a) {
+          var r = document.documentElement;
+          if (a.theme === "light" || a.theme === "dark") r.dataset.theme = a.theme;
+          var vars = { blue: a.accent, family: a.color_family, inner: a.color_inner, friends: a.color_friends };
+          for (var k in vars) if (vars[k]) r.style.setProperty("--" + k, vars[k]);
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <slot />

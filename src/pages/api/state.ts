@@ -1,16 +1,19 @@
 import type { APIRoute } from "astro";
 import { daysSince, daysUntilBirthday, listContacts, listThreads, staleness } from "../../lib/db";
-import { hasAI } from "../../lib/ai";
+import { aiProvider, hasAI } from "../../lib/ai";
+import { cadences, getPrefs } from "../../lib/prefs";
 import { json } from "../../lib/http";
 
 /** Everything the home screen needs: people on the circle + the conversation list. */
 export const GET: APIRoute = async () => {
-  const [contacts, threads] = await Promise.all([listContacts(), listThreads()]);
+  const [contacts, threads, prefs] = await Promise.all([listContacts(), listThreads(), getPrefs()]);
+  const cadence = cadences(prefs);
   return json({
     aiEnabled: hasAI(),
+    aiProvider: aiProvider(),
     contacts: contacts.map((c) => ({
       ...c,
-      staleness: staleness(c),
+      staleness: staleness(c, cadence),
       days_until_birthday: daysUntilBirthday(c.birthday),
       days_since_contact: daysSince(c.last_contacted_at),
     })),

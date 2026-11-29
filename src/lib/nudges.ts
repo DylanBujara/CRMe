@@ -7,33 +7,32 @@ import {
   listContacts,
   listMessages,
   listNotes,
-  RING_CADENCE_DAYS,
   setSetting,
 } from "./db";
 import { hasAI, writeNudges } from "./ai";
+import { cadences, getPrefs, localNow, type Prefs } from "./prefs";
 
-const MAX_NUDGES_PER_DAY = 3;
-
-/** Pick who the bot should check in about today, most important first. */
-async function pickPeople(contacts: Contact[]) {
+/** Pick who the bot should check in about, most important first. */
+async function pickPeople(contacts: Contact[], prefs: Prefs) {
   const now = new Date();
+  const cadence = cadences(prefs);
   const scored: { contact: Contact; score: number; reason: string }[] = [];
   for (const c of contacts) {
     const bday = daysUntilBirthday(c.birthday, now);
     const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
-    const cadence = RING_CADENCE_DAYS[c.ring];
-    if (bday !== null && bday <= 7) {
+    const goal = cadence[c.ring];
+    if (bday !== null && bday <= prefs.birthday_lead_days) {
       scored.push({ contact: c, score: 100 - bday, reason: bday === 0 ? "birthday is TODAY" : `birthday in ${bday} days` });
-    } else if (since >= cadence) {
-      scored.push({ contact: c, score: since / cadence, reason: `no update logged in ${since} days (goal: every ${cadence})` });
+    } else if (since >= goal) {
+      scored.push({ contact: c, score: since / goal, reason: `no update logged in ${since} days (goal: every ${goal})` });
     }
   }
   scored.sort((a, b) => b.score - a.score);
 
-  // Skip anyone whose thread already ends with an unanswered bot question.
+  // Skip anyone whose thread already ends with a recent unanswered bot question.
   const picked: typeof scored = [];
   for (const s of scored) {
-    if (picked.length >= MAX_NUDGES_PER_DAY) break;
+    if (picked.length >= prefs.nudges_per_day) break;
     const last = (await listMessages(s.contact.id, 1))[0];
     if (last?.role === "assistant" && daysSince(last.created_at, now)! < 3) continue;
     picked.push(s);
@@ -46,13 +45,23 @@ function templateNudge(c: Contact, reason: string) {
   return `It's been a while — what's ${c.name} been up to lately?`;
 }
 
-/** Creates today's check-in messages once per day. Returns how many were created. */
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+
+/**
+ * Creates the bot's check-in messages, at most once per "nudge_interval_days" (Settings → Check-ins).
+ * Runs when the app opens and from the hourly scheduled job. Returns how many were created.
+ */
 export async function runDailyNudges(force = false): Promise<number> {
-  const today = new Date().toISOString().slice(0, 10);
-  if (!force && (await getSetting("last_nudge_date")) === today) return 0;
+  const prefs = await getPrefs();
+  const today = localNow(prefs.timezone).date;
+  if (!force) {
+    if (!prefs.nudges_enabled) return 0;
+    const last = await getSetting("last_nudge_date");
+    if (last && daysBetween(last, today) < prefs.nudge_interval_days) return 0;
+  }
   await setSetting("last_nudge_date", today);
 
-  const picked = await pickPeople(await listContacts());
+  const picked = await pickPeople(await listContacts(), prefs);
   if (!picked.length) return 0;
 
   const withNotes = await Promise.all(
@@ -62,21 +71,17 @@ export async function runDailyNudges(force = false): Promise<number> {
   let messages: { contact_id: number; message: string }[] = [];
   if (hasAI()) {
     try {
-      messages = await writeNudges(withNotes);
+      messages = await writeNudges(withNotes, cadences(prefs));
     } catch (err) {
       console.error("AI nudge failed, using templates", err);
     }
   }
+  const validIds = new Set(picked.map((p) => p.contact.id));
+  messages = messages.filter((m) => validIds.has(m.contact_id) && m.message?.trim());
   if (!messages.length) {
     messages = withNotes.map((p) => ({ contact_id: p.contact.id, message: templateNudge(p.contact, p.reason) }));
   }
 
-  const validIds = new Set(picked.map((p) => p.contact.id));
-  let count = 0;
-  for (const m of messages) {
-    if (!validIds.has(m.contact_id)) continue;
-    await addMessage(m.contact_id, "assistant", m.message, false);
-    count++;
-  }
-  return count;
+  for (const m of messages) await addMessage(m.contact_id, "assistant", m.message, false);
+  return messages.length;
 }

@@ -15,8 +15,22 @@ app in a working, deployed-ready state.
   default; switches to **Claude** automatically if the `ANTHROPIC_API_KEY` secret is set. Either way it returns a JSON reply that also
   extracts notes, profile updates (birthday, interests), new contacts and "caught up with" people.
   `src/pages/api/chat.ts` saves those to the database.
-- **Nudges** (`src/lib/nudges.ts`): once per day, when the app opens, the bot posts up to 3 check-in questions
-  (birthdays first, then people most overdue). Uses Claude if a key is set, otherwise template messages.
+- **Nudges** (`src/lib/nudges.ts`): every `nudge_interval_days` (Settings), when the app opens or from the hourly
+  job, the bot posts up to `nudges_per_day` check-in questions (birthdays within `birthday_lead_days` first, then
+  people most past their circle's catch-up goal). Uses the AI if available, otherwise template messages.
+- **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
+  profile (name, change password), appearance (theme Auto/Light/Dark, accent + circle colours — applied as CSS
+  variables and cached in localStorage `crme_appearance` so `Layout.astro` applies them before first paint),
+  check-ins (on/off, interval, people per run, birthday heads-up), catch-up goals per circle, notifications,
+  export data (`/api/export`), replay tour, log out. Values live in the `settings` table via `src/lib/prefs.ts`
+  (`DEFAULT_PREFS` + `validate`) and `/api/settings` (GET/PUT); password via `/api/settings/password`.
+- **Push notifications**: Web Push implemented by hand with WebCrypto (`src/lib/push-crypto.ts` = encryption,
+  `src/lib/webpush.ts` = VAPID keys auto-generated into `settings`, subscriptions table, sending). Service worker
+  `public/sw.js`, `public/manifest.webmanifest` + PNG icons (iPhone needs "Add to Home Screen" before push works).
+  **Hourly cron** (`triggers` in `wrangler.jsonc`) → `src/worker.ts` `scheduled` → `src/lib/scheduled.ts`: at the
+  owner's `notify_hour` in their `timezone` it runs check-ins and sends ONE push summarizing new unread bot messages.
+  The worker entry is `src/worker.ts` (wraps Astro's `handle`), not the adapter default.
+  To test locally: `node scripts/dev-local.mjs --test-scheduled`, then GET `/cdn-cgi/handler/scheduled`.
 - **First-time welcome** (`src/pages/welcome.astro`): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device
   (localStorage `crme_intro_done`; `/welcome?tour=1` replays it). `/login` sends first-time visitors there.
 - **Account / login** (`src/pages/login.astro`, `src/lib/auth.ts`, `src/middleware.ts`): single owner account.
@@ -45,7 +59,11 @@ src/pages/login.astro          create account / log in page
 src/pages/api/*                JSON endpoints (state, chat, nudges, contacts, notes, threads, login, signup, logout)
 src/lib/db.ts                  all database queries + birthday/staleness helpers
 src/lib/ai.ts                  Claude prompts and JSON schemas
-src/lib/nudges.ts              daily check-in logic
+src/lib/nudges.ts              check-in logic (uses prefs: interval, count, birthday lead, goals)
+src/lib/prefs.ts               user settings: defaults, validation, load/save
+src/lib/scheduled.ts           hourly job (check-ins + daily push)
+src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
+src/worker.ts                  Worker entry: fetch = Astro, scheduled = hourly job
 migrations/NNNN_name.sql       database schema changes (append-only)
 wrangler.jsonc                 Cloudflare config (D1 binding)
 ```

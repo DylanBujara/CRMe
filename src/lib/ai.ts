@@ -25,7 +25,7 @@ function client() {
 
 const RING_LABEL = { family: "Family", inner: "Inner circle", friends: "Friends" } as const;
 
-export function describeContact(c: Contact, notes: Note[]): string {
+export function describeContact(c: Contact, notes: Note[], cadence: Record<Contact["ring"], number> = RING_CADENCE_DAYS): string {
   const bday = daysUntilBirthday(c.birthday);
   const since = daysSince(c.last_contacted_at);
   const lines = [
@@ -33,7 +33,7 @@ export function describeContact(c: Contact, notes: Note[]): string {
     c.birthday ? `Birthday: ${c.birthday}${bday !== null ? ` (in ${bday} days)` : ""}` : "Birthday: unknown",
     c.interests ? `Interests: ${c.interests}` : "Interests: unknown",
     since === null ? "Last update logged: never" : `Last update logged: ${since} days ago`,
-    `Desired catch-up cadence: every ${RING_CADENCE_DAYS[c.ring]} days`,
+    `Desired catch-up cadence: every ${cadence[c.ring]} days`,
   ];
   if (notes.length) {
     lines.push("Notes (newest first):");
@@ -254,6 +254,7 @@ const NUDGE_SCHEMA = {
 /** Write a short check-in question for each person (the bot's proactive prompts). */
 export async function writeNudges(
   people: { contact: Contact; notes: Note[]; reason: string }[],
+  cadence: Record<Contact["ring"], number> = RING_CADENCE_DAYS,
 ): Promise<{ contact_id: number; message: string }[]> {
   const today = new Date().toISOString().slice(0, 10);
   const system = `You are CRMe, a warm personal-relationship assistant inside a texting app. Today is ${today}.
@@ -261,7 +262,7 @@ For each person below, write ONE short text message (1-2 sentences) to the user 
 Make it specific: reference a recent note, a plan whose date is near or has passed ("How did Sam's marathon go?"), an interest, or an upcoming birthday.
 If you know little about the person, ask an easy open question about what they've been up to. Friendly tone, emoji sparingly.`;
   const body = people
-    .map((p) => `contact_id ${p.contact.id} — reason: ${p.reason}\n${describeContact(p.contact, p.notes)}`)
+    .map((p) => `contact_id ${p.contact.id} — reason: ${p.reason}\n${describeContact(p.contact, p.notes, cadence)}`)
     .join("\n\n");
   const result = await askJSON<{ nudges: { contact_id: number; message: string }[] }>(
     system,
