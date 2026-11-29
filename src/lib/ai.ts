@@ -281,20 +281,41 @@ const SUGGEST_SCHEMA = {
   properties: { texts: { type: "array", items: { type: "string" } } },
 } as const;
 
+export interface WritingStyle {
+  samples: string[]; // the owner's own recent messages, texts they actually sent first
+  traits: string[]; // e.g. "writes in lowercase", "rarely uses emoji"
+}
+
 /**
  * Ready-to-send text messages the USER can send directly to this person (shown as "Suggested text" in their chat;
- * tapping Send opens the phone's Messages app with the text filled in).
+ * tapping Send opens the phone's Messages app with the text filled in). Written in the owner's own style.
  */
-export async function writeTextSuggestions(c: Contact, notes: Note[], groups: string[], cadence: number): Promise<string[]> {
+export async function writeTextSuggestions(
+  c: Contact,
+  notes: Note[],
+  groups: string[],
+  cadence: number,
+  style: WritingStyle,
+): Promise<string[]> {
   const today = new Date().toISOString().slice(0, 10);
   const first = c.name.split(/\s+/)[0];
-  const system = `You write text messages that the user will send from their own phone directly to a friend or family member. Today is ${today}.
-Write 3 different short texts the user could send to ${c.name} to check in, based on what's going on in ${first}'s life.
-Rules:
-- Write AS the user, in first person, speaking TO ${first} (e.g. "Hey ${first}! How's the new job going?"). Never mention CRMe, notes or an assistant.
-- Make each one specific: refer to recent news, upcoming or just-passed plans, interests, or a birthday that's coming up. If little is known, ask warmly what they've been up to.
-- Casual, warm, natural texting style. One or two short sentences, under 160 characters. At most one emoji.
-- Match the relationship (e.g. a parent vs. a friend).`;
+  const examples = style.samples.length
+    ? `\n\nHOW THE USER ACTUALLY WRITES (copy this voice: length, capitalization, punctuation, slang, emoji habits):\n${style.samples.map((t) => `- ${t}`).join("\n")}`
+    : "";
+  const traits = style.traits.length ? `\nNoticed about their style: ${style.traits.join("; ")}.` : "";
+  const system = `You ghost-write text messages that the user will send from their own phone to ${c.name}. Today is ${today}.
+Write 3 different texts the user could send to ${first}, based on what's going on in ${first}'s life.
+
+Sound like a real person texting someone they know — NOT like an assistant, a card or an email:
+- Relaxed and informal. Short: usually 3-15 words. Contractions. It's fine to skip greetings or punctuation.
+- Never use stiff phrases like "I hope you're doing well", "Just wanted to check in", "I wanted to reach out",
+  "I hope this finds you", "How have you been doing?", "Looking forward to hearing from you".
+- Don't start all three the same way, and don't always open with "Hey ${first}!". Vary them: a question, a quick
+  reaction, a plan to meet up.
+- Be specific: mention recent news, an upcoming or just-passed plan, an interest, or a birthday that's coming up.
+- At most one emoji, and only if the user uses emoji.
+- Match the relationship (texting a parent vs. a buddy).
+- Write as the user, to ${first}. Never mention CRMe, notes or an assistant.${traits}${examples}`;
   const result = await askJSON<{ texts: string[] }>(
     system,
     [{ role: "user", content: describeContact(c, notes, groups, cadence) }],

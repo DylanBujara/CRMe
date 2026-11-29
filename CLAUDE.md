@@ -16,8 +16,9 @@ app in a working, deployed-ready state.
   labelled 1 wk / 1 mo / 3 mo / 6 mo (+ an outer band). Distance from Me = how recently you've been in touch
   (`days_apart` from `/api/state` → `radiusFor`, piecewise-linear through `TIME_MARKS` so it matches the rings). Bubble size = how
   much is going on in their life (`activity` = notes saved in the last 90 days, `sizeFor`). `placePeople` spreads
-  people by golden angle and nudges overlapping bubbles apart. Right side: vertical group filter slider (`renderFilter`,
-  All + each group; tap or slide a finger; remembered in localStorage `crme_filter`) with a "+" to add a group.
+  people by golden angle and nudges overlapping bubbles apart. Under the circle: a ONE-LINE horizontal group filter (`renderFilter`,
+  All + each group + "+" to add a group; fixed height so Me never moves). Tap or slide a finger along it; with many
+  groups it scrolls along when the finger nears either end. Remembered in localStorage `crme_filter`.
   Outline color: green = fresh, yellow = due, red = overdue. 🎂 = birthday within 7 days. Blue dot = unread bot
   message. Drag around the circle to spin it (momentum); tap an empty spot for a playful spin; a tap on a person opens
   their chat (drags never do). Positions are set by `layoutOrbit()` via `translate` on each `<g>`.
@@ -49,11 +50,16 @@ app in a working, deployed-ready state.
 - **Suggested texts** (in each person's chat, `loadSuggestions` in index.astro): a "✨ Suggested text" card above
   the composer with a ready-to-send text written AS the owner TO that person, based on their notes/birthday
   (`writeTextSuggestions` in `src/lib/ai.ts`; templates if no AI). `src/lib/suggest.ts` caches 3 ideas per person in
-  `settings` (key `suggest:<id>`) until a new note/update or 3 days pass; "Another idea" cycles, then fetches fresh
+  `settings` (key `suggest:<id>`) until a new note/update, a shift in writing style, or 3 days pass; "Another idea" cycles, then fetches fresh
   (`/api/suggest/[id]?fresh=1`). The text is editable. "Send to <name>" is an `sms:` link with the body filled in
   (`sms:NUMBER&body=` on iPhone, `?body=` elsewhere) that opens the phone's Messages app; tapping it also calls
   `/api/contacts/[id]/reached-out` (sets last_contacted_at → they move closer to Me, logs "📤 Texted …" in the chat).
-  ✕ hides the card for that person for the rest of the day.
+  ✕ hides the card for that person for the rest of the day. If no number is saved, the card shows a phone box; the
+  typed number goes into the sms: link and is saved via reached-out (so Send always opens their conversation).
+  **Writing style**: `learnWritingStyle()` in suggest.ts reads the owner's own messages (texts actually sent via
+  Send — the "📤 Texted X: “…”" rows, often edited — first, then what they type to CRMe), derives traits
+  (lowercase, punctuation, emoji, length, slang) and passes samples + traits to the AI, whose prompt insists on a
+  casual, non-formal voice. Templates follow the lowercase habit too.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
   profile (name, change password), appearance (theme Auto/Light/Dark, accent colour — applied as CSS
   variables and cached in localStorage `crme_appearance` so `Layout.astro` applies them before first paint),

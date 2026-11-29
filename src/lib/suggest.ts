@@ -3,33 +3,72 @@ import {
   type Note,
   cadenceFor,
   daysUntilBirthday,
+  db,
   getContactGroupIds,
   getSetting,
   listGroups,
   listNotes,
   setSetting,
 } from "./db";
-import { hasAI, writeTextSuggestions } from "./ai";
+import { hasAI, writeTextSuggestions, type WritingStyle } from "./ai";
 
-/** Simple suggestions when the AI isn't available. */
-function templates(c: Contact, notes: Note[]): string[] {
+const SENT_PREFIX = /^📤 Texted [^:]+: “([\s\S]*)”$/;
+const EMOJI = /\p{Extended_Pictographic}/u;
+
+/**
+ * Learns how the owner writes, from their own messages: texts they actually sent from a suggestion (often edited
+ * by them — the strongest signal) come first, then what they type to CRMe. Re-learned as they keep using the app.
+ */
+export async function learnWritingStyle(): Promise<WritingStyle & { version: number }> {
+  const { results } = await db()
+    .prepare("SELECT id, content FROM messages WHERE role = 'user' ORDER BY id DESC LIMIT 80")
+    .all<{ id: number; content: string }>();
+  const sent: string[] = [];
+  const typed: string[] = [];
+  for (const r of results) {
+    const m = r.content.match(SENT_PREFIX);
+    const t = (m ? m[1] : r.content).trim();
+    if (!t || t.length > 220) continue;
+    (m ? sent : typed).push(t);
+  }
+  const samples = [...sent.slice(0, 12), ...typed.slice(0, 12)].slice(0, 20);
+  const all = [...sent, ...typed];
+
+  const traits: string[] = [];
+  if (all.length >= 3) {
+    const share = (f: (t: string) => boolean) => all.filter(f).length / all.length;
+    const avgWords = all.reduce((n, t) => n + t.split(/\s+/).length, 0) / all.length;
+    if (share((t) => /^[a-z]/.test(t)) > 0.6) traits.push("usually writes in all lowercase");
+    if (share((t) => !/[.!?]$/.test(t.replace(EMOJI, "").trim())) > 0.6) traits.push("usually skips ending punctuation");
+    if (share((t) => EMOJI.test(t)) < 0.15) traits.push("rarely uses emoji");
+    else if (share((t) => EMOJI.test(t)) > 0.5) traits.push("often uses an emoji");
+    if (share((t) => t.includes("!")) < 0.15) traits.push("rarely uses exclamation marks");
+    if (avgWords < 9) traits.push(`keeps messages short (about ${Math.max(3, Math.round(avgWords))} words)`);
+    if (share((t) => /\b(u|ur|lol|haha|omg|tbh|ngl|rn|gonna|wanna|ya|yo)\b/i.test(t)) > 0.2) traits.push("uses casual texting slang/abbreviations");
+  }
+  return { samples, traits, version: Math.floor(results.length ? results[0].id / 5 : 0) };
+}
+
+/** Casual fallback suggestions when the AI isn't available (also follows the owner's lowercase habit). */
+function templates(c: Contact, notes: Note[], style: WritingStyle): string[] {
   const first = c.name.split(/\s+/)[0];
   const out: string[] = [];
   const bday = daysUntilBirthday(c.birthday);
-  if (bday === 0) out.push(`Happy birthday ${first}! 🎂 Hope you have an amazing day!`);
-  else if (bday !== null && bday <= 7) out.push(`Hey ${first}! Your birthday's coming up — any plans? 🎉`);
-  if (notes.length) out.push(`Hey ${first}! Been thinking about you — how's everything going?`);
-  out.push(`Hey ${first}! It's been a while — what have you been up to lately?`, `Hi ${first}! Want to catch up soon? ☕️`);
-  return out.slice(0, 3);
+  if (bday === 0) out.push(`happy birthday ${first}!! 🎂`);
+  else if (bday !== null && bday <= 7) out.push(`hey ${first}, birthday's coming up! any plans?`);
+  if (notes.length) out.push(`been thinking about you ${first}, how's everything going?`);
+  out.push(`hey ${first}! what've you been up to?`, `${first}! we need to catch up soon`);
+  const lower = style.traits.some((t) => t.includes("lowercase"));
+  return out.slice(0, 3).map((t) => (lower ? t.toLowerCase() : t[0].toUpperCase() + t.slice(1)));
 }
 
 /**
- * Suggested texts for a person, cached in the settings table (key `suggest:<id>`) until something about them changes
- * (a new note, a new update, or 3 days pass) — so opening a chat is instant and the free AI allowance lasts.
+ * Suggested texts for a person, cached in the settings table (key `suggest:<id>`) until something changes
+ * (a new note or update about them, the owner's writing style shifts, or 3 days pass).
  */
 export async function getSuggestions(c: Contact, fresh = false): Promise<string[]> {
-  const notes = await listNotes(c.id, 20);
-  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}`;
+  const [notes, style] = await Promise.all([listNotes(c.id, 20), learnWritingStyle()]);
+  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|style${style.version}`;
   const key = `suggest:${c.id}`;
   if (!fresh) {
     try {
@@ -41,12 +80,18 @@ export async function getSuggestions(c: Contact, fresh = false): Promise<string[
   if (hasAI()) {
     try {
       const [groups, ids] = await Promise.all([listGroups(), getContactGroupIds(c.id)]);
-      texts = await writeTextSuggestions(c, notes, groups.filter((g) => ids.includes(g.id)).map((g) => g.name), cadenceFor(ids, groups));
+      texts = await writeTextSuggestions(
+        c,
+        notes,
+        groups.filter((g) => ids.includes(g.id)).map((g) => g.name),
+        cadenceFor(ids, groups),
+        style,
+      );
     } catch (err) {
       console.error("Text suggestions failed, using templates", err);
     }
   }
-  if (!texts.length) texts = templates(c, notes);
+  if (!texts.length) texts = templates(c, notes, style);
   await setSetting(key, JSON.stringify({ sig, at: Date.now(), texts }));
   return texts;
 }

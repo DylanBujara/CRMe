@@ -56,6 +56,9 @@ import Layout from "../layouts/Layout.astro";
           <button type="button" id="sg-close" aria-label="Hide suggestion">✕</button>
         </div>
         <textarea id="sg-text" rows="2" aria-label="Suggested text (you can edit it)"></textarea>
+        <label class="sg-phone" id="sg-phone-row" hidden>
+          <span>📱</span><input type="tel" inputmode="tel" id="sg-phone" autocomplete="tel" placeholder="Their phone number" />
+        </label>
         <div class="sg-actions">
           <button type="button" id="sg-next">↻ Another idea</button>
           <a id="sg-send" class="sg-send" href="#">Send</a>
@@ -418,17 +421,19 @@ import Layout from "../layouts/Layout.astro";
   .toast { z-index: 20; }
   /* ───────── Groups: orbit filter, chips, editor ───────── */
   .topbar-spacer { flex: 1; }
-  .orbit-wrap { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 4px; position: relative; }
-  .orbit-wrap #orbit { flex: 1; min-width: 0; height: 100%; }
-  .gfilter { flex: none; width: 74px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; padding: 4px 0; min-height: 0; }
-  .gf-track { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 3px; border-radius: 16px; background: color-mix(in srgb, var(--muted) 14%, transparent); overflow-y: auto; scrollbar-width: none; touch-action: none; min-height: 0; }
+  .orbit-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .orbit-wrap #orbit { flex: 1; min-height: 0; width: 100%; }
+  /* Group filter: ONE line under the circle; swipe sideways if there are many groups */
+  .gfilter { flex: none; display: flex; align-items: center; gap: 6px; height: 38px; margin: 0 -8px 6px; justify-content: center; }
+  .gf-track { position: relative; display: flex; flex-wrap: nowrap; gap: 2px; padding: 3px; border-radius: 17px; background: color-mix(in srgb, var(--muted) 14%, transparent); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; min-width: 0; touch-action: none; }
   .gf-track::-webkit-scrollbar { display: none; }
-  .gf-thumb { position: absolute; left: 3px; right: 3px; border-radius: 13px; background: var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.16); transition: top .28s cubic-bezier(.3,1.3,.5,1), height .28s; pointer-events: none; }
-  .gf-item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 13px; font-size: 10.5px; font-weight: 600; line-height: 1.1; color: var(--muted); text-align: center; word-break: break-word; }
+  .gf-thumb { position: absolute; top: 3px; bottom: 3px; border-radius: 14px; background: var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.16); transition: left .28s cubic-bezier(.3,1.3,.5,1), width .28s; pointer-events: none; }
+  .gf-item { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border-radius: 14px; font-size: 12.5px; font-weight: 600; line-height: 1; color: var(--muted); white-space: nowrap; max-width: 120px; }
+  .gf-item span { overflow: hidden; text-overflow: ellipsis; }
   .gf-item[aria-checked=true] { color: var(--text); }
-  .gf-item i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+  .gf-item i { width: 8px; height: 8px; border-radius: 50%; display: block; flex: none; }
   .gf-item .all-dot { background: conic-gradient(var(--family), var(--inner), var(--friends), var(--blue), var(--family)); }
-  .gf-add { align-self: center; width: 34px; height: 34px; border-radius: 50%; background: var(--panel); color: var(--blue); font-size: 22px; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,.08); flex: none; }
+  .gf-add { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--panel); color: var(--blue); font-size: 21px; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   #orbit .glow { pointer-events: none; }
   .chip-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; font-size: 15px; border-top: 1px solid var(--line); }
   .fields > label:first-child + .chip-row { border-top: 1px solid var(--line); }
@@ -478,6 +483,9 @@ import Layout from "../layouts/Layout.astro";
   .sg-send { padding: 7px 16px; border-radius: 16px; background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
   .suggest.loading .sg-send { opacity: .4; pointer-events: none; }
   .sg-note { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+  .sg-phone { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; padding: 6px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+  .sg-phone[hidden] { display: none; }
+  .sg-phone input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; outline: none; color: var(--text); }
   .sg-note button { color: var(--blue); font-size: 12px; }
 </style>
 
@@ -634,7 +642,7 @@ import Layout from "../layouts/Layout.astro";
     const items = [{ id: "all", name: "All", color: "" }, ...state.groups.map((g) => ({ id: String(g.id), name: g.name, color: g.color }))];
     $("gf-track").innerHTML = `<span class="gf-thumb" id="gf-thumb"></span>` + items.map((it) => `
       <button type="button" class="gf-item" role="radio" data-filter="${it.id}" aria-checked="${String(filter) === it.id}" title="${esc(it.name)}">
-        <i class="${it.color ? "" : "all-dot"}" style="${it.color ? `background:${it.color}` : ""}"></i>${esc(it.name.length > 14 ? it.name.slice(0, 13) + "…" : it.name)}
+        <i class="${it.color ? "" : "all-dot"}" style="${it.color ? `background:${it.color}` : ""}"></i><span>${esc(it.name)}</span>
       </button>`).join("");
     moveThumb(false);
   }
@@ -643,10 +651,10 @@ import Layout from "../layouts/Layout.astro";
     const thumb = $("gf-thumb");
     if (!active || !thumb) return;
     if (!animate) thumb.style.transition = "none";
-    thumb.style.top = `${active.offsetTop}px`;
-    thumb.style.height = `${active.offsetHeight}px`;
+    thumb.style.left = `${active.offsetLeft}px`;
+    thumb.style.width = `${active.offsetWidth}px`;
     if (!animate) requestAnimationFrame(() => (thumb.style.transition = ""));
-    active.scrollIntoView({ block: "nearest" });
+    active.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   function setFilter(v: "all" | number) {
     if (v === filter) return;
@@ -665,7 +673,14 @@ import Layout from "../layouts/Layout.astro";
       if (el) setFilter(el.dataset.filter === "all" ? "all" : Number(el.dataset.filter));
     };
     track.addEventListener("pointerdown", (e) => { sliding = true; track.setPointerCapture(e.pointerId); pick(e); });
-    track.addEventListener("pointermove", (e) => { if (sliding) pick(e); });
+    track.addEventListener("pointermove", (e) => {
+      if (!sliding) return;
+      // Too many groups to fit? The row scrolls along as your finger reaches either end.
+      const b = track.getBoundingClientRect();
+      if (e.clientX > b.right - 28) track.scrollLeft += 10;
+      else if (e.clientX < b.left + 28) track.scrollLeft -= 10;
+      pick(e);
+    });
     track.addEventListener("pointerup", () => (sliding = false));
     track.addEventListener("pointercancel", () => (sliding = false));
     track.addEventListener("keydown", (e) => {
@@ -1366,10 +1381,12 @@ import Layout from "../layouts/Layout.astro";
     ($("sg-text") as HTMLTextAreaElement).value = text;
     updateSendLink();
   }
+  /** The number to text: the saved one, or the one just typed into the card. */
+  const sgNumber = () => sgContact?.phone || ($("sg-phone") as HTMLInputElement).value.trim();
   function updateSendLink() {
     if (!sgContact) return;
     const text = ($("sg-text") as HTMLTextAreaElement).value.trim();
-    $("sg-send").setAttribute("href", smsWithBody(sgContact.phone || "", text));
+    $("sg-send").setAttribute("href", smsWithBody(sgNumber(), text));
     $("sg-send").textContent = `Send to ${sgContact.name.split(/\s+/)[0]}`;
   }
   async function loadSuggestions(c: Contact | null, fresh = false) {
@@ -1381,9 +1398,14 @@ import Layout from "../layouts/Layout.astro";
     box.hidden = false;
     box.classList.add("loading");
     ($("sg-text") as HTMLTextAreaElement).value = fresh ? "Thinking of another idea…" : "Writing a text you could send…";
+    // No number saved yet: ask for it right here, so Send opens Messages already addressed to them.
+    const first = c.name.split(/\s+/)[0];
+    $("sg-phone-row").hidden = !!c.phone;
+    ($("sg-phone") as HTMLInputElement).value = "";
+    ($("sg-phone") as HTMLInputElement).placeholder = `${first}'s phone number`;
     const note = $("sg-note");
     note.hidden = !!c.phone;
-    note.innerHTML = c.phone ? "" : `No number saved for ${esc(c.name.split(/\s+/)[0])} — Messages will ask who to send it to. <button type="button" id="sg-add-number">Add their number</button>`;
+    note.textContent = c.phone ? "" : `Add ${first}'s number once and Send will open your texts with ${first} every time.`;
     try {
       const { texts } = await api<{ texts: string[] }>(`/api/suggest/${c.id}${fresh ? "?fresh=1" : ""}`);
       if (sgContact?.id !== c.id) return; // switched chats meanwhile
@@ -1397,6 +1419,7 @@ import Layout from "../layouts/Layout.astro";
     }
   }
   $("sg-text").addEventListener("input", updateSendLink);
+  $("sg-phone").addEventListener("input", updateSendLink);
   $("sg-next").addEventListener("click", () => {
     if (sgIndex < sgTexts.length - 1) { sgIndex++; showSuggestion(); }
     else loadSuggestions(sgContact, true); // out of ideas: ask the AI for new ones
@@ -1405,16 +1428,20 @@ import Layout from "../layouts/Layout.astro";
     if (sgContact) try { sessionStorage.setItem(sgHiddenKey(sgContact.id), "1"); } catch {}
     $("suggest").hidden = true;
   });
-  $("sg-note").addEventListener("click", (e) => {
-    if ((e.target as HTMLElement).id === "sg-add-number" && sgContact) openSheet(sgContact.id);
-  });
   $("sg-send").addEventListener("click", () => {
     // Let the link open Messages, and remember that you reached out (moves them closer to Me).
     const c = sgContact;
     const text = ($("sg-text") as HTMLTextAreaElement).value.trim();
     if (!c || !text) return;
-    fetch(`/api/contacts/${c.id}/reached-out`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }), keepalive: true })
-      .then(() => { try { sessionStorage.setItem(sgHiddenKey(c.id), "1"); } catch {} setTimeout(() => { if (currentThread === c.id) openThread(c.id, true); }, 600); });
+    // A number typed into the card is saved too, so next time Send goes straight to their conversation.
+    const typed = !c.phone ? ($("sg-phone") as HTMLInputElement).value.trim() : "";
+    const phone = typed.replace(/\D/g, "").length >= 7 ? typed : undefined;
+    fetch(`/api/contacts/${c.id}/reached-out`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, phone }), keepalive: true })
+      .then(async () => {
+        try { sessionStorage.setItem(sgHiddenKey(c.id), "1"); } catch {}
+        await refresh();
+        if (currentThread === c.id) openThread(c.id, true);
+      });
   });
 
   // ───────── Wiring ─────────
