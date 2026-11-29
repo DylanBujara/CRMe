@@ -1,0 +1,154 @@
+---
+import Layout from "../layouts/Layout.astro";
+// First-time landing page + tutorial. Shown once per device (remembered in localStorage "crme_intro_done").
+// Add ?tour=1 to the URL to see it again.
+---
+<Layout title="Welcome to CRMe">
+  <script is:inline>
+    try {
+      if (localStorage.getItem("crme_intro_done") && !location.search.includes("tour=1")) location.replace("/login");
+    } catch {}
+  </script>
+
+  <main class="landing">
+    <svg class="hero-orbit" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="40" class="ring" stroke="var(--family)" />
+      <circle cx="100" cy="100" r="66" class="ring" stroke="var(--inner)" />
+      <circle cx="100" cy="100" r="92" class="ring" stroke="var(--friends)" />
+      <g class="spin s1"><circle cx="140" cy="100" r="9" fill="var(--family)" /><circle cx="60" cy="100" r="9" fill="var(--family)" /></g>
+      <g class="spin s2"><circle cx="100" cy="34" r="9" fill="var(--inner)" /><circle cx="157" cy="133" r="9" fill="var(--inner)" /><circle cx="43" cy="133" r="9" fill="var(--inner)" /></g>
+      <g class="spin s3"><circle cx="192" cy="100" r="9" fill="var(--friends)" /><circle cx="54" cy="20" r="9" fill="var(--friends)" /><circle cx="54" cy="180" r="9" fill="var(--friends)" /><circle cx="8" cy="100" r="9" fill="var(--friends)" /></g>
+      <circle cx="100" cy="100" r="20" fill="var(--blue)" />
+      <text x="100" y="105" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Me</text>
+    </svg>
+
+    <h1>CRMe</h1>
+    <p class="tagline">Stay close to the people who matter.</p>
+    <p class="blurb">Text updates about your family and friends. CRMe remembers the details and nudges you to keep in touch.</p>
+
+    <div class="actions">
+      <button class="primary" id="start">Get started</button>
+      <a class="secondary" href="/login?from=welcome" data-done>I already have an account</a>
+    </div>
+  </main>
+
+  <!-- Tutorial pop-ups -->
+  <dialog id="tour" aria-labelledby="step-title">
+    <button class="skip" id="skip">Skip</button>
+    <div class="art" id="step-art"></div>
+    <h2 id="step-title"></h2>
+    <p id="step-text"></p>
+    <div class="dots" id="dots"></div>
+    <div class="nav">
+      <button class="ghost" id="back">Back</button>
+      <button class="primary" id="next">Next</button>
+    </div>
+  </dialog>
+</Layout>
+
+<style>
+  .landing { min-height: 100dvh; max-width: 440px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 32px) 16px calc(env(safe-area-inset-bottom) + 24px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .hero-orbit { width: min(240px, 64vw); height: auto; margin-bottom: 18px; }
+  .hero-orbit .ring { fill: none; stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .6; }
+  .spin { transform-origin: 100px 100px; animation: orbit linear infinite; }
+  .s1 { animation-duration: 24s; } .s2 { animation-duration: 36s; animation-direction: reverse; } .s3 { animation-duration: 52s; }
+  @keyframes orbit { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+  h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -1px; }
+  .tagline { margin: 4px 0 12px; font-size: 19px; font-weight: 600; }
+  .blurb { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.45; max-width: 320px; }
+  .actions { margin-top: 32px; width: min(340px, 100%); display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .primary { width: 100%; padding: 15px; border-radius: 14px; background: var(--blue); color: #fff; font-weight: 600; font-size: 17px; }
+  .secondary { color: var(--blue); text-decoration: none; font-size: 15px; }
+
+  dialog#tour { border: 0; border-radius: 22px; padding: 22px 20px 18px; width: min(360px, calc(100vw - 32px)); background: var(--panel); color: var(--text); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog#tour[open] { animation: pop .25s cubic-bezier(.2,.9,.3,1.2); }
+  dialog#tour::backdrop { background: rgba(0,0,0,.4); backdrop-filter: blur(3px); }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } }
+  .skip { position: absolute; top: 14px; right: 16px; color: var(--muted); font-size: 15px; }
+  .art { height: 140px; display: grid; place-items: center; margin: 26px 0 12px; overflow: hidden; }
+  .art :global(svg) { height: 140px; width: auto; max-width: 100%; }
+  dialog h2 { margin: 0 0 6px; font-size: 22px; }
+  dialog p { margin: 0 auto; color: var(--muted); line-height: 1.45; max-width: 290px; min-height: 4.4em; }
+  .dots { display: flex; gap: 7px; justify-content: center; margin: 16px 0; }
+  .dots :global(i) { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background .2s, width .2s; }
+  .dots :global(i.on) { background: var(--blue); width: 18px; border-radius: 4px; }
+  .nav { display: flex; gap: 10px; }
+  .nav button { flex: 1; padding: 13px; border-radius: 12px; font-weight: 600; font-size: 16px; }
+  .ghost { background: var(--bg); color: var(--text); }
+  .ghost:disabled { visibility: hidden; }
+</style>
+
+<script>
+  const bubble = (x: number, y: number, w: number, text: string, mine: boolean) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="30" rx="15" fill="${mine ? "var(--blue)" : "var(--bubble-them)"}"/>
+     <text x="${x + 13}" y="${y + 20}" font-size="12.5" fill="${mine ? "#fff" : "var(--text)"}">${text}</text>`;
+
+  const STEPS = [
+    {
+      title: "Your circles",
+      text: "You're in the middle. Family, inner circle and friends orbit around you. A green outline means you're up to date. Yellow or red means it's time to catch up.",
+      art: `<svg viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="34" fill="none" stroke="var(--family)" stroke-dasharray="3 4"/>
+        <circle cx="80" cy="80" r="56" fill="none" stroke="var(--inner)" stroke-dasharray="3 4"/>
+        <circle cx="80" cy="80" r="76" fill="none" stroke="var(--friends)" stroke-dasharray="3 4"/>
+        <circle cx="80" cy="80" r="16" fill="var(--blue)"/><text x="80" y="84.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Me</text>
+        <circle cx="114" cy="80" r="11" fill="var(--family)" stroke="var(--green)" stroke-width="3"/>
+        <circle cx="80" cy="24" r="11" fill="var(--inner)" stroke="var(--yellow)" stroke-width="3"/>
+        <circle cx="26" cy="126" r="11" fill="var(--friends)" stroke="var(--red)" stroke-width="3"/>
+        <circle cx="146" cy="113" r="11" fill="var(--friends)" stroke="var(--green)" stroke-width="3"/></svg>`,
+    },
+    {
+      title: "Just text it",
+      text: "Tap anyone and tell CRMe what's new: a new job, a trip, a birthday. It saves the details for you.",
+      art: `<svg viewBox="0 0 220 120">
+        ${bubble(30, 14, 182, "Maya started at Stripe! 🎉", true)}
+        ${bubble(8, 54, 178, "Amazing! What's her role?", false)}
+        <text x="14" y="110" font-size="11.5" fill="var(--muted)">📝 Saved 1 note about Maya</text></svg>`,
+    },
+    {
+      title: "Gentle nudges",
+      text: "Each day CRMe checks in about people you haven't mentioned in a while and reminds you of birthdays.",
+      art: `<svg viewBox="0 0 220 120">
+        ${bubble(8, 20, 204, "How did Sam's marathon go? 🏃", false)}
+        ${bubble(8, 60, 190, "🎂 Mom's birthday is Friday!", false)}
+        </svg>`,
+    },
+    {
+      title: "Private to you",
+      text: "Create a password so only you can open your circles. Ready?",
+      art: `<svg viewBox="0 0 120 140">
+        <rect x="22" y="58" width="76" height="64" rx="14" fill="var(--blue)"/>
+        <path d="M38 58V42a22 22 0 0 1 44 0v16" fill="none" stroke="var(--blue)" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="60" cy="86" r="8" fill="#fff"/><rect x="57" y="88" width="6" height="16" rx="3" fill="#fff"/></svg>`,
+    },
+  ];
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const dialog = $("tour") as HTMLDialogElement;
+  let step = 0;
+
+  function finish() {
+    try { localStorage.setItem("crme_intro_done", "1"); } catch {}
+    location.href = "/login?from=welcome";
+  }
+
+  function render() {
+    const s = STEPS[step];
+    $("step-art").innerHTML = s.art;
+    $("step-title").textContent = s.title;
+    $("step-text").textContent = s.text;
+    $("dots").innerHTML = STEPS.map((_, i) => `<i class="${i === step ? "on" : ""}"></i>`).join("");
+    ($("back") as HTMLButtonElement).disabled = step === 0;
+    $("next").textContent = step === STEPS.length - 1 ? "Create my account" : "Next";
+  }
+
+  $("start").addEventListener("click", () => { step = 0; render(); dialog.showModal(); });
+  $("next").addEventListener("click", () => { if (step < STEPS.length - 1) { step++; render(); } else finish(); });
+  $("back").addEventListener("click", () => { if (step > 0) { step--; render(); } });
+  $("skip").addEventListener("click", finish);
+  dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(); }); // Esc = skip
+  document.querySelector("[data-done]")!.addEventListener("click", () => {
+    try { localStorage.setItem("crme_intro_done", "1"); } catch {}
+  });
+</script>

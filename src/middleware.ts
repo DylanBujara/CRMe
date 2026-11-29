@@ -1,14 +1,16 @@
 import { defineMiddleware } from "astro:middleware";
 import { AUTH_COOKIE, expectedToken } from "./lib/auth";
 
-const PUBLIC_PATHS = ["/login", "/api/login"];
+// Pages anyone can see without logging in.
+const PUBLIC_PATHS = ["/welcome", "/login", "/api/login", "/api/signup", "/favicon.svg"];
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   if (PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/_astro/")) return next();
 
+  // No account yet, or not logged in → /login (which sends first-time visitors to the /welcome tour).
   const token = await expectedToken();
-  if (token && context.cookies.get(AUTH_COOKIE)?.value !== token) {
+  if (!token || context.cookies.get(AUTH_COOKIE)?.value !== token) {
     if (pathname.startsWith("/api/")) {
       return new Response(JSON.stringify({ error: "Not logged in" }), {
         status: 401,

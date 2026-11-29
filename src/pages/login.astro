@@ -1,25 +1,61 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { accountExists } from "../lib/auth";
+
+// No account yet → "Create your account". Otherwise → "Log in".
+const creating = !(await accountExists());
 const error = Astro.url.searchParams.get("error");
+const ERRORS: Record<string, string> = {
+  wrong: "Wrong password — try again.",
+  exists: "An account already exists. Please log in.",
+  name: "Please enter your name.",
+  short: "Password must be at least 8 characters.",
+  match: "Passwords don't match.",
+};
 ---
-<Layout title="CRMe · Log in">
-  <main class="login">
+<Layout title={creating ? "CRMe · Create account" : "CRMe · Log in"}>
+  <!-- First visit on this device? Show the welcome tour first (only once). -->
+  <script is:inline>
+    try {
+      if (!localStorage.getItem("crme_intro_done") && !location.search.includes("from=welcome")) {
+        location.replace("/welcome");
+      }
+    } catch {}
+  </script>
+
+  <main class="auth">
     <svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0a84ff"/><circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/><circle cx="32" cy="32" r="8" fill="#fff"/></svg>
-    <h1>CRMe</h1>
-    <p>Stay close to the people who matter.</p>
-    <form method="post" action="/api/login">
-      <input type="password" name="password" placeholder="Password" autofocus required />
-      <button type="submit">Open</button>
-    </form>
-    {error && <p class="err">Wrong password — try again.</p>}
+    {creating ? (
+      <>
+        <h1>Create your account</h1>
+        <p class="sub">Just you — your circles stay private behind this password.</p>
+        <form method="post" action="/api/signup" class="card">
+          <input name="name" placeholder="Your first name" autocomplete="given-name" required />
+          <input type="password" name="password" placeholder="Password (8+ characters)" autocomplete="new-password" minlength="8" required />
+          <input type="password" name="confirm" placeholder="Confirm password" autocomplete="new-password" minlength="8" required />
+          <button type="submit">Create account</button>
+        </form>
+      </>
+    ) : (
+      <>
+        <h1>Welcome back</h1>
+        <p class="sub">Log in to see your circles.</p>
+        <form method="post" action="/api/login" class="card">
+          <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required />
+          <button type="submit">Log in</button>
+        </form>
+      </>
+    )}
+    {error && ERRORS[error] && <p class="err">{ERRORS[error]}</p>}
   </main>
 </Layout>
 <style>
-  .login { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; }
-  h1 { margin: 8px 0 0; font-size: 32px; }
-  p { margin: 0; color: var(--muted); }
-  form { display: flex; gap: 8px; margin-top: 16px; width: min(320px, 100%); }
-  input { flex: 1; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
-  button { padding: 12px 18px; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 600; }
-  .err { color: var(--red); margin-top: 8px; }
+  .auth { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px 16px; text-align: center; }
+  h1 { margin: 10px 0 0; font-size: 28px; letter-spacing: -.3px; }
+  .sub { margin: 0 0 12px; color: var(--muted); max-width: 300px; }
+  .card { display: flex; flex-direction: column; width: min(340px, calc(100vw - 32px)); background: var(--panel); border-radius: 14px; overflow: hidden; }
+  input { border: 0; padding: 14px 16px; background: transparent; font-size: 16px; outline: none; }
+  input + input { border-top: 1px solid var(--line); }
+  button { margin: 0; padding: 14px; background: var(--blue); color: #fff; font-weight: 600; font-size: 16px; }
+  .err { color: var(--red); margin: 6px 0 0; }
 </style>

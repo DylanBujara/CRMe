@@ -17,8 +17,14 @@ app in a working, deployed-ready state.
   `src/pages/api/chat.ts` saves those to the database.
 - **Nudges** (`src/lib/nudges.ts`): once per day, when the app opens, the bot posts up to 3 check-in questions
   (birthdays first, then people most overdue). Uses Claude if a key is set, otherwise template messages.
-- **Login**: a single password (`APP_PASSWORD` secret) — `src/middleware.ts`, `src/lib/auth.ts`. If the secret is
-  not set, the app is open to anyone with the link.
+- **First-time welcome** (`src/pages/welcome.astro`): landing page + 4 tutorial pop-ups, shown ONCE per device
+  (localStorage `crme_intro_done`; `/welcome?tour=1` replays it). `/login` sends first-time visitors there.
+- **Account / login** (`src/pages/login.astro`, `src/lib/auth.ts`, `src/middleware.ts`): single owner account.
+  If none exists, `/login` shows "Create your account" (name + password, PBKDF2-hashed in the `settings` table,
+  keys `password_hash`, `owner_name`, `session_token`); afterwards it shows "Log in". `/api/signup` refuses once an
+  account exists. The old `APP_PASSWORD` secret still works as the password if set. Every other page needs login.
+  Forgot password: delete the `password_hash` and `session_token` rows in `settings` (after the owner confirms) so
+  they can create the account again — their contacts and notes are kept.
 
 ## Tech stack
 - Astro 7 (server output) + `@astrojs/cloudflare` adapter → runs on **Cloudflare Workers** (worker name `crme`).
@@ -33,8 +39,9 @@ app in a working, deployed-ready state.
 ## Files
 ```
 src/pages/index.astro          the whole app UI (circle, list, chat, person sheet) + client script
-src/pages/login.astro          password page
-src/pages/api/*                JSON endpoints (state, chat, nudges, contacts, notes, threads, login, logout)
+src/pages/welcome.astro        first-time landing page + tutorial pop-ups
+src/pages/login.astro          create account / log in page
+src/pages/api/*                JSON endpoints (state, chat, nudges, contacts, notes, threads, login, signup, logout)
 src/lib/db.ts                  all database queries + birthday/staleness helpers
 src/lib/ai.ts                  Claude prompts and JSON schemas
 src/lib/nudges.ts              daily check-in logic
@@ -68,7 +75,7 @@ Never drop tables or delete owner data without explicit confirmation — this is
 ## Secrets (set by the owner in the Cloudflare dashboard, never in code)
 Workers & Pages → `crme` → Settings → Variables and Secrets:
 - `ANTHROPIC_API_KEY` — OPTIONAL, from console.anthropic.com (paid). If set, Claude replaces the free AI.
-- `APP_PASSWORD` — the app login password
+- `APP_PASSWORD` — OPTIONAL legacy login password (the owner normally creates an account in the app instead)
 When you add a new secret, also add it to the `Cloudflare.Env` interface in `src/env.d.ts`.
 
 ## Conventions
