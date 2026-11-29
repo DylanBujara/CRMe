@@ -318,3 +318,34 @@ export async function unreadBotMessagesSince(sinceIso: string) {
     .all<{ id: number; contact_id: number | null; content: string; created_at: string; name: string | null }>();
   return results;
 }
+
+/** All settings rows whose key starts with `prefix` (e.g. cached summaries "summary:<id>"). */
+export async function getSettingsByPrefix(prefix: string): Promise<Map<string, string>> {
+  const { results } = await db()
+    .prepare("SELECT key, value FROM settings WHERE key LIKE ?")
+    .bind(`${prefix.replace(/[%_]/g, "")}%`)
+    .all<{ key: string; value: string }>();
+  return new Map(results.map((r) => [r.key, r.value]));
+}
+
+/** contact id → id of their newest note (used to know when a summary is out of date). */
+export async function latestNoteIds(): Promise<Map<number, number>> {
+  const { results } = await db()
+    .prepare("SELECT contact_id, MAX(id) AS id FROM notes GROUP BY contact_id")
+    .all<{ contact_id: number; id: number }>();
+  return new Map(results.map((r) => [r.contact_id, r.id]));
+}
+
+/** contact id → their soonest note with a date today or later (a plan, trip, event…). */
+export async function upcomingEvents(todayIso: string): Promise<Map<number, { date: string; content: string }>> {
+  const { results } = await db()
+    .prepare(
+      `SELECT n.contact_id, n.event_date AS date, n.content FROM notes n
+       WHERE n.event_date >= ?1
+         AND n.id = (SELECT m.id FROM notes m WHERE m.contact_id = n.contact_id AND m.event_date >= ?1
+                     ORDER BY m.event_date, m.id LIMIT 1)`,
+    )
+    .bind(todayIso)
+    .all<{ contact_id: number; date: string; content: string }>();
+  return new Map(results.map((r) => [r.contact_id, { date: r.date, content: r.content }]));
+}

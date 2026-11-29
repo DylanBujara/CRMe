@@ -323,3 +323,21 @@ Sound like a real person texting someone they know — NOT like an assistant, a 
   );
   return (result.texts ?? []).map((t) => String(t).trim()).filter((t) => t && t.length < 300).slice(0, 3);
 }
+
+const SUMMARY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary"],
+  properties: { summary: { type: "string" } },
+} as const;
+
+/** One-line "what's going on with them" overview for the conversation list (e.g. "New job at Stripe · marathon in April"). */
+export async function writeSummary(c: Contact, notes: Note[]): Promise<string> {
+  const today = new Date().toISOString().slice(0, 10);
+  const system = `Today is ${today}. Write a one-line overview of what's going on in ${c.name}'s life right now, for a
+contact-list preview line. Use 2-3 short fragments separated by " · " (no full sentences, don't start with their name),
+most important and most recent first, max 70 characters total. Example: "New job at Stripe · training for April marathon".
+Only use facts from the notes; prefer recent and upcoming things over old ones.`;
+  const result = await askJSON<{ summary: string }>(system, [{ role: "user", content: describeContact(c, notes) }], SUMMARY_SCHEMA);
+  return String(result.summary ?? "").replace(/\s+/g, " ").trim().slice(0, 100);
+}

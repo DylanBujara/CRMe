@@ -9,7 +9,9 @@ import {
   listGroups,
   listThreads,
   staleness,
+  upcomingEvents,
 } from "../../lib/db";
+import { cachedSummaries } from "../../lib/summaries";
 import { aiProvider, hasAI } from "../../lib/ai";
 import { json } from "../../lib/http";
 
@@ -18,12 +20,15 @@ const ACTIVITY_WINDOW_DAYS = 90;
 /** Everything the home screen needs: groups, people on the circle, and the conversation list. */
 export const GET: APIRoute = async () => {
   const since = new Date(Date.now() - ACTIVITY_WINDOW_DAYS * 86_400_000).toISOString();
-  const [contacts, threads, groups, memberships, activity] = await Promise.all([
+  const today = new Date().toISOString().slice(0, 10);
+  const [contacts, threads, groups, memberships, activity, summaries, upcoming] = await Promise.all([
     listContacts(),
     listThreads(),
     listGroups(),
     contactGroupMap(),
     activityCounts(since),
+    cachedSummaries(),
+    upcomingEvents(today),
   ]);
   return json({
     aiEnabled: hasAI(),
@@ -41,6 +46,10 @@ export const GET: APIRoute = async () => {
         days_apart: daysSince(c.last_contacted_at ?? c.created_at) ?? 0,
         // Notes saved in the last 90 days — "how much is going on in their life" → bubble size.
         activity: activity.get(c.id) ?? 0,
+        // Conversation-list preview: AI one-liner of what's going on + their soonest upcoming plan
+        summary: summaries.text.get(c.id) ?? null,
+        summary_stale: summaries.stale.has(c.id),
+        upcoming: upcoming.get(c.id) ?? null,
       };
     }),
     threads,

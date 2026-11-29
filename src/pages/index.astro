@@ -487,6 +487,11 @@ import Layout from "../layouts/Layout.astro";
   .sg-phone[hidden] { display: none; }
   .sg-phone input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; outline: none; color: var(--text); }
   .sg-note button { color: var(--blue); font-size: 12px; }
+  /* Conversation list: AI overview + what's next / last contact */
+  .t-sum { font-size: 14.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-meta { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .t-unread .t-sum { font-weight: 600; }
+  .t-sum.none { color: var(--muted); font-weight: 400 !important; }
 </style>
 
 <script>
@@ -497,6 +502,7 @@ import Layout from "../layouts/Layout.astro";
     id: number; name: string; birthday: string | null; interests: string; relationship: string;
     phone: string; email: string; last_contacted_at: string | null; group_ids: number[];
     staleness: number; days_apart: number; activity: number; days_until_birthday: number | null; days_since_contact: number | null;
+    summary: string | null; summary_stale: boolean; upcoming: { date: string; content: string } | null;
   }
   interface Thread { contact_id: number | null; last_message: string; last_role: string; last_at: string; unread: number }
   interface Message { id: number; role: "user" | "assistant"; content: string; created_at: string }
@@ -764,6 +770,23 @@ import Layout from "../layouts/Layout.astro";
   }
 
   // ───────── Conversation list (bottom half) ─────────
+  // Second preview line: what's coming up, otherwise when you were last in touch.
+  function metaLine(c: Contact) {
+    const b = c.days_until_birthday;
+    if (b !== null && b <= 14) return `🎂 Birthday ${b === 0 ? "today!" : b === 1 ? "tomorrow" : `in ${b} days`}`;
+    if (c.upcoming) {
+      const days = Math.round((new Date(c.upcoming.date + "T12:00:00").getTime() - Date.now()) / 86_400_000);
+      if (days <= 60) {
+        const when = days <= 0 ? "today" : days === 1 ? "tomorrow" : new Date(c.upcoming.date + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" });
+        return `📅 ${c.upcoming.content.replace(/[.!]+$/, "")} · ${when}`;
+      }
+    }
+    const d = c.days_since_contact;
+    if (d === null) return "No updates yet";
+    const ago = d === 0 ? "today" : d === 1 ? "yesterday" : d < 14 ? `${d} days ago` : d < 60 ? `${Math.round(d / 7)} weeks ago` : `${Math.round(d / 30)} months ago`;
+    return `🕑 Last in touch ${ago}`;
+  }
+
   function renderThreads() {
     const byId = new Map(state.contacts.map((c) => [c.id, c]));
     const threads = [...state.threads];
@@ -774,11 +797,16 @@ import Layout from "../layouts/Layout.astro";
     ul.innerHTML = threads.map((t) => {
       const c = t.contact_id === null ? null : byId.get(t.contact_id) ?? null;
       if (t.contact_id !== null && !c) return "";
+      // People: AI overview of what's going on + what's next / last contact. The CRMe thread: its last message.
+      const preview = c
+        ? `<span class="t-sum ${c.summary ? "" : "none"}">${esc(c.summary || "Nothing saved yet — tap to add news")}</span>
+           <span class="t-meta">${esc(metaLine(c))}</span>`
+        : `<span class="t-preview">${t.last_role === "user" ? "You: " : ""}${esc(t.last_message)}</span>`;
       return `<li class="${t.unread ? "t-unread" : ""}"><button data-thread="${t.contact_id ?? "general"}">
         <span class="dot ${t.unread ? "" : "off"}"></span>
         ${avatarHTML(c)}
         <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "CRMe"}</span><span class="t-time">${t.last_at ? timeLabel(t.last_at) : ""}</span></span>
-        <span class="t-preview">${t.last_role === "user" ? "You: " : ""}${esc(t.last_message)}</span></span>
+        ${preview}</span>
       </button></li>`;
     }).join("");
     if (!state.aiEnabled) ul.insertAdjacentHTML("beforeend", `<li class="empty">The AI assistant isn't connected yet — your messages are still saved as notes.</li>`);
@@ -789,6 +817,24 @@ import Layout from "../layouts/Layout.astro";
     renderFilter();
     renderOrbit();
     renderThreads();
+    if (state.aiEnabled !== undefined && state.contacts.some((c) => c.summary_stale)) updateSummaries();
+  }
+
+  // Writes any out-of-date "what's going on" summaries in the background, a few at a time, then shows them.
+  let summariesBusy = false;
+  async function updateSummaries() {
+    if (summariesBusy) return;
+    summariesBusy = true;
+    try {
+      for (let round = 0; round < 6; round++) {
+        const r = await api<{ updated: number; remaining: number }>("/api/summaries", { method: "POST" });
+        if (!r.updated) break;
+        const fresh = await api<typeof state>("/api/state");
+        state = fresh;
+        renderThreads();
+        if (!r.remaining) break;
+      }
+    } catch {} finally { summariesBusy = false; }
   }
 
   // ───────── Chat screen ─────────

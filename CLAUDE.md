@@ -22,6 +22,12 @@ app in a working, deployed-ready state.
   Outline color: green = fresh, yellow = due, red = overdue. 🎂 = birthday within 7 days. Blue dot = unread bot
   message. Drag around the circle to spin it (momentum); tap an empty spot for a playful spin; a tap on a person opens
   their chat (drags never do). Positions are set by `layoutOrbit()` via `translate` on each `<g>`.
+- **Conversation-list previews**: each person's row shows (1) an AI one-line overview of what's going on in their
+  life (`writeSummary` in ai.ts; without AI the 2 newest notes) and (2) what's next — 🎂 birthday within 14 days,
+  else 📅 their soonest dated note within 60 days (`upcomingEvents` in db.ts), else "🕑 Last in touch …" (`metaLine`
+  in index.astro). Summaries are cached in `settings` as `summary:<id>` with sig = newest note id
+  (`src/lib/summaries.ts`); `/api/state` returns cached text + `summary_stale`, and the app calls POST
+  `/api/summaries` in the background (a few at a time) to rewrite stale ones, then re-renders the list.
 - **Bottom half**: a Messages-style conversation list that scrolls on its own, with a search bar (people by
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
   a general "CRMe" thread (`contact_id IS NULL`). Tapping a person on the circle or a row opens the chat screen.
@@ -107,7 +113,8 @@ src/lib/scheduled.ts           hourly job (check-ins + daily push)
 src/lib/vcard.ts               .vcf contact card reader (used in the browser and by /api/share/contact)
 src/lib/importer.ts            add people without duplicates (import + share Shortcut)
 src/lib/share.ts               private key for the iPhone "Add to CRMe" Shortcut
-src/lib/suggest.ts             suggested texts (AI + templates, cached per person)
+src/lib/suggest.ts             suggested texts (AI + templates, cached per person, learns writing style)
+src/lib/summaries.ts           one-line "what's going on" summaries for the conversation list
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
 src/worker.ts                  Worker entry: fetch = Astro, scheduled = hourly job
 migrations/NNNN_name.sql       database schema changes (append-only)
