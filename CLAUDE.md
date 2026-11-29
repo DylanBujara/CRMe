@@ -17,7 +17,7 @@ app in a working, deployed-ready state.
   `src/pages/api/chat.ts` saves those to the database.
 - **Nudges** (`src/lib/nudges.ts`): once per day, when the app opens, the bot posts up to 3 check-in questions
   (birthdays first, then people most overdue). Uses Claude if a key is set, otherwise template messages.
-- **First-time welcome** (`src/pages/welcome.astro`): landing page + 4 tutorial pop-ups, shown ONCE per device
+- **First-time welcome** (`src/pages/welcome.astro`): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device
   (localStorage `crme_intro_done`; `/welcome?tour=1` replays it). `/login` sends first-time visitors there.
 - **Account / login** (`src/pages/login.astro`, `src/lib/auth.ts`, `src/middleware.ts`): single owner account.
   If none exists, `/login` shows "Create your account" (name + password, PBKDF2-hashed in the `settings` table,
@@ -40,7 +40,7 @@ app in a working, deployed-ready state.
 ## Files
 ```
 src/pages/index.astro          the whole app UI (circle, list, chat, person sheet) + client script
-src/pages/welcome.astro        first-time landing page + tutorial pop-ups
+src/pages/welcome.astro        first-time landing page + full-screen animated tour
 src/pages/login.astro          create account / log in page
 src/pages/api/*                JSON endpoints (state, chat, nudges, contacts, notes, threads, login, signup, logout)
 src/lib/db.ts                  all database queries + birthday/staleness helpers

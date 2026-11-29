@@ -1,7 +1,9 @@
 ---
 import Layout from "../layouts/Layout.astro";
-// First-time landing page + tutorial. Shown once per device (remembered in localStorage "crme_intro_done").
-// Add ?tour=1 to the URL to see it again.
+// First-time landing page + full-screen animated tour. Shown once per device
+// (remembered in localStorage "crme_intro_done"). Add ?tour=1 to the URL to see it again.
+// Each tour slide is a mini mock of the real app with a "finger" that taps through it
+// (see SLIDES in the script below: `html` = the mock screen, `play` = the animation timeline).
 ---
 <Layout title="Welcome to CRMe">
   <script is:inline>
@@ -10,7 +12,8 @@ import Layout from "../layouts/Layout.astro";
     } catch {}
   </script>
 
-  <main class="landing">
+  <!-- ───────── Landing ───────── -->
+  <main class="landing" id="landing">
     <svg class="hero-orbit" viewBox="0 0 200 200" aria-hidden="true">
       <circle cx="100" cy="100" r="40" class="ring" stroke="var(--family)" />
       <circle cx="100" cy="100" r="66" class="ring" stroke="var(--inner)" />
@@ -32,122 +35,379 @@ import Layout from "../layouts/Layout.astro";
     </div>
   </main>
 
-  <!-- Tutorial pop-ups -->
-  <dialog id="tour" aria-labelledby="step-title">
-    <button class="skip" id="skip">Skip</button>
-    <div class="art" id="step-art"></div>
-    <h2 id="step-title"></h2>
-    <p id="step-text"></p>
-    <div class="dots" id="dots"></div>
-    <div class="nav">
+  <!-- ───────── Full-screen animated tour ───────── -->
+  <section class="tour" id="tour" hidden aria-roledescription="carousel" aria-label="How CRMe works">
+    <header class="tour-top">
+      <div class="bars" id="bars"></div>
+      <button class="skip" id="skip">Skip</button>
+    </header>
+    <div class="stage" id="stage">
+      <div class="phone" id="phone"><div class="screen" id="screen"></div></div>
+    </div>
+    <div class="copy" aria-live="polite">
+      <h2 id="t-title"></h2>
+      <p id="t-text"></p>
+    </div>
+    <div class="tour-nav">
       <button class="ghost" id="back">Back</button>
       <button class="primary" id="next">Next</button>
     </div>
-  </dialog>
+  </section>
 </Layout>
 
-<style>
+<style is:global>
+  /* Landing */
   .landing { min-height: 100dvh; max-width: 440px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 32px) 16px calc(env(safe-area-inset-bottom) + 24px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .landing[hidden] { display: none; }
   .hero-orbit { width: min(240px, 64vw); height: auto; margin-bottom: 18px; }
   .hero-orbit .ring { fill: none; stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .6; }
   .spin { transform-origin: 100px 100px; animation: orbit linear infinite; }
   .s1 { animation-duration: 24s; } .s2 { animation-duration: 36s; animation-direction: reverse; } .s3 { animation-duration: 52s; }
   @keyframes orbit { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
-  h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -1px; }
+  .landing h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -1px; }
   .tagline { margin: 4px 0 12px; font-size: 19px; font-weight: 600; }
   .blurb { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.45; max-width: 320px; }
   .actions { margin-top: 32px; width: min(340px, 100%); display: flex; flex-direction: column; gap: 14px; align-items: center; }
   .primary { width: 100%; padding: 15px; border-radius: 14px; background: var(--blue); color: #fff; font-weight: 600; font-size: 17px; }
   .secondary { color: var(--blue); text-decoration: none; font-size: 15px; }
 
-  dialog#tour { border: 0; border-radius: 22px; padding: 22px 20px 18px; width: min(360px, calc(100vw - 32px)); background: var(--panel); color: var(--text); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
-  dialog#tour[open] { animation: pop .25s cubic-bezier(.2,.9,.3,1.2); }
-  dialog#tour::backdrop { background: rgba(0,0,0,.4); backdrop-filter: blur(3px); }
-  @keyframes pop { from { transform: scale(.92); opacity: 0; } }
-  .skip { position: absolute; top: 14px; right: 16px; color: var(--muted); font-size: 15px; }
-  .art { height: 140px; display: grid; place-items: center; margin: 26px 0 12px; overflow: hidden; }
-  .art :global(svg) { height: 140px; width: auto; max-width: 100%; }
-  dialog h2 { margin: 0 0 6px; font-size: 22px; }
-  dialog p { margin: 0 auto; color: var(--muted); line-height: 1.45; max-width: 290px; min-height: 4.4em; }
-  .dots { display: flex; gap: 7px; justify-content: center; margin: 16px 0; }
-  .dots :global(i) { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background .2s, width .2s; }
-  .dots :global(i.on) { background: var(--blue); width: 18px; border-radius: 4px; }
-  .nav { display: flex; gap: 10px; }
-  .nav button { flex: 1; padding: 13px; border-radius: 12px; font-weight: 600; font-size: 16px; }
-  .ghost { background: var(--bg); color: var(--text); }
+  /* Tour layout */
+  .tour { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px); animation: fadein .35s ease; }
+  .tour[hidden] { display: none; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(12px); } }
+  .tour-top { display: flex; align-items: center; gap: 14px; max-width: 480px; width: 100%; margin: 0 auto; }
+  .bars { flex: 1; display: flex; gap: 6px; }
+  .bars i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; position: relative; }
+  .bars i::after { content: ""; position: absolute; inset: 0; background: var(--blue); transform: scaleX(0); transform-origin: left; transition: transform .35s ease; }
+  .bars i.done::after, .bars i.on::after { transform: scaleX(1); }
+  .skip { color: var(--muted); font-size: 15px; padding: 6px 2px; }
+  .stage { flex: 1; min-height: 0; display: grid; place-items: center; margin: 12px 0 8px; overflow: hidden; }
+  .copy { max-width: 400px; margin: 0 auto; text-align: center; min-height: 112px; transition: opacity .25s; }
+  .copy.swap { opacity: 0; }
+  .copy h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.4px; }
+  .copy p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.45; }
+  .tour-nav { display: flex; gap: 10px; max-width: 400px; width: 100%; margin: 14px auto 0; }
+  .tour-nav button { flex: 1; padding: 15px 8px; border-radius: 14px; font-weight: 600; font-size: 17px; white-space: nowrap; }
+  .ghost { background: var(--panel); color: var(--text); }
   .ghost:disabled { visibility: hidden; }
+
+  /* Mini phone */
+  .phone { width: 270px; height: 450px; padding: 10px; border-radius: 44px; background: #1c1c1e; box-shadow: 0 0 0 1.5px #3a3a3c, 0 24px 60px rgba(0,0,0,.22); transform-origin: center; flex: none; }
+  .screen { position: relative; width: 250px; height: 430px; border-radius: 34px; overflow: hidden; background: var(--bg); color: var(--text); font-size: 12px; user-select: none; }
+  .screen.slide-in { animation: screenin .4s ease; }
+  @keyframes screenin { from { opacity: 0; transform: translateX(24px); } }
+  .m-title { position: absolute; left: 16px; top: 18px; font-weight: 800; font-size: 18px; }
+  .m-panel { position: absolute; left: 0; right: 0; bottom: 0; background: var(--panel); border-radius: 18px 18px 0 0; padding: 12px 0 0; }
+  .m-h { margin: 0 14px 4px; font-weight: 700; font-size: 15px; }
+  .m-row { display: flex; align-items: center; gap: 8px; padding: 7px 12px; position: relative; transition: background .2s, transform .45s cubic-bezier(.2,.9,.3,1), opacity .45s, max-height .45s; max-height: 60px; }
+  .m-row.hl { background: color-mix(in srgb, var(--blue) 14%, transparent); }
+  .m-row.new { max-height: 0; opacity: 0; transform: translateY(-14px); padding-top: 0; padding-bottom: 0; }
+  .m-row.new.show { max-height: 60px; opacity: 1; transform: none; padding-top: 7px; padding-bottom: 7px; }
+  .m-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 12px; }
+  .m-body { flex: 1; min-width: 0; }
+  .m-name { font-weight: 600; font-size: 12.5px; }
+  .m-prev { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); flex: none; }
+  .m-dot.off { visibility: hidden; }
+
+  /* Orbit people */
+  .m-orbit { position: absolute; left: 0; top: 40px; width: 250px; height: 250px; }
+  .m-orbit .ring { fill: none; stroke-width: 1.3; stroke-dasharray: 3 4; opacity: .55; }
+  .m-p { opacity: 0; transform: scale(.2); transform-box: fill-box; transform-origin: center; transition: opacity .35s, transform .45s cubic-bezier(.2,1.4,.4,1); }
+  .m-p.show { opacity: 1; transform: none; }
+  .m-ol { stroke: var(--line); stroke-width: 2.5; fill: none; transition: stroke .5s; }
+  .lit .m-ol[data-s="0"] { stroke: var(--green); }
+  .lit .m-ol[data-s="1"] { stroke: var(--yellow); }
+  .lit .m-ol[data-s="2"] { stroke: var(--red); }
+  .m-legend { position: absolute; left: 0; right: 0; top: 300px; display: flex; justify-content: center; gap: 12px; color: var(--muted); font-size: 11px; opacity: 0; transition: opacity .5s; }
+  .m-legend.show { opacity: 1; }
+  .m-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .m-tip { position: absolute; padding: 7px 10px; border-radius: 10px; background: var(--panel); box-shadow: 0 6px 20px rgba(0,0,0,.18); font-size: 11px; opacity: 0; transform: translateY(6px) scale(.95); transition: opacity .3s, transform .3s; white-space: nowrap; }
+  .m-tip.show { opacity: 1; transform: none; }
+
+  /* Chat screen */
+  .m-chat { position: absolute; inset: 0; background: var(--panel); transform: translateX(100%); transition: transform .45s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; }
+  .m-chat.in { transform: none; }
+  .m-chat.instant { transition: none; }
+  .m-chead { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 0 8px; border-bottom: 1px solid var(--line); font-size: 11px; position: relative; }
+  .m-chead .back { position: absolute; left: 14px; top: 26px; color: var(--blue); font-size: 18px; }
+  .m-chead.hl { background: color-mix(in srgb, var(--blue) 12%, transparent); }
+  .m-bubbles { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+  .m-b { max-width: 78%; padding: 6px 10px; border-radius: 15px; font-size: 12px; line-height: 1.3; opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .3s, transform .35s cubic-bezier(.2,1.2,.4,1); }
+  .m-b.show { opacity: 1; transform: none; }
+  .m-b.me { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 5px; }
+  .m-b.bot { align-self: flex-start; background: var(--bubble-them); border-bottom-left-radius: 5px; }
+  .m-b.gap { margin-top: 6px; }
+  .m-typing { display: inline-flex; gap: 3px; }
+  .m-typing i { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+  .m-typing i:nth-child(2) { animation-delay: .2s; } .m-typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .3 } 30% { opacity: 1 } }
+  .m-saved { align-self: flex-start; font-size: 10.5px; color: var(--muted); margin: 2px 4px; opacity: 0; transition: opacity .4s; }
+  .m-saved.show { opacity: 1; }
+  .m-comp { display: flex; align-items: center; gap: 6px; padding: 8px 10px 16px; border-top: 1px solid var(--line); }
+  .m-input { flex: 1; min-height: 26px; border: 1px solid var(--line); border-radius: 14px; padding: 5px 10px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .m-input.typing { color: var(--text); border-color: var(--blue); }
+  .m-input.typing::after { content: ""; display: inline-block; width: 1px; height: 12px; background: var(--blue); margin-left: 1px; vertical-align: -2px; animation: caret 1s steps(1) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+  .m-send { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+
+  /* Person sheet */
+  .m-sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 340px; background: var(--bg); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.15); transform: translateY(105%); transition: transform .5s cubic-bezier(.2,.8,.2,1); padding: 10px 12px; }
+  .m-sheet.in { transform: none; }
+  .m-sh-head { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 8px; }
+  .m-sh-head span:first-child, .m-sh-head span:last-child { color: var(--blue); }
+  .m-card { background: var(--panel); border-radius: 10px; overflow: hidden; }
+  .m-field { display: flex; justify-content: space-between; padding: 7px 10px; font-size: 11.5px; }
+  .m-field + .m-field { border-top: 1px solid var(--line); }
+  .m-field span:last-child { color: var(--muted); }
+  .m-cap { margin: 12px 4px 5px; font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: .3px; }
+  .m-note { padding: 7px 10px; font-size: 11.5px; opacity: 0; transform: translateX(-10px); transition: opacity .35s, transform .35s; }
+  .m-note small { display: block; color: var(--muted); font-size: 10px; margin-top: 1px; }
+  .m-note + .m-note { border-top: 1px solid var(--line); }
+  .m-note.show { opacity: 1; transform: none; }
+
+  /* Finger */
+  .finger { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(255,255,255,.55); border: 2px solid rgba(60,60,67,.35); box-shadow: 0 4px 14px rgba(0,0,0,.25); opacity: 0; transition: left .7s cubic-bezier(.4,0,.2,1), top .7s cubic-bezier(.4,0,.2,1), opacity .3s, transform .15s; z-index: 10; pointer-events: none; }
+  .finger.show { opacity: 1; }
+  .finger.press { transform: scale(.78); }
+  .finger.press::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--blue); animation: ripple .6s ease-out forwards; }
+  @keyframes ripple { to { transform: scale(2.4); opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spin, .finger { animation: none !important; }
+    .finger { display: none; }
+  }
 </style>
 
 <script>
-  const bubble = (x: number, y: number, w: number, text: string, mine: boolean) =>
-    `<rect x="${x}" y="${y}" width="${w}" height="30" rx="15" fill="${mine ? "var(--blue)" : "var(--bubble-them)"}"/>
-     <text x="${x + 13}" y="${y + 20}" font-size="12.5" fill="${mine ? "#fff" : "var(--text)"}">${text}</text>`;
+  // Mock screens are 250×430 px; finger coordinates below are in that space.
+  type Step = [number, () => void];
+  interface Slide { title: string; text: string; html: string; play: (s: Steps) => number }
 
-  const STEPS = [
+  const C = { family: "var(--family)", inner: "var(--inner)", friends: "var(--friends)" };
+  const av = (txt: string, color: string, size = 34) =>
+    `<span class="m-av" style="background:${color};width:${size}px;height:${size}px">${txt}</span>`;
+  const row = (id: string, txt: string, color: string, name: string, prev: string, unread = false, extra = "") =>
+    `<div class="m-row ${extra}" id="${id}"><span class="m-dot ${unread ? "" : "off"}"></span>${av(txt, color)}
+      <div class="m-body"><div class="m-name">${name}</div><div class="m-prev">${prev}</div></div></div>`;
+  const chat = (cls: string, bubbles: string, inputPlaceholder = "What's new with Maya?") => `
+    <div class="m-chat ${cls}" id="chat">
+      <div class="m-chead" id="chead"><span class="back">‹</span>${av("MP", C.family, 32)}<span>Maya Patel ›</span></div>
+      <div class="m-bubbles" id="bubbles">${bubbles}</div>
+      <div class="m-comp"><div class="m-input" id="input">${inputPlaceholder}</div><span class="m-send">↑</span></div>
+    </div>`;
+
+  // Orbit people: [x, y (in 250×250 svg), ring, initials, status 0 green / 1 yellow / 2 red]
+  const PEOPLE: [number, number, keyof typeof C, string, number][] = [
+    [170, 125, "family", "M", 0], [80, 125, "family", "D", 0],
+    [125, 47, "inner", "S", 1], [192.5, 164, "inner", "P", 0], [57.5, 164, "inner", "A", 0],
+    [202.8, 47.2, "friends", "J", 0], [202.8, 202.8, "friends", "C", 2], [47.2, 202.8, "friends", "T", 0], [47.2, 47.2, "friends", "L", 1],
+  ];
+  const orbitSVG = `<svg class="m-orbit" id="orbit" viewBox="0 0 250 250">
+      <circle class="ring" cx="125" cy="125" r="45" stroke="var(--family)"/>
+      <circle class="ring" cx="125" cy="125" r="78" stroke="var(--inner)"/>
+      <circle class="ring" cx="125" cy="125" r="110" stroke="var(--friends)"/>
+      <circle cx="125" cy="125" r="20" fill="var(--blue)"/><text x="125" y="129.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Me</text>
+      ${PEOPLE.map(([x, y, ring, t, s], i) => `<g class="m-p" id="p${i}">
+        <circle class="m-ol" data-s="${s}" cx="${x}" cy="${y}" r="15"/>
+        <circle cx="${x}" cy="${y}" r="12" fill="${C[ring]}"/>
+        <text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">${t}</text></g>`).join("")}
+    </svg>`;
+
+  class Steps {
+    list: Step[] = [];
+    t = 0;
+    constructor(public root: HTMLElement) {}
+    $ = (sel: string) => this.root.querySelector<HTMLElement>(sel)!;
+    wait(ms: number) { this.t += ms; return this; }
+    do(fn: () => void) { this.list.push([this.t, fn]); return this; }
+    add(sel: string, cls: string) { return this.do(() => this.$(sel).classList.add(cls)); }
+    rm(sel: string, cls: string) { return this.do(() => this.$(sel).classList.remove(cls)); }
+    finger(x: number, y: number) { return this.do(() => { const f = this.$(".finger"); f.classList.add("show"); f.style.left = `${x}px`; f.style.top = `${y}px`; }); }
+    tap() {
+      this.do(() => this.$(".finger").classList.add("press"));
+      this.wait(260);
+      return this.do(() => this.$(".finger").classList.remove("press"));
+    }
+    type(sel: string, text: string, perChar = 55) {
+      this.do(() => { const el = this.$(sel); el.textContent = ""; el.classList.add("typing"); });
+      for (const ch of Array.from(text)) { this.wait(perChar); this.do(() => { this.$(sel).textContent += ch; }); }
+      return this;
+    }
+    bubble(cls: string, html: string) {
+      return this.do(() => {
+        const b = document.createElement("div");
+        b.className = `m-b ${cls}`;
+        b.innerHTML = html;
+        this.$("#bubbles").appendChild(b);
+        requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add("show")));
+      });
+    }
+  }
+
+  const SLIDES: Slide[] = [
     {
-      title: "Your circles",
-      text: "You're in the middle. Family, inner circle and friends orbit around you. A green outline means you're up to date. Yellow or red means it's time to catch up.",
-      art: `<svg viewBox="0 0 160 160">
-        <circle cx="80" cy="80" r="34" fill="none" stroke="var(--family)" stroke-dasharray="3 4"/>
-        <circle cx="80" cy="80" r="56" fill="none" stroke="var(--inner)" stroke-dasharray="3 4"/>
-        <circle cx="80" cy="80" r="76" fill="none" stroke="var(--friends)" stroke-dasharray="3 4"/>
-        <circle cx="80" cy="80" r="16" fill="var(--blue)"/><text x="80" y="84.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Me</text>
-        <circle cx="114" cy="80" r="11" fill="var(--family)" stroke="var(--green)" stroke-width="3"/>
-        <circle cx="80" cy="24" r="11" fill="var(--inner)" stroke="var(--yellow)" stroke-width="3"/>
-        <circle cx="26" cy="126" r="11" fill="var(--friends)" stroke="var(--red)" stroke-width="3"/>
-        <circle cx="146" cy="113" r="11" fill="var(--friends)" stroke="var(--green)" stroke-width="3"/></svg>`,
+      title: "You're at the center",
+      text: "Family, inner circle and friends orbit around you. The outline shows who's due for a catch-up: green, yellow, then red.",
+      html: `<div class="m-title">CRMe</div>${orbitSVG}
+        <div class="m-legend" id="legend"><span><i style="background:var(--green)"></i>Up to date</span><span><i style="background:var(--yellow)"></i>Due</span><span><i style="background:var(--red)"></i>Overdue</span></div>
+        <div class="m-tip" id="tip" style="right:10px;top:264px">Chris · no update in 45 days</div>`,
+      play: (s) => {
+        PEOPLE.forEach((_, i) => s.wait(i === 0 ? 300 : 140).add(`#p${i}`, "show"));
+        s.wait(600).add("#orbit", "lit").wait(300).add("#legend", "show");
+        s.wait(500).finger(160, 330).wait(150).finger(203, 245).wait(800).tap().add("#tip", "show");
+        return s.wait(2600).t;
+      },
     },
     {
-      title: "Just text it",
-      text: "Tap anyone and tell CRMe what's new: a new job, a trip, a birthday. It saves the details for you.",
-      art: `<svg viewBox="0 0 220 120">
-        ${bubble(30, 14, 182, "Maya started at Stripe! 🎉", true)}
-        ${bubble(8, 54, 178, "Amazing! What's her role?", false)}
-        <text x="14" y="110" font-size="11.5" fill="var(--muted)">📝 Saved 1 note about Maya</text></svg>`,
+      title: "Just text the news",
+      text: "Tap anyone and tell CRMe what's new. It replies like a friend and saves the details for you.",
+      html: `<div class="m-title">CRMe</div>
+        <div class="m-panel" style="top:150px"><div class="m-h">Messages</div>
+          ${row("r1", "MP", C.family, "Maya Patel", "What's Maya been up to lately?", true)}
+          ${row("r2", "SL", C.inner, "Sam Lee", "You: He's training for a marathon")}
+          ${row("r3", "C", C.friends, "Chris", "It's been a while — how's Chris?")}
+        </div>${chat("", `<div class="m-b bot show">What's Maya been up to lately?</div>`)}`,
+      play: (s) => {
+        s.wait(500).finger(200, 330).wait(100).finger(125, 207).wait(800).add("#r1", "hl").tap();
+        s.wait(150).add("#chat", "in").wait(700).finger(110, 395).wait(700).tap();
+        s.type("#input", "Maya started at Stripe! 🎉").wait(300).finger(227, 395).wait(750).tap();
+        s.do(() => { const i = s.$("#input"); i.textContent = "What's new with Maya?"; i.classList.remove("typing"); });
+        s.bubble("me gap", "Maya started at Stripe! 🎉").wait(500).finger(200, 300);
+        s.bubble("bot gap", `<span class="m-typing"><i></i><i></i><i></i></span>`).wait(1300);
+        s.do(() => { const b = s.$("#bubbles").lastElementChild!; b.innerHTML = "Amazing! 🎉 What's her role there?"; });
+        s.wait(500).bubble("", "").do(() => { const b = s.$("#bubbles").lastElementChild as HTMLElement; b.className = "m-saved"; b.textContent = "📝 Saved a note about Maya"; requestAnimationFrame(() => b.classList.add("show")); });
+        return s.wait(2600).t;
+      },
+    },
+    {
+      title: "Their story, saved",
+      text: "Tap a name to see everything you know about them: birthday, interests, plans and recent news.",
+      html: chat("in instant", `<div class="m-b bot show">What's Maya been up to lately?</div>
+          <div class="m-b me gap show">Maya started at Stripe! 🎉</div>
+          <div class="m-b bot gap show">Amazing! 🎉 What's her role there?</div>
+          <div class="m-b me gap show">Designer. Also training for the April marathon 🏃‍♀️</div>`) + `
+        <div class="m-sheet" id="sheet">
+          <div class="m-sh-head"><span>Cancel</span><strong>Maya Patel</strong><span>Edit</span></div>
+          <div class="m-card">
+            <div class="m-field"><span>Circle</span><span>Family</span></div>
+            <div class="m-field"><span>Relationship</span><span>Sister</span></div>
+            <div class="m-field"><span>Birthday</span><span>March 14 🎂</span></div>
+            <div class="m-field"><span>Interests</span><span>Climbing, running</span></div>
+          </div>
+          <div class="m-cap">What you know</div>
+          <div class="m-card">
+            <div class="m-note" id="n1">Started at Stripe as a designer<small>Work · today</small></div>
+            <div class="m-note" id="n2">Training for a marathon in April<small>Plan · today</small></div>
+            <div class="m-note" id="n3">Loves bouldering on weekends<small>Interest · 2 weeks ago</small></div>
+          </div>
+        </div>`,
+      play: (s) => {
+        s.wait(500).finger(190, 230).wait(100).finger(125, 60).wait(800).add("#chead", "hl").tap();
+        s.wait(150).add("#sheet", "in").rm("#chead", "hl").wait(400).finger(200, 380);
+        s.wait(500).add("#n1", "show").wait(450).add("#n2", "show").wait(450).add("#n3", "show");
+        return s.wait(3000).t;
+      },
     },
     {
       title: "Gentle nudges",
-      text: "Each day CRMe checks in about people you haven't mentioned in a while and reminds you of birthdays.",
-      art: `<svg viewBox="0 0 220 120">
-        ${bubble(8, 20, 204, "How did Sam's marathon go? 🏃", false)}
-        ${bubble(8, 60, 190, "🎂 Mom's birthday is Friday!", false)}
-        </svg>`,
-    },
-    {
-      title: "Private to you",
-      text: "Create a password so only you can open your circles. Ready?",
-      art: `<svg viewBox="0 0 120 140">
-        <rect x="22" y="58" width="76" height="64" rx="14" fill="var(--blue)"/>
-        <path d="M38 58V42a22 22 0 0 1 44 0v16" fill="none" stroke="var(--blue)" stroke-width="10" stroke-linecap="round"/>
-        <circle cx="60" cy="86" r="8" fill="#fff"/><rect x="57" y="88" width="6" height="16" rx="3" fill="#fff"/></svg>`,
+      text: "Each day CRMe checks in about people you haven't mentioned lately, and reminds you of birthdays.",
+      html: `<div class="m-title">CRMe</div>
+        <div class="m-panel" style="top:110px"><div class="m-h">Messages</div>
+          ${row("new1", "SL", C.inner, "Sam Lee", "How did Sam's marathon go? 🏃", true, "new")}
+          ${row("new2", "M", C.family, "Mom", "🎂 Mom's birthday is Friday! Any plans?", true, "new")}
+          ${row("r1", "MP", C.family, "Maya Patel", "Amazing! What's her role there?")}
+          ${row("r2", "C", C.friends, "Chris", "You: Moved to Denver last month")}
+        </div>${chat("", "").replace("Maya Patel ›", "Sam Lee ›").replace(">MP<", ">SL<").replace(`background:${C.family}`, `background:${C.inner}`).replace("What's new with Maya?", "What's new with Sam?")}`,
+      play: (s) => {
+        s.wait(700).add("#new2", "show").wait(700).add("#new1", "show");
+        s.wait(700).finger(200, 330).wait(100).finger(125, 167).wait(800).add("#new1", "hl").tap();
+        s.wait(150).add("#chat", "in").wait(350).bubble("bot", "How did Sam's marathon go? 🏃");
+        s.wait(800).finger(110, 395).wait(700).tap().type("#input", "He finished in 3:45! 🥳").wait(300).finger(227, 395).wait(700).tap();
+        s.do(() => { const i = s.$("#input"); i.textContent = "What's new with Sam?"; i.classList.remove("typing"); });
+        s.bubble("me gap", "He finished in 3:45! 🥳").wait(500).finger(200, 300);
+        s.bubble("bot gap", "Huge! 🏅 I'll remember that.");
+        return s.wait(2600).t;
+      },
     },
   ];
 
   const $ = (id: string) => document.getElementById(id)!;
-  const dialog = $("tour") as HTMLDialogElement;
-  let step = 0;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let current = 0;
+  let timers: number[] = [];
 
   function finish() {
     try { localStorage.setItem("crme_intro_done", "1"); } catch {}
     location.href = "/login?from=welcome";
   }
 
-  function render() {
-    const s = STEPS[step];
-    $("step-art").innerHTML = s.art;
-    $("step-title").textContent = s.title;
-    $("step-text").textContent = s.text;
-    $("dots").innerHTML = STEPS.map((_, i) => `<i class="${i === step ? "on" : ""}"></i>`).join("");
-    ($("back") as HTMLButtonElement).disabled = step === 0;
-    $("next").textContent = step === STEPS.length - 1 ? "Create my account" : "Next";
+  function fitPhone() {
+    const stage = $("stage");
+    const scale = Math.min(stage.clientWidth / 270, stage.clientHeight / 450, 1.25);
+    const phone = $("phone");
+    phone.style.transform = `scale(${scale})`;
+    phone.style.margin = `${(450 * scale - 450) / 2}px ${(270 * scale - 270) / 2}px`;
   }
 
-  $("start").addEventListener("click", () => { step = 0; render(); dialog.showModal(); });
-  $("next").addEventListener("click", () => { if (step < STEPS.length - 1) { step++; render(); } else finish(); });
-  $("back").addEventListener("click", () => { if (step > 0) { step--; render(); } });
+  function playSlide() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    const screen = $("screen");
+    const slide = SLIDES[current];
+    screen.innerHTML = slide.html + `<div class="finger"></div>`;
+    screen.classList.remove("slide-in");
+    void screen.offsetWidth;
+    screen.classList.add("slide-in");
+    const steps = new Steps(screen);
+    const total = slide.play(steps);
+    if (reduced) { steps.list.forEach(([, fn]) => fn()); return; } // show the end state, no motion
+    for (const [at, fn] of steps.list) timers.push(window.setTimeout(fn, at));
+    timers.push(window.setTimeout(playSlide, total)); // loop the animation
+  }
+
+  function show(i: number) {
+    current = Math.max(0, Math.min(SLIDES.length - 1, i));
+    const copy = document.querySelector(".copy")!;
+    copy.classList.add("swap");
+    setTimeout(() => {
+      $("t-title").textContent = SLIDES[current].title;
+      $("t-text").textContent = SLIDES[current].text;
+      copy.classList.remove("swap");
+      fitPhone(); // text length changes the space left for the phone
+    }, 180);
+    $("bars").innerHTML = SLIDES.map((_, j) => `<i class="${j < current ? "done" : j === current ? "on" : ""}"></i>`).join("");
+    ($("back") as HTMLButtonElement).disabled = current === 0;
+    $("next").textContent = current === SLIDES.length - 1 ? "Create my account" : "Next";
+    fitPhone();
+    playSlide();
+  }
+
+  $("start").addEventListener("click", () => {
+    $("landing").hidden = true;
+    $("tour").hidden = false;
+    fitPhone();
+    show(0);
+  });
+  $("next").addEventListener("click", () => (current < SLIDES.length - 1 ? show(current + 1) : finish()));
+  $("back").addEventListener("click", () => show(current - 1));
   $("skip").addEventListener("click", finish);
-  dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(); }); // Esc = skip
+  addEventListener("resize", () => { if (!$("tour").hidden) fitPhone(); });
+  addEventListener("keydown", (e) => {
+    if ($("tour").hidden) return;
+    if (e.key === "ArrowRight") $("next").click();
+    if (e.key === "ArrowLeft" && current > 0) show(current - 1);
+  });
+  // Swipe left/right on the tour
+  let touchX: number | null = null;
+  $("tour").addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  $("tour").addEventListener("touchend", (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (dx < -50) $("next").click();
+    else if (dx > 50 && current > 0) show(current - 1);
+  });
   document.querySelector("[data-done]")!.addEventListener("click", () => {
     try { localStorage.setItem("crme_intro_done", "1"); } catch {}
   });
