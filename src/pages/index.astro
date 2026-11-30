@@ -28,7 +28,7 @@ import Layout from "../layouts/Layout.astro";
     <!-- ───────── BOTTOM HALF: conversations ───────── -->
     <section class="inbox">
       <div class="inbox-head">
-        <h2>Messages</h2>
+        <h2>Messages<span class="h2-group" id="msg-group"></span></h2>
         <label class="search">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input type="search" id="search" placeholder="Search people and messages" autocomplete="off" enterkeyhint="search" />
@@ -67,6 +67,9 @@ import Layout from "../layouts/Layout.astro";
       </div>
       <form class="composer" id="composer">
         <textarea id="composer-input" rows="1" placeholder="Text CRMe" autocomplete="off"></textarea>
+        <button type="button" id="mic-btn" class="mic-btn" aria-label="Speak your message" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
         <button type="submit" id="send-btn" aria-label="Send">
           <svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="var(--blue)"/><path d="M12 17V7m0 0-4 4m4-4 4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -546,6 +549,15 @@ import Layout from "../layouts/Layout.astro";
   .tri::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
   .tri::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--red) 0 33%, var(--yellow) 33% 66%, var(--green) 66%); }
   .tri::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  /* Messages header: which group is showing */
+  .h2-group { font-size: 15px; font-weight: 600; color: var(--muted); margin-left: 8px; }
+  .h2-group i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  /* 🎤 voice-to-text in the chat composer */
+  .mic-btn { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); }
+  .mic-btn[hidden] { display: none; }
+  .mic-btn[aria-pressed=true] { color: #fff; background: var(--red); animation: micpulse 1.2s ease-in-out infinite; }
+  @keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--red) 45%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
+  .composer textarea.listening { border-color: var(--red); }
 </style>
 
 <script>
@@ -723,6 +735,8 @@ import Layout from "../layouts/Layout.astro";
     $("gf-track").querySelectorAll<HTMLElement>(".gf-item").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.filter === String(v))));
     moveThumb();
     renderOrbit();
+    renderThreads();
+    $("threads").scrollTop = 0;
   }
   {
     // Tap an option, or slide your finger up/down the filter to move between groups.
@@ -843,8 +857,19 @@ import Layout from "../layouts/Layout.astro";
 
   function renderThreads() {
     const byId = new Map(state.contacts.map((c) => [c.id, c]));
-    const threads = [...state.threads];
-    if (!threads.some((t) => t.contact_id === null)) {
+    let threads = [...state.threads];
+    const g = typeof filter === "number" ? groupById(filter) : null;
+    $("msg-group").innerHTML = g ? ` <i style="background:${g.color}"></i>${esc(g.name)}` : "";
+    if (g) {
+      // Group filter (chips under the circle): only this group's people — including members you haven't
+      // messaged about yet, so you can start a conversation from here.
+      const inGroup = (id: number | null) => id !== null && (byId.get(id)?.group_ids.includes(g.id) ?? false);
+      threads = threads.filter((t) => inGroup(t.contact_id));
+      const have = new Set(threads.map((t) => t.contact_id));
+      for (const c of state.contacts) {
+        if (c.group_ids.includes(g.id) && !have.has(c.id)) threads.push({ contact_id: c.id, last_message: "", last_role: "", last_at: "", unread: 0 });
+      }
+    } else if (!threads.some((t) => t.contact_id === null)) {
       threads.push({ contact_id: null, last_message: "Tell me about anyone — I'll remember the details and remind you to check in.", last_role: "assistant", last_at: "", unread: 0 });
     }
     const ul = $("threads");
@@ -863,6 +888,7 @@ import Layout from "../layouts/Layout.astro";
         ${preview}</span>
       </button></li>`;
     }).join("");
+    if (g && !threads.length) ul.insertAdjacentHTML("beforeend", `<li class="empty">No one in ${esc(g.name)} yet. Open someone's card and tap the ${esc(g.name)} chip to add them.</li>`);
     if (!state.aiEnabled) ul.insertAdjacentHTML("beforeend", `<li class="empty">The AI assistant isn't connected yet — your messages are still saved as notes.</li>`);
   }
 
@@ -1613,6 +1639,63 @@ import Layout from "../layouts/Layout.astro";
         if (currentThread === c.id) openThread(c.id, true);
       });
   });
+
+  // ───────── 🎤 Voice to text (chat composer) ─────────
+  // Uses the browser's built-in speech recognition (Safari on iPhone with Siri enabled, Chrome on Android).
+  // Words appear in the message box as you speak; tap again to stop, then review and send.
+  type SR = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; abort(): void;
+    onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+    onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
+  const SpeechRec = ((window as unknown as { SpeechRecognition?: new () => SR }).SpeechRecognition
+    ?? (window as unknown as { webkitSpeechRecognition?: new () => SR }).webkitSpeechRecognition);
+  let rec: SR | null = null;
+  if (SpeechRec) {
+    $("mic-btn").hidden = false;
+    const box = $("composer-input") as HTMLTextAreaElement;
+    let base = ""; // text already in the box before you started talking
+    const stopListening = () => {
+      rec?.stop();
+    };
+    $("mic-btn").addEventListener("click", () => {
+      if (rec) return stopListening();
+      rec = new SpeechRec();
+      rec.lang = navigator.language || "en-US";
+      rec.continuous = true;
+      rec.interimResults = true;
+      base = box.value.trim() ? box.value.trim() + " " : "";
+      let finalText = "";
+      rec.onresult = (e) => {
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          if (r.isFinal) finalText += r[0].transcript;
+          else interim += r[0].transcript;
+        }
+        const spoken = (finalText + interim).trim();
+        box.value = base + (spoken ? spoken[0].toUpperCase() + spoken.slice(1) : "");
+        box.dispatchEvent(new Event("input"));
+      };
+      rec.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Allow microphone access for CRMe to use voice");
+        else if (e.error !== "aborted" && e.error !== "no-speech") toast("Couldn't hear that — try again");
+      };
+      rec.onend = () => {
+        rec = null;
+        $("mic-btn").setAttribute("aria-pressed", "false");
+        box.classList.remove("listening");
+        box.focus();
+      };
+      try {
+        rec.start();
+        $("mic-btn").setAttribute("aria-pressed", "true");
+        box.classList.add("listening");
+      } catch { rec = null; }
+    });
+    // Stop listening when you send or leave the chat.
+    $("composer").addEventListener("submit", stopListening);
+    $("chat-back").addEventListener("click", stopListening);
+    window.addEventListener("popstate", stopListening);
+  }
 
   // ───────── Wiring ─────────
   function threadFromEvent(e: Event) {

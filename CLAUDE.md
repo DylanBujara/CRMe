@@ -28,7 +28,8 @@ app in a working, deployed-ready state.
   in index.astro). Summaries are cached in `settings` as `summary:<id>` with sig = newest note id
   (`src/lib/summaries.ts`); `/api/state` returns cached text + `summary_stale`, and the app calls POST
   `/api/summaries` in the background (a few at a time) to rewrite stale ones, then re-renders the list.
-- **Bottom half**: a Messages-style conversation list that scrolls on its own, with a search bar (people by
+- **Bottom half**: a Messages-style conversation list that scrolls on its own; the group filter applies here too
+  (`renderThreads`: only that group's people, incl. members with no messages yet; header shows "● Group"), with a search bar (people by
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
   a general "CRMe" thread (`contact_id IS NULL`). Tapping a person on the circle or a row opens the chat screen.
 - **AI bot** (`src/lib/ai.ts`): uses **free Cloudflare Workers AI** (`FREE_MODEL`, Llama 3.3 70B, JSON mode) by
@@ -53,6 +54,9 @@ app in a working, deployed-ready state.
   setting (`src/lib/share.ts`; "Make a new link" rotates it; `/api/share/key` GET/POST). It accepts raw .vcf,
   multipart .vcf files or JSON, adds people to "Friends" via `src/lib/importer.ts` (shared with the + sheet
   import, no duplicates) and replies with a plain-text sentence the Shortcut shows.
+- **🎤 Voice to text** in the chat composer (`#mic-btn`, "Voice to text" script section): browser SpeechRecognition
+  (Safari on iPhone needs Siri enabled; Chrome on Android). Live interim words fill the box; tap again to stop.
+  Hidden when the browser has no speech recognition (the iPhone keyboard's own 🎤 still works).
 - **Suggested texts** (in each person's chat, `loadSuggestions` in index.astro): a "✨ Suggested text" card above
   the composer with a ready-to-send text written AS the owner TO that person, based on their notes/birthday
   (`writeTextSuggestions` in `src/lib/ai.ts`; templates if no AI). `src/lib/suggest.ts` caches 3 ideas per person in
