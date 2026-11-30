@@ -25,7 +25,7 @@ async function pickPeople(contacts: Contact[], prefs: Prefs, groups: Group[], me
     const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
     const goal = cadenceFor(memberships.get(c.id) ?? [], groups);
     if (bday !== null && bday <= prefs.birthday_lead_days) {
-      scored.push({ contact: c, score: 100 - bday, reason: bday === 0 ? "birthday is TODAY" : `birthday in ${bday} days` });
+      scored.push({ contact: c, score: 100 - bday, reason: bday === 0 ? "birthday is TODAY" : bday === 1 ? "birthday tomorrow" : `birthday in ${bday} days` });
     } else if (since >= goal) {
       scored.push({ contact: c, score: since / goal, reason: `no update logged in ${since} days (goal: every ${goal})` });
     }
@@ -44,7 +44,9 @@ async function pickPeople(contacts: Contact[], prefs: Prefs, groups: Group[], me
 }
 
 function templateNudge(c: Contact, reason: string) {
-  if (reason.includes("birthday")) return `🎂 ${c.name}'s ${reason.replace("birthday ", "birthday is ")}! Any plans to celebrate?`;
+  if (reason === "birthday is TODAY") return `🎂 It's ${c.name}'s birthday today! Have you sent a message?`;
+  if (reason === "birthday tomorrow") return `🎂 ${c.name}'s birthday is tomorrow! Any plans to celebrate?`;
+  if (reason.startsWith("birthday in")) return `🎂 ${c.name}'s ${reason.replace("birthday in", "birthday is in")}! Any plans to celebrate?`;
   return `It's been a while — what's ${c.name} been up to lately?`;
 }
 

@@ -149,3 +149,16 @@ export function describeAvailability(p: Prefs, todayIso: string): string {
   if (drives.length) lines.push(`Drives (good for a hands-free phone call, never for texting): ${drives.join(" and ")}.`);
   return lines.filter(Boolean).join(" ");
 }
+
+/**
+ * The hour (0-23) to send the daily check-ins notification: the first full hour inside the owner's
+ * best time to chat that isn't during one of their drives. Falls back to notify_hour if the window is odd.
+ */
+export function checkinHour(p: Prefs): number {
+  const first = Math.ceil(p.chat_start / 60), last = Math.floor((p.chat_end - 1) / 60);
+  const driving = (h: number) =>
+    (p.drive_am_on && h * 60 < p.drive_am_end && h * 60 + 60 > p.drive_am_start) ||
+    (p.drive_pm_on && h * 60 < p.drive_pm_end && h * 60 + 60 > p.drive_pm_start);
+  for (let h = first; h <= last && h < 24; h++) if (!driving(h)) return h;
+  return first <= 23 && first <= last ? first : p.notify_hour;
+}

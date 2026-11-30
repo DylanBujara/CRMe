@@ -83,8 +83,12 @@ app in a working, deployed-ready state.
 - **Push notifications**: Web Push implemented by hand with WebCrypto (`src/lib/push-crypto.ts` = encryption,
   `src/lib/webpush.ts` = VAPID keys auto-generated into `settings`, subscriptions table, sending). Service worker
   `public/sw.js`, `public/manifest.webmanifest` + PNG icons (iPhone needs "Add to Home Screen" before push works).
-  **Hourly cron** (`triggers` in `wrangler.jsonc`) → `src/worker.ts` `scheduled` → `src/lib/scheduled.ts`: at the
-  owner's `notify_hour` in their `timezone` it runs check-ins and sends ONE push summarizing new unread bot messages.
+  **Hourly cron** (`triggers` in `wrangler.jsonc`) → `src/worker.ts` `scheduled` → `src/lib/scheduled.ts`, in the
+  owner's `timezone`, at most one of each per day: (1) **check-ins push** ONLY when available — at `checkinHour()`
+  (first hour of the "best time to chat" window not during a drive, prefs.ts), never on Busy days; it runs check-ins
+  and summarizes new unread bot messages. (2) **Time-sensitive heads-up** at `notify_hour` (Settings →
+  Notifications → "Time-sensitive reminders"), even on busy days: birthdays and dated notes happening today or
+  tomorrow (`timeSensitive()`); skipped if there are none.
   The worker entry is `src/worker.ts` (wraps Astro's `handle`), not the adapter default.
   To test locally: `node scripts/dev-local.mjs --test-scheduled`, then GET `/cdn-cgi/handler/scheduled`.
 - **First-time welcome** (`src/pages/welcome.astro`): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device
