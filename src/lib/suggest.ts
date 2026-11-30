@@ -11,6 +11,7 @@ import {
   setSetting,
 } from "./db";
 import { hasAI, writeTextSuggestions, type WritingStyle } from "./ai";
+import { describeAvailability, getPrefs, localNow } from "./prefs";
 
 const SENT_PREFIX = /^📤 Texted [^:]+: “([\s\S]*)”$/;
 const EMOJI = /\p{Extended_Pictographic}/u;
@@ -67,8 +68,9 @@ function templates(c: Contact, notes: Note[], style: WritingStyle): string[] {
  * (a new note or update about them, the owner's writing style shifts, or 3 days pass).
  */
 export async function getSuggestions(c: Contact, fresh = false): Promise<string[]> {
-  const [notes, style] = await Promise.all([listNotes(c.id, 20), learnWritingStyle()]);
-  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|style${style.version}`;
+  const [notes, style, prefs] = await Promise.all([listNotes(c.id, 20), learnWritingStyle(), getPrefs()]);
+  const schedule = [prefs.week_availability, prefs.chat_start, prefs.chat_end, prefs.drive_am_on, prefs.drive_pm_on].join(",");
+  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|style${style.version}|${schedule}`;
   const key = `suggest:${c.id}`;
   if (!fresh) {
     try {
@@ -85,7 +87,7 @@ export async function getSuggestions(c: Contact, fresh = false): Promise<string[
         notes,
         groups.filter((g) => ids.includes(g.id)).map((g) => g.name),
         cadenceFor(ids, groups),
-        style,
+        { ...style, availability: describeAvailability(prefs, localNow(prefs.timezone).date) },
       );
     } catch (err) {
       console.error("Text suggestions failed, using templates", err);

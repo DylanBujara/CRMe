@@ -284,6 +284,7 @@ const SUGGEST_SCHEMA = {
 export interface WritingStyle {
   samples: string[]; // the owner's own recent messages, texts they actually sent first
   traits: string[]; // e.g. "writes in lowercase", "rarely uses emoji"
+  availability?: string; // when the owner is free / drives (Settings → About you)
 }
 
 /**
@@ -315,7 +316,9 @@ Sound like a real person texting someone they know — NOT like an assistant, a 
 - Be specific: mention recent news, an upcoming or just-passed plan, an interest, or a birthday that's coming up.
 - At most one emoji, and only if the user uses emoji.
 - Match the relationship (texting a parent vs. a buddy).
-- Write as the user, to ${first}. Never mention CRMe, notes or an assistant.${traits}${examples}`;
+- Write as the user, to ${first}. Never mention CRMe, notes or an assistant.
+- One of the three may propose a concrete time to talk or meet that fits the user's schedule below (e.g. "free saturday? coffee?",
+  or a phone call during their drive: "wanna call on my drive home tmrw?"). Don't mention busy days.${style.availability ? `\n\nUSER'S SCHEDULE: ${style.availability}` : ""}${traits}${examples}`;
   const result = await askJSON<{ texts: string[] }>(
     system,
     [{ role: "user", content: describeContact(c, notes, groups, cadence) }],

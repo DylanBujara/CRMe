@@ -67,7 +67,11 @@ app in a working, deployed-ready state.
   (lowercase, punctuation, emoji, length, slang) and passes samples + traits to the AI, whose prompt insists on a
   casual, non-formal voice. Templates follow the lowercase habit too.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
-  profile (name, change password), appearance (theme Auto/Light/Dark, accent colour — applied as CSS
+  **About you** at the top (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
+  and a 3-step Busy/Some time/Free slider per weekday; prefs `chat_*`, `drive_am_*`, `drive_pm_*`,
+  `week_availability` = 7 digits Mon→Sun, times in minutes after midnight). Used by: suggested texts
+  (`describeAvailability` → may propose a time / a hands-free call on a drive) and busy days (`availabilityOn` = 0 →
+  no check-ins in nudges.ts and no push in scheduled.ts). Then profile (name, change password), appearance (theme Auto/Light/Dark, accent colour — applied as CSS
   variables and cached in localStorage `crme_appearance` so `Layout.astro` applies them before first paint),
   check-ins (on/off, interval, people per run, birthday heads-up), Groups (add/edit/delete, colour, goal), notifications,
   export data (`/api/export`), replay tour, log out. Values live in the `settings` table via `src/lib/prefs.ts`

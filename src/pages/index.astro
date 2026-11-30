@@ -81,6 +81,28 @@ import Layout from "../layouts/Layout.astro";
         <button class="link bold" id="settings-done">Done</button>
       </header>
       <div class="set-body">
+        <h3>About you</h3>
+        <div class="group about">
+          <div class="row stack">
+            <div class="sl-head"><span>💬 Best time to chat</span><span class="sl-val" id="v-chat"></span></div>
+            <div class="dual" data-key="chat"><div class="dual-track"><div class="dual-fill"></div></div><input type="range" class="lo" min="300" max="1440" step="15" aria-label="Start time" /><input type="range" class="hi" min="300" max="1440" step="15" aria-label="End time" /></div>
+            <div class="sl-scale"><span>5am</span><span>noon</span><span>6pm</span><span>midnight</span></div>
+          </div>
+          <div class="row stack">
+            <div class="sl-head"><span>🚗 Morning drive</span><span class="sl-right"><span class="sl-val" id="v-drive_am"></span><input type="checkbox" class="switch" id="s-drive_am_on" aria-label="I have a morning drive" /></span></div>
+            <div class="dual" data-key="drive_am"><div class="dual-track"><div class="dual-fill"></div></div><input type="range" class="lo" min="240" max="720" step="15" aria-label="Start time" /><input type="range" class="hi" min="240" max="720" step="15" aria-label="End time" /></div>
+          </div>
+          <div class="row stack">
+            <div class="sl-head"><span>🚗 Evening drive</span><span class="sl-right"><span class="sl-val" id="v-drive_pm"></span><input type="checkbox" class="switch" id="s-drive_pm_on" aria-label="I have an evening drive" /></span></div>
+            <div class="dual" data-key="drive_pm"><div class="dual-track"><div class="dual-fill"></div></div><input type="range" class="lo" min="720" max="1380" step="15" aria-label="Start time" /><input type="range" class="hi" min="720" max="1380" step="15" aria-label="End time" /></div>
+          </div>
+          <div class="row stack">
+            <div class="sl-head"><span>📅 Your week</span><span class="sl-val legend3"><i class="b0"></i>Busy <i class="b1"></i>Some <i class="b2"></i>Free</span></div>
+            <div class="week" id="s-week"><div class="day"><span>Mon</span><input type="range" class="tri" min="0" max="2" step="1" data-day="0" aria-label="Mon availability" /><span class="day-val" id="dv-0"></span></div><div class="day"><span>Tue</span><input type="range" class="tri" min="0" max="2" step="1" data-day="1" aria-label="Tue availability" /><span class="day-val" id="dv-1"></span></div><div class="day"><span>Wed</span><input type="range" class="tri" min="0" max="2" step="1" data-day="2" aria-label="Wed availability" /><span class="day-val" id="dv-2"></span></div><div class="day"><span>Thu</span><input type="range" class="tri" min="0" max="2" step="1" data-day="3" aria-label="Thu availability" /><span class="day-val" id="dv-3"></span></div><div class="day"><span>Fri</span><input type="range" class="tri" min="0" max="2" step="1" data-day="4" aria-label="Fri availability" /><span class="day-val" id="dv-4"></span></div><div class="day"><span>Sat</span><input type="range" class="tri" min="0" max="2" step="1" data-day="5" aria-label="Sat availability" /><span class="day-val" id="dv-5"></span></div><div class="day"><span>Sun</span><input type="range" class="tri" min="0" max="2" step="1" data-day="6" aria-label="Sun availability" /><span class="day-val" id="dv-6"></span></div></div>
+          </div>
+        </div>
+        <p class="foot">CRMe uses this to suggest texts and calls at times that suit you (a call on your drive home, coffee on a free Saturday) and stays quiet on days you mark Busy.</p>
+
         <h3>Profile</h3>
         <div class="group">
           <label class="row">Your name<input id="s-name" placeholder="Your name" autocomplete="given-name" /></label>
@@ -498,6 +520,32 @@ import Layout from "../layouts/Layout.astro";
   .t-meta { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
   .t-unread .t-sum { font-weight: 600; }
   .t-sum.none { color: var(--muted); font-weight: 400 !important; }
+  /* ───────── Settings → About you (sliders) ───────── */
+  .about .row.stack { gap: 8px; }
+  .sl-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .sl-right { display: flex; align-items: center; gap: 10px; }
+  .sl-val { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .sl-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: -4px 6px 0; }
+  .dual { position: relative; height: 30px; }
+  .dual.off { opacity: .35; pointer-events: none; }
+  .dual-track { position: absolute; left: 13px; right: 13px; top: 13px; height: 4px; border-radius: 2px; background: var(--line); }
+  .dual-fill { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--blue); }
+  .dual input { position: absolute; inset: 0; width: 100%; height: 30px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+  .dual input::-webkit-slider-runnable-track { background: none; height: 30px; }
+  .dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 26px; height: 26px; margin-top: 2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); cursor: grab; }
+  .dual input::-moz-range-thumb { pointer-events: auto; width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .dual input::-moz-range-track { background: none; }
+  .legend3 i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 6px; vertical-align: 0; }
+  .b0 { background: var(--red); } .b1 { background: var(--yellow); } .b2 { background: var(--green); }
+  .week { display: flex; flex-direction: column; gap: 2px; }
+  .day { display: grid; grid-template-columns: 38px 1fr 74px; align-items: center; gap: 10px; font-size: 15px; }
+  .day-val { font-size: 13px; font-weight: 600; text-align: right; }
+  .day-val.v0 { color: var(--red); } .day-val.v1 { color: #c99a00; } .day-val.v2 { color: var(--green); }
+  .tri { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: none; margin: 0; }
+  .tri::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--red) 0 33%, var(--yellow) 33% 66%, var(--green) 66%); opacity: .9; }
+  .tri::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .tri::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--red) 0 33%, var(--yellow) 33% 66%, var(--green) 66%); }
+  .tri::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 </style>
 
 <script>
@@ -1101,6 +1149,8 @@ import Layout from "../layouts/Layout.astro";
     theme: "system" | "light" | "dark"; accent: string;
     nudges_enabled: boolean; nudge_interval_days: number; nudges_per_day: number; birthday_lead_days: number;
     notify_hour: number; timezone: string;
+    chat_start: number; chat_end: number; drive_am_on: boolean; drive_am_start: number; drive_am_end: number;
+    drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string;
   }
   let prefs: Prefs | null = null;
   let pushKey = "";
@@ -1144,6 +1194,7 @@ import Layout from "../layouts/Layout.astro";
       if (![...sel.options].some((o) => o.value === String(p[k]))) sel.add(new Option(String(p[k]), String(p[k])));
       sel.value = String(p[k]);
     }
+    fillAboutYou(p);
     for (const id of ["s-nudge_interval_days", "s-nudges_per_day", "s-birthday_lead_days"]) ($(id) as unknown as HTMLSelectElement).disabled = !p.nudges_enabled;
   }
 
@@ -1276,6 +1327,73 @@ import Layout from "../layouts/Layout.astro";
   });
   // "+" under the circle filter: make a group and switch the circle to it
   $("gf-add").addEventListener("click", () => openGroupDialog(null, (g) => setFilter(g.id)));
+
+  // ── Settings → About you: time-range sliders + weekly availability ──
+  const clock = (min: number) => {
+    const h = Math.floor(min / 60) % 24, m = min % 60;
+    return min >= 1440 ? "midnight" : `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+  };
+  const DAY_LABEL = ["Busy", "Some time", "Free"];
+  type DualKey = "chat" | "drive_am" | "drive_pm";
+  function paintDual(el: HTMLElement) {
+    const lo = el.querySelector<HTMLInputElement>(".lo")!, hi = el.querySelector<HTMLInputElement>(".hi")!;
+    const min = Number(lo.min), max = Number(lo.max), span = max - min;
+    const a = ((Number(lo.value) - min) / span) * 100, b = ((Number(hi.value) - min) / span) * 100;
+    const fill = el.querySelector<HTMLElement>(".dual-fill")!;
+    fill.style.left = `${a}%`;
+    fill.style.width = `${b - a}%`;
+    $(`v-${el.dataset.key}`).textContent = `${clock(Number(lo.value))} – ${clock(Number(hi.value))}`;
+  }
+  function fillAboutYou(p: Prefs) {
+    for (const el of document.querySelectorAll<HTMLElement>(".dual")) {
+      const key = el.dataset.key as DualKey;
+      el.querySelector<HTMLInputElement>(".lo")!.value = String(p[`${key}_start`]);
+      el.querySelector<HTMLInputElement>(".hi")!.value = String(p[`${key}_end`]);
+      if (key !== "chat") {
+        const on = p[`${key}_on`];
+        ($(`s-${key}_on`) as HTMLInputElement).checked = on;
+        el.classList.toggle("off", !on);
+      }
+      paintDual(el);
+    }
+    document.querySelectorAll<HTMLInputElement>(".tri").forEach((t) => {
+      const v = Number(p.week_availability[Number(t.dataset.day)] ?? 1);
+      t.value = String(v);
+      const lab = $(`dv-${t.dataset.day}`);
+      lab.textContent = DAY_LABEL[v];
+      lab.className = `day-val v${v}`;
+    });
+  }
+  for (const el of document.querySelectorAll<HTMLElement>(".dual")) {
+    const lo = el.querySelector<HTMLInputElement>(".lo")!, hi = el.querySelector<HTMLInputElement>(".hi")!;
+    const key = el.dataset.key as DualKey;
+    const keepOrder = (moved: HTMLInputElement) => {
+      // keep at least 30 minutes between the two handles
+      if (Number(hi.value) - Number(lo.value) < 30) {
+        if (moved === lo) lo.value = String(Number(hi.value) - 30);
+        else hi.value = String(Number(lo.value) + 30);
+      }
+      paintDual(el);
+    };
+    lo.addEventListener("input", () => keepOrder(lo));
+    hi.addEventListener("input", () => keepOrder(hi));
+    const save = () => savePrefs({ [`${key}_start`]: Number(lo.value), [`${key}_end`]: Number(hi.value) });
+    lo.addEventListener("change", save);
+    hi.addEventListener("change", save);
+  }
+  for (const key of ["drive_am", "drive_pm"] as const) {
+    $(`s-${key}_on`).addEventListener("change", (e) => savePrefs({ [`${key}_on`]: (e.target as HTMLInputElement).checked }));
+  }
+  $("s-week").addEventListener("input", (e) => {
+    const t = e.target as HTMLInputElement;
+    const lab = $(`dv-${t.dataset.day}`);
+    lab.textContent = DAY_LABEL[Number(t.value)];
+    lab.className = `day-val v${t.value}`;
+  });
+  $("s-week").addEventListener("change", () => {
+    const week = [...document.querySelectorAll<HTMLInputElement>(".tri")].map((t) => t.value).join("");
+    savePrefs({ week_availability: week });
+  });
 
   // Check-ins, notification time
   $("s-nudges_enabled").addEventListener("change", (e) => savePrefs({ nudges_enabled: (e.target as HTMLInputElement).checked }));

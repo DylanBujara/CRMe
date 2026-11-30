@@ -1,6 +1,6 @@
 import { getSetting, setSetting, unreadBotMessagesSince } from "./db";
 import { runDailyNudges } from "./nudges";
-import { getPrefs, localNow } from "./prefs";
+import { availabilityOn, getPrefs, localNow } from "./prefs";
 import { countSubscriptions, sendToAll } from "./webpush";
 
 /**
@@ -12,6 +12,7 @@ export async function runScheduled(now = new Date()) {
   const prefs = await getPrefs();
   const { date, hour } = localNow(prefs.timezone, now);
   if (hour !== prefs.notify_hour) return;
+  if (availabilityOn(prefs, date) === 0) return; // busy day (Settings → About you): no check-ins, no notification
   if ((await getSetting("last_push_date")) === date) return;
   await setSetting("last_push_date", date);
 

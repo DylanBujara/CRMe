@@ -14,7 +14,7 @@ import {
   setSetting,
 } from "./db";
 import { hasAI, writeNudges } from "./ai";
-import { getPrefs, localNow, type Prefs } from "./prefs";
+import { availabilityOn, getPrefs, localNow, type Prefs } from "./prefs";
 
 /** Pick who the bot should check in about, most important first. */
 async function pickPeople(contacts: Contact[], prefs: Prefs, groups: Group[], memberships: Map<number, number[]>) {
@@ -59,6 +59,7 @@ export async function runDailyNudges(force = false): Promise<number> {
   const today = localNow(prefs.timezone).date;
   if (!force) {
     if (!prefs.nudges_enabled) return 0;
+    if (availabilityOn(prefs, today) === 0) return 0; // marked "Busy" today in Settings → About you
     const last = await getSetting("last_nudge_date");
     if (last && daysBetween(last, today) < prefs.nudge_interval_days) return 0;
   }

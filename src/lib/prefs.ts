@@ -15,6 +15,18 @@ export const DEFAULT_PREFS = {
   nudges_per_day: 3,
   birthday_lead_days: 7,
   // (Group colours and catch-up goals live on each group — see the `groups` table.)
+  // About you (Settings → About you): helps CRMe suggest good times and stay quiet on busy days.
+  // Times are minutes after midnight (e.g. 1080 = 6:00 PM).
+  chat_start: 1080,
+  chat_end: 1260,
+  drive_am_on: false,
+  drive_am_start: 450,
+  drive_am_end: 510,
+  drive_pm_on: false,
+  drive_pm_start: 1020,
+  drive_pm_end: 1080,
+  /** One digit per day Mon→Sun: 0 = busy, 1 = some time, 2 = free. */
+  week_availability: "1111122",
   // Notifications
   notify_hour: 9, // local hour (0-23) for the daily push notification
   timezone: "UTC", // IANA name, sent by the browser
@@ -36,11 +48,19 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
   if (["system", "light", "dark"].includes(p.theme as string)) out.theme = p.theme;
   if (typeof p.accent === "string" && HEX.test(p.accent)) out.accent = p.accent.toLowerCase();
   if (typeof p.nudges_enabled === "boolean") out.nudges_enabled = p.nudges_enabled;
+  for (const k of ["drive_am_on", "drive_pm_on"] as const) if (typeof p[k] === "boolean") out[k] = p[k];
+  if (typeof p.week_availability === "string" && /^[012]{7}$/.test(p.week_availability)) out.week_availability = p.week_availability;
   const ranges: [keyof Prefs, number, number][] = [
     ["nudge_interval_days", 1, 30],
     ["nudges_per_day", 1, 10],
     ["birthday_lead_days", 0, 30],
     ["notify_hour", 0, 23],
+    ["chat_start", 0, 1440],
+    ["chat_end", 0, 1440],
+    ["drive_am_start", 0, 1440],
+    ["drive_am_end", 0, 1440],
+    ["drive_pm_start", 0, 1440],
+    ["drive_pm_end", 0, 1440],
   ];
   for (const [k, min, max] of ranges) {
     if (k in p) {
@@ -94,4 +114,38 @@ export function localNow(timezone: string, now = new Date()) {
   }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
   return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
+}
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** 0 = busy, 1 = some time, 2 = free — for a YYYY-MM-DD date (in the owner's time zone). */
+export function availabilityOn(p: Prefs, isoDate: string): number {
+  const monFirst = (new Date(`${isoDate}T12:00:00Z`).getUTCDay() + 6) % 7;
+  return Number(p.week_availability[monFirst] ?? "1");
+}
+
+export function clock(min: number) {
+  const h = Math.floor(min / 60) % 24, m = min % 60;
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+}
+
+/** Plain-English summary of when the owner is free, for the AI (e.g. suggesting a time to call). */
+export function describeAvailability(p: Prefs, todayIso: string): string {
+  const free = DAYS.filter((_, i) => p.week_availability[i] === "2");
+  const some = DAYS.filter((_, i) => p.week_availability[i] === "1");
+  const busy = DAYS.filter((_, i) => p.week_availability[i] === "0");
+  const today = DAYS[(new Date(`${todayIso}T12:00:00Z`).getUTCDay() + 6) % 7];
+  const lines = [
+    `Today is ${today}.`,
+    `Best time for the user to chat: ${clock(p.chat_start)}–${clock(p.chat_end)}.`,
+    free.length ? `Usually free: ${free.join(", ")}.` : "",
+    some.length ? `Some free time: ${some.join(", ")}.` : "",
+    busy.length ? `Busy: ${busy.join(", ")}.` : "",
+  ];
+  const drives = [
+    p.drive_am_on ? `${clock(p.drive_am_start)}–${clock(p.drive_am_end)}` : "",
+    p.drive_pm_on ? `${clock(p.drive_pm_start)}–${clock(p.drive_pm_end)}` : "",
+  ].filter(Boolean);
+  if (drives.length) lines.push(`Drives (good for a hands-free phone call, never for texting): ${drives.join(" and ")}.`);
+  return lines.filter(Boolean).join(" ");
 }
