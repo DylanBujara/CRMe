@@ -74,8 +74,12 @@ app in a working, deployed-ready state.
   Send — the "📤 Texted X: “…”" rows, often edited — first, then what they type to CRMe), derives traits
   (lowercase, punctuation, emoji, length, slang) and passes samples + traits to the AI, whose prompt insists on a
   casual, non-formal voice. Templates follow the lowercase habit too.
+- **Contacts list** (👥 button left of ⚙️ → slide-over `#contacts`, "Contacts list" script section): every person
+  A–Z with letter headers, search (name/relationship/phone/email/interests/groups), filter chips All + each group
+  with counts (starts on the circle's current filter), rows show groups · relationship · phone and 💬/📞 links;
+  tapping a row opens the person card (`openSheet`); "＋ Add" opens a new person. Re-renders on `refresh()`.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
-  a left-hand menu (`.set-nav`, `showPane`, last section remembered in localStorage `crme_settings_pane`) with panes:
+  a text-only left-hand menu (`.set-nav`, `showPane`, last section remembered in localStorage `crme_settings_pane`) with panes:
   About you · Check-ins · Groups · Alerts (notifications) · Look (appearance) · Profile · Account. **About you** (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
   and a 3-step Busy/Some time/Free slider per weekday; prefs `chat_*`, `drive_am_*`, `drive_pm_*`,
   `week_availability` = 7 digits Mon→Sun, times in minutes after midnight). Used by: suggested texts

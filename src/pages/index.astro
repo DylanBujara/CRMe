@@ -8,6 +8,9 @@ import Layout from "../layouts/Layout.astro";
       <header class="topbar">
         <h1>CRMe</h1>
         <span class="topbar-spacer"></span>
+        <button class="icon-btn" id="contacts-btn" aria-label="Contacts" title="Contacts">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
         <button class="icon-btn" id="settings-btn" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -76,6 +79,23 @@ import Layout from "../layouts/Layout.astro";
       </form>
     </section>
 
+    <!-- ───────── Contacts list (slides over) ───────── -->
+    <section class="contacts" id="contacts" aria-hidden="true" aria-label="Contacts">
+      <header class="set-head">
+        <button class="link" id="contacts-add" type="button" aria-label="Add person">＋ Add</button>
+        <strong>Contacts</strong>
+        <button class="link bold" id="contacts-done" type="button">Done</button>
+      </header>
+      <div class="ct-tools">
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="ct-search" placeholder="Search contacts" autocomplete="off" />
+        </label>
+        <div class="ct-filter" id="ct-filter" role="radiogroup" aria-label="Filter contacts by group"></div>
+      </div>
+      <div class="ct-list" id="ct-list"></div>
+    </section>
+
     <!-- ───────── Settings screen (slides over) ───────── -->
     <section class="settings" id="settings" aria-hidden="true" aria-label="Settings">
       <header class="set-head">
@@ -84,7 +104,7 @@ import Layout from "../layouts/Layout.astro";
         <button class="link bold" id="settings-done">Done</button>
       </header>
       <div class="set-layout">
-        <nav class="set-nav" id="set-nav" role="tablist" aria-label="Settings sections"><button type="button" class="set-tab" data-pane="about" aria-selected="false"><span class="st-ic">🙂</span><span>About you</span></button><button type="button" class="set-tab" data-pane="checkins" aria-selected="false"><span class="st-ic">💬</span><span>Check-ins</span></button><button type="button" class="set-tab" data-pane="groups" aria-selected="false"><span class="st-ic">👥</span><span>Groups</span></button><button type="button" class="set-tab" data-pane="notifications" aria-selected="false"><span class="st-ic">🔔</span><span>Alerts</span></button><button type="button" class="set-tab" data-pane="appearance" aria-selected="false"><span class="st-ic">🎨</span><span>Look</span></button><button type="button" class="set-tab" data-pane="profile" aria-selected="false"><span class="st-ic">👤</span><span>Profile</span></button><button type="button" class="set-tab" data-pane="account" aria-selected="false"><span class="st-ic">⚙️</span><span>Account</span></button></nav>
+        <nav class="set-nav" id="set-nav" role="tablist" aria-label="Settings sections"><button type="button" class="set-tab" data-pane="about" aria-selected="false">About you</button><button type="button" class="set-tab" data-pane="checkins" aria-selected="false">Check-ins</button><button type="button" class="set-tab" data-pane="groups" aria-selected="false">Groups</button><button type="button" class="set-tab" data-pane="notifications" aria-selected="false">Alerts</button><button type="button" class="set-tab" data-pane="appearance" aria-selected="false">Look</button><button type="button" class="set-tab" data-pane="profile" aria-selected="false">Profile</button><button type="button" class="set-tab" data-pane="account" aria-selected="false">Account</button></nav>
         <div class="set-body" id="set-body">
         <section class="set-pane" data-pane="about" hidden>
         <h3>About you</h3>
@@ -501,8 +521,8 @@ import Layout from "../layouts/Layout.astro";
   .add-group-row { background: var(--panel); border-radius: 12px; margin-top: 8px; }
   #s-groups:empty { display: none; }
   .grow-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 10px; flex: none; }
-  .grow-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-  .grow-meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .grow-name { flex: 1 0 auto; max-width: 60%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .grow-meta { flex: none; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
   /* ───────── iPhone share setup ───────── */
   .share-dialog { max-height: 90dvh; overflow-y: auto; }
   .share-body { padding: 0 18px; font-size: 15px; line-height: 1.45; }
@@ -581,12 +601,10 @@ import Layout from "../layouts/Layout.astro";
   .composer textarea.listening { border-color: var(--red); }
   /* ───────── Settings: menu on the left, one section at a time on the right ───────── */
   .set-layout { flex: 1; min-height: 0; display: flex; }
-  .set-nav { flex: none; width: 70px; overflow-y: auto; padding: 10px 6px calc(env(safe-area-inset-bottom) + 12px); display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); scrollbar-width: none; }
+  .set-nav { flex: none; width: 86px; overflow-y: auto; padding: 10px 6px calc(env(safe-area-inset-bottom) + 12px); display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); scrollbar-width: none; }
   .set-nav::-webkit-scrollbar { display: none; }
-  .set-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 2px 8px; border-radius: 12px; font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.1; text-align: center; }
-  .set-tab .st-ic { font-size: 21px; line-height: 1; filter: grayscale(.6); opacity: .8; }
-  .set-tab[aria-selected=true] { background: var(--panel); color: var(--blue); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .set-tab[aria-selected=true] .st-ic { filter: none; opacity: 1; }
+  .set-tab { display: block; width: 100%; padding: 9px 8px; border-radius: 9px; font-size: 13px; font-weight: 500; color: var(--muted); text-align: left; line-height: 1.2; white-space: nowrap; }
+  .set-tab[aria-selected=true] { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .set-pane[hidden] { display: none; }
   .set-pane { animation: panein .2s ease; }
   @keyframes panein { from { opacity: 0; transform: translateX(6px); } }
@@ -602,6 +620,29 @@ import Layout from "../layouts/Layout.astro";
   .q-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
   .q-name i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .q-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ───────── Contacts list ───────── */
+  .contacts { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); z-index: 5; }
+  .contacts.open { transform: none; }
+  .contacts .set-head .link:first-child { justify-self: start; font-size: 16px; }
+  .ct-tools { flex: none; padding: 10px 16px 6px; display: flex; flex-direction: column; gap: 10px; }
+  .ct-filter { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; }
+  .ct-filter::-webkit-scrollbar { display: none; }
+  .ct-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 16px; font-size: 14px; font-weight: 500; background: var(--panel); color: var(--text); border: 1px solid var(--line); white-space: nowrap; }
+  .ct-chip i { width: 8px; height: 8px; border-radius: 50%; }
+  .ct-chip[aria-checked=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .ct-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(env(safe-area-inset-bottom) + 24px); }
+  .ct-count { font-size: 13px; color: var(--muted); margin: 2px 4px 8px; }
+  .ct-letter { font-size: 13px; font-weight: 700; color: var(--muted); margin: 14px 4px 5px; }
+  .ct-group { background: var(--panel); border-radius: 12px; overflow: hidden; }
+  .ct-row { display: flex; align-items: center; gap: 12px; padding: 9px 12px; width: 100%; text-align: left; cursor: pointer; }
+  .ct-row + .ct-row { border-top: 1px solid var(--line); }
+  .ct-row .t-avatar { flex: 0 0 40px; width: 40px; height: 40px; font-size: 15px; }
+  .ct-main { flex: 1; min-width: 0; }
+  .ct-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ct-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ct-acts { display: flex; gap: 6px; flex: none; }
+  .ct-acts a { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+  .ct-empty { padding: 30px 10px; text-align: center; color: var(--muted); font-size: 14px; }
 </style>
 
 <script>
@@ -941,6 +982,7 @@ import Layout from "../layouts/Layout.astro";
     renderFilter();
     renderOrbit();
     renderThreads();
+    if (contactsOpen) { renderContactsFilter(); renderContacts(); }
     if (state.aiEnabled !== undefined && state.contacts.some((c) => c.summary_stale)) updateSummaries();
   }
 
@@ -1379,12 +1421,13 @@ import Layout from "../layouts/Layout.astro";
     toast("Saved");
   });
 
+  const goalShort = (d: number) => ({ 3: "3 days", 7: "weekly", 14: "2 wks", 30: "monthly", 60: "2 mos", 90: "3 mos", 180: "6 mos" } as Record<number, string>)[d] ?? `${d} days`;
   function renderGroupSettings() {
     renderQuotas();
     $("s-groups").innerHTML = state.groups.map((g) => {
       const n = state.contacts.filter((c) => c.group_ids.includes(g.id)).length;
       return `<button type="button" class="row" data-edit-group="${g.id}"><span class="grow-dot" style="background:${g.color}"></span>
-        <span class="grow-name">${esc(g.name)}</span><span class="grow-meta">${n} · ${goalLabel(g.cadence_days)}</span><span class="chev muted">›</span></button>`;
+        <span class="grow-name">${esc(g.name)}</span><span class="grow-meta">${n} · ${goalShort(g.cadence_days)}</span><span class="chev muted">›</span></button>`;
     }).join("");
   }
   $("s-groups").addEventListener("click", (e) => {
@@ -1798,6 +1841,83 @@ import Layout from "../layouts/Layout.astro";
     window.addEventListener("popstate", stopListening);
   }
 
+  // ───────── Contacts list (👥 button next to ⚙️) ─────────
+  let contactsOpen = false;
+  let ctFilter: "all" | number = "all";
+  function renderContactsFilter() {
+    if (typeof ctFilter === "number" && !groupById(ctFilter)) ctFilter = "all";
+    const chips = [{ id: "all", name: "All", color: "" }, ...state.groups.map((g) => ({ id: String(g.id), name: g.name, color: g.color }))];
+    $("ct-filter").innerHTML = chips.map((c) => {
+      const n = c.id === "all" ? state.contacts.length : state.contacts.filter((p) => p.group_ids.includes(Number(c.id))).length;
+      return `<button type="button" class="ct-chip" role="radio" data-ct="${c.id}" aria-checked="${String(ctFilter) === c.id}">${c.color ? `<i style="background:${c.color}"></i>` : ""}${esc(c.name)} <span class="muted">${n}</span></button>`;
+    }).join("");
+  }
+  function renderContacts() {
+    const q = ($("ct-search") as HTMLInputElement).value.trim().toLowerCase();
+    let people = [...state.contacts];
+    if (typeof ctFilter === "number") people = people.filter((c) => c.group_ids.includes(ctFilter as number));
+    if (q) people = people.filter((c) => [c.name, c.relationship, c.phone, c.email, c.interests, groupNames(c)].some((f) => f?.toLowerCase().includes(q)));
+    people.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    if (!people.length) {
+      const g = typeof ctFilter === "number" ? groupById(ctFilter) : null;
+      $("ct-list").innerHTML = `<div class="ct-empty">${q ? `No contacts match “${esc(q)}”.` : g ? `No one in ${esc(g.name)} yet.` : "No contacts yet. Tap ＋ Add."}</div>`;
+      return;
+    }
+    // A–Z sections, like the iPhone Contacts app
+    const byLetter = new Map<string, Contact[]>();
+    for (const c of people) {
+      const L = /^[a-z]/i.test(c.name) ? c.name[0].toUpperCase() : "#";
+      byLetter.set(L, [...(byLetter.get(L) ?? []), c]);
+    }
+    let html = `<div class="ct-count">${people.length} ${people.length === 1 ? "person" : "people"}</div>`;
+    for (const [L, list] of byLetter) {
+      html += `<div class="ct-letter">${L}</div><div class="ct-group">` + list.map((c) => {
+        const sub = [groupNames(c), c.relationship, c.phone].filter(Boolean).join(" · ") || "No details yet";
+        const acts = c.phone
+          ? `<span class="ct-acts"><a href="${smsHref(c.phone)}" aria-label="Text ${esc(c.name)}">${ICON.text}</a><a href="${telHref(c.phone)}" aria-label="Call ${esc(c.name)}">${ICON.call}</a></span>`
+          : "";
+        return `<div class="ct-row" role="button" tabindex="0" data-contact="${c.id}">${avatarHTML(c, 40)}<span class="ct-main"><div class="ct-name">${esc(c.name)}</div><div class="ct-sub">${esc(sub)}</div></span>${acts}</div>`;
+      }).join("") + `</div>`;
+    }
+    $("ct-list").innerHTML = html;
+  }
+  function openContacts() {
+    contactsOpen = true;
+    ctFilter = filter; // start on the group you're looking at
+    ($("ct-search") as HTMLInputElement).value = "";
+    renderContactsFilter();
+    renderContacts();
+    $("contacts").classList.add("open");
+    $("contacts").setAttribute("aria-hidden", "false");
+    history.pushState({ contacts: 1 }, "");
+  }
+  function closeContacts() {
+    contactsOpen = false;
+    $("contacts").classList.remove("open");
+    $("contacts").setAttribute("aria-hidden", "true");
+  }
+  $("contacts-btn").addEventListener("click", openContacts);
+  $("contacts-done").addEventListener("click", () => history.back());
+  $("contacts-add").addEventListener("click", () => openSheet(null));
+  $("ct-search").addEventListener("input", renderContacts);
+  $("ct-filter").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-ct]");
+    if (!b) return;
+    ctFilter = b.dataset.ct === "all" ? "all" : Number(b.dataset.ct);
+    renderContactsFilter();
+    renderContacts();
+    $("ct-list").scrollTop = 0;
+  });
+  $("ct-list").addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest(".ct-acts a")) return; // let call/text links open the phone's apps
+    const row = (e.target as HTMLElement).closest<HTMLElement>("[data-contact]");
+    if (row) openSheet(Number(row.dataset.contact));
+  });
+  $("ct-list").addEventListener("keydown", (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>("[data-contact]");
+    if (row && (e as KeyboardEvent).key === "Enter") openSheet(Number(row.dataset.contact));
+  });
+
   // ───────── Wiring ─────────
   function threadFromEvent(e: Event) {
     const el = (e.target as Element).closest<HTMLElement | SVGElement>("[data-thread]");
@@ -1816,7 +1936,8 @@ import Layout from "../layouts/Layout.astro";
   $("chat-title").addEventListener("click", () => { if (typeof currentThread === "number") openSheet(currentThread); });
   $("chat-back").addEventListener("click", () => history.back());
   window.addEventListener("popstate", () => {
-    if (settingsOpen) closeSettings();
+    if (contactsOpen) closeContacts();
+    else if (settingsOpen) closeSettings();
     else if (currentThread !== null) closeThread();
   });
 
