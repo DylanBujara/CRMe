@@ -10,6 +10,7 @@ export interface Group {
   color: string;
   cadence_days: number; // "catch up every N days" goal
   sort_order: number;
+  checkins_per_week: number; // how many check-ins a week for this group (Settings → Check-ins)
 }
 
 export interface Contact {
@@ -69,23 +70,24 @@ export async function findContactByName(name: string): Promise<Contact | null> {
 // ───────── Groups ─────────
 export async function listGroups(): Promise<Group[]> {
   const { results } = await db()
-    .prepare("SELECT id, name, color, cadence_days, sort_order FROM groups ORDER BY sort_order, id")
+    .prepare("SELECT id, name, color, cadence_days, sort_order, checkins_per_week FROM groups ORDER BY sort_order, id")
     .all<Group>();
   return results;
 }
 
-export async function createGroup(g: { name: string; color: string; cadence_days: number }): Promise<Group> {
+export async function createGroup(g: { name: string; color: string; cadence_days: number; checkins_per_week?: number }): Promise<Group> {
   return (await db()
     .prepare(
-      `INSERT INTO groups (name, color, cadence_days, sort_order)
-       VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM groups)) RETURNING id, name, color, cadence_days, sort_order`,
+      `INSERT INTO groups (name, color, cadence_days, checkins_per_week, sort_order)
+       VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM groups))
+       RETURNING id, name, color, cadence_days, sort_order, checkins_per_week`,
     )
-    .bind(g.name, g.color, g.cadence_days)
+    .bind(g.name, g.color, g.cadence_days, g.checkins_per_week ?? 1)
     .first<Group>())!;
 }
 
-export async function updateGroup(id: number, g: Partial<Pick<Group, "name" | "color" | "cadence_days" | "sort_order">>) {
-  const keys = (["name", "color", "cadence_days", "sort_order"] as const).filter((k) => g[k] !== undefined);
+export async function updateGroup(id: number, g: Partial<Pick<Group, "name" | "color" | "cadence_days" | "sort_order" | "checkins_per_week">>) {
+  const keys = (["name", "color", "cadence_days", "sort_order", "checkins_per_week"] as const).filter((k) => g[k] !== undefined);
   if (!keys.length) return;
   await db()
     .prepare(`UPDATE groups SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`)
@@ -125,7 +127,7 @@ export async function setContactGroups(contactId: number, groupIds: number[]) {
 /** Finds a group by name (case-insensitive), e.g. when the AI says "add Sam to Soccer team". */
 export async function findGroupByName(name: string): Promise<Group | null> {
   return db()
-    .prepare("SELECT id, name, color, cadence_days, sort_order FROM groups WHERE name = ? COLLATE NOCASE")
+    .prepare("SELECT id, name, color, cadence_days, sort_order, checkins_per_week FROM groups WHERE name = ? COLLATE NOCASE")
     .bind(name.trim())
     .first<Group>();
 }
@@ -230,10 +232,10 @@ export async function listMessages(contactId: number | null, limit = 100): Promi
   return results.reverse();
 }
 
-export async function addMessage(contactId: number | null, role: "user" | "assistant", content: string, isRead = true) {
+export async function addMessage(contactId: number | null, role: "user" | "assistant", content: string, isRead = true, kind = "") {
   return db()
-    .prepare("INSERT INTO messages (contact_id, role, content, is_read) VALUES (?, ?, ?, ?) RETURNING *")
-    .bind(contactId, role, content, isRead ? 1 : 0)
+    .prepare("INSERT INTO messages (contact_id, role, content, is_read, kind) VALUES (?, ?, ?, ?, ?) RETURNING *")
+    .bind(contactId, role, content, isRead ? 1 : 0, kind)
     .first<Message>();
 }
 
@@ -348,4 +350,13 @@ export async function upcomingEvents(todayIso: string): Promise<Map<number, { da
     .bind(todayIso)
     .all<{ contact_id: number; date: string; content: string }>();
   return new Map(results.map((r) => [r.contact_id, { date: r.date, content: r.content }]));
+}
+
+/** contact id → when CRMe last asked a check-in about them, for check-ins since `sinceIso`. */
+export async function recentCheckins(sinceIso: string): Promise<{ contact_id: number; created_at: string }[]> {
+  const { results } = await db()
+    .prepare("SELECT contact_id, created_at FROM messages WHERE kind = 'checkin' AND contact_id IS NOT NULL AND created_at > ?")
+    .bind(sinceIso)
+    .all<{ contact_id: number; created_at: string }>();
+  return results;
 }

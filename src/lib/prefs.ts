@@ -52,7 +52,7 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
   if (typeof p.week_availability === "string" && /^[012]{7}$/.test(p.week_availability)) out.week_availability = p.week_availability;
   const ranges: [keyof Prefs, number, number][] = [
     ["nudge_interval_days", 1, 30],
-    ["nudges_per_day", 1, 10],
+    ["nudges_per_day", 1, 15],
     ["birthday_lead_days", 0, 30],
     ["notify_hour", 0, 23],
     ["chat_start", 0, 1440],

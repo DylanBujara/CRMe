@@ -36,9 +36,13 @@ app in a working, deployed-ready state.
   default; switches to **Claude** automatically if the `ANTHROPIC_API_KEY` secret is set. Either way it returns a JSON reply that also
   extracts notes, profile updates (birthday, interests), new contacts and "caught up with" people.
   `src/pages/api/chat.ts` saves those to the database.
-- **Nudges** (`src/lib/nudges.ts`): every `nudge_interval_days` (Settings), when the app opens or from the hourly
-  job, the bot posts up to `nudges_per_day` check-in questions (birthdays within `birthday_lead_days` first, then
-  people most past their circle's catch-up goal). Uses the AI if available, otherwise template messages.
+- **Nudges / check-ins** (`src/lib/nudges.ts`): every `nudge_interval_days` (Settings), when the app opens or from
+  the hourly job, the bot posts up to `nudges_per_day` (slider, max per run) check-in questions, saved as messages
+  with `kind = 'checkin'` (migration 0005). **Weekly numbers per group**: `groups.checkins_per_week` (Settings →
+  Check-ins sliders, 0-7). `pickPeople` counts this week's check-ins against every group the person is in and fills
+  each group's remaining number with its most-overdue members; birthdays within `birthday_lead_days` always get
+  through (once — not repeated within the week); nobody is asked about twice within 3 days; people in no group get
+  1 a week once overdue. Uses the AI if available, otherwise template messages.
 - **Phone contacts, calls & texts**: the **+** sheet can import people. Android Chrome: the Contact Picker API
   ("Choose from my contacts", `navigator.contacts.select`, shown only when supported). iPhone (no picker by default):
   "Import a contact card" = a .vcf file shared from Contacts (parsed in the browser by `src/lib/vcard.ts`; iPhone's
@@ -71,7 +75,8 @@ app in a working, deployed-ready state.
   (lowercase, punctuation, emoji, length, slang) and passes samples + traits to the AI, whose prompt insists on a
   casual, non-formal voice. Templates follow the lowercase habit too.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
-  **About you** at the top (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
+  a left-hand menu (`.set-nav`, `showPane`, last section remembered in localStorage `crme_settings_pane`) with panes:
+  About you · Check-ins · Groups · Alerts (notifications) · Look (appearance) · Profile · Account. **About you** (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
   and a 3-step Busy/Some time/Free slider per weekday; prefs `chat_*`, `drive_am_*`, `drive_pm_*`,
   `week_availability` = 7 digits Mon→Sun, times in minutes after midnight). Used by: suggested texts
   (`describeAvailability` → may propose a time / a hands-free call on a drive) and busy days (`availabilityOn` = 0 →
