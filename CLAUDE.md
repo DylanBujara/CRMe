@@ -159,12 +159,18 @@ wrangler.jsonc                 Cloudflare config (D1 binding)
 ## Deploying
 Cloudflare **Workers Builds** is connected to the GitHub repo: every push to `main` builds and deploys automatically
 (build: `npm run build`, deploy: `npx wrangler deploy`). Pushes to other branches create preview versions.
-So "shipping" a change = get it onto `main` (commit on a branch → open a PR → merge, when the owner asks).
+So "shipping" a change = get it onto `main`.
 
-**Previews are ON.** Pushing to any other branch builds a Preview (preview command `npx wrangler preview`). The owner
+**OWNER'S STANDING INSTRUCTION (Dec 2026): "always ship when done."** After a change is built, type-checked and
+tested, push it to `main` straight away (fast-forward from the working branch: `git push origin <branch>:main`),
+wait for the Workers Builds production check to succeed, and then tell the owner in plain language what's now live.
+Don't wait for them to say "ship it". Exceptions — ask first: anything that deletes or rewrites their real data,
+or a change whose build/tests failed. Database migrations still go to BOTH databases before shipping code that
+needs them.
+
+**Previews** (the owner has stopped using the preview window; they may be off). Pushing to any other branch builds a Preview (preview command `npx wrangler preview`). The owner
 opens it from Cloudflare → Workers & Pages → `crme` → Previews; the branch Preview URL stays the same across pushes.
-Workflow: build + test locally → push to the working branch → tell the owner the preview is ready → ship to `main`
-only when they say so. Previews do NOT inherit top-level bindings: they get theirs from the `previews` block in
+Workflow: build + test locally → push to the working branch → ship to `main` (standing instruction above). Previews do NOT inherit top-level bindings: they get theirs from the `previews` block in
 `wrangler.jsonc`, which points `DB` at a separate TEST database `crme-preview-db`
 (id `0a78e7ba-af62-4a3f-b49f-e2f0adafdce7`) plus the `AI` binding. Previews never touch the owner's real data, so the
 owner can freely test there (including creating a test account). Any new binding must be added in BOTH places.
