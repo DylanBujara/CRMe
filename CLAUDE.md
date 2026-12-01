@@ -92,6 +92,10 @@ app in a working, deployed-ready state.
 - **Push notifications**: Web Push implemented by hand with WebCrypto (`src/lib/push-crypto.ts` = encryption,
   `src/lib/webpush.ts` = VAPID keys auto-generated into `settings`, subscriptions table, sending). Service worker
   `public/sw.js`, `public/manifest.webmanifest` + PNG icons (iPhone needs "Add to Home Screen" before push works).
+  **App icon** = "Bubble" design (white chat bubble with a bullseye + coloured dots on a blue gradient):
+  `public/favicon.svg` is the source; `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` are rendered from it
+  (Playwright screenshot of the SVG). Links use `?v=2` cache-busters (Layout.astro + manifest) — bump the number when
+  the icon changes; iPhones only pick up a new icon after removing and re-adding the Home Screen app.
   **Hourly cron** (`triggers` in `wrangler.jsonc`) → `src/worker.ts` `scheduled` → `src/lib/scheduled.ts`, in the
   owner's `timezone`, at most one of each per day: (1) **check-ins push** ONLY when available — at `checkinHour()`
   (first hour of the "best time to chat" window not during a drive, prefs.ts), never on Busy days; it runs check-ins
