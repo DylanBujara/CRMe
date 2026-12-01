@@ -9,7 +9,11 @@ app in a working, deployed-ready state.
   `contact_groups` join table — a person can be in several groups. Started as Family / Inner circle / Friends (ids
   1-3, seeded from the old `contacts.ring` column, which is kept but NO LONGER USED). Managed in Settings → Groups,
   from the circle filter's "+", and as chips on the person card (`/api/groups`, `/api/groups/[id]`). A person's
-  colour = the filtered group, else their first group, else grey; their catch-up goal = shortest goal of their groups.
+  colour = the filtered group, else their first group, else grey. **Follow-up goal is per person** (migration 0006:
+  `contacts.follow_up_days`, default 10, `goalOf()` in db.ts) — set with the rolodex dial (`#fu-bar`, "Follow-up dial"
+  script section: horizontal scroll-snap wheel 1–30, 45, 60, 90, 120, 180, 365; saves via PUT `/api/contacts/[id]`)
+  under the chat header. It drives staleness colours, nudges and AI context. `groups.cadence_days` is NO LONGER USED
+  (the group editor no longer shows "Catch up").
 - **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never
   scrolls; `.app` is `position: fixed`). "Me" in the center (it must never move — so there is NO text under the circle;
   an empty-state tip is drawn inside the SVG instead). Behind the people: static, evenly spaced bullseye rings
@@ -20,15 +24,19 @@ app in a working, deployed-ready state.
   All + each group + "+" to add a group; fixed height so Me never moves). Tap or slide a finger along it; with many
   groups it scrolls along when the finger nears either end. Remembered in localStorage `crme_filter`.
   Outline color: green = fresh, yellow = due, red = overdue. 🎂 = birthday within 7 days. Blue dot = unread bot
-  message. Drag around the circle to spin it (momentum); tap an empty spot for a playful spin; a tap on a person opens
-  their chat (drags never do). Positions are set by `layoutOrbit()` via `translate` on each `<g>`.
+  message. Drag around the circle to spin it (momentum); a tap on a person opens their chat (drags never do).
+  **Slot machine** ("Slot machine" in the Spinning script section): a ▼ pointer (`.slot-pointer`) sits at the top; a
+  fast flick (release speed > `SLOT_MIN_SPEED`) or a tap on an empty spot (`slotGo`) spins, highlights whoever passes
+  under the pointer, then snaps the nearest person to the top (`slotStop`), pulses a gold ring (`.winner`) and shows
+  `#slot-card` ("🎰 Reach out to X!", summary, Spin again / Message → `openThread`). Respects the group filter. Positions are set by `layoutOrbit()` via `translate` on each `<g>`.
 - **Conversation-list previews**: each person's row shows (1) an AI one-line overview of what's going on in their
   life (`writeSummary` in ai.ts; without AI the 2 newest notes) and (2) what's next — 🎂 birthday within 14 days,
   else 📅 their soonest dated note within 60 days (`upcomingEvents` in db.ts), else "🕑 Last in touch …" (`metaLine`
   in index.astro). Summaries are cached in `settings` as `summary:<id>` with sig = newest note id
   (`src/lib/summaries.ts`); `/api/state` returns cached text + `summary_stale`, and the app calls POST
   `/api/summaries` in the background (a few at a time) to rewrite stale ones, then re-renders the list.
-- **Bottom half**: a Messages-style conversation list that scrolls on its own; the group filter applies here too
+- **Bottom half**: a Messages-style conversation list (each person row has a ring badge on the right, `daysBadge`:
+  days since last contact, filling toward their follow-up goal, coloured green/yellow/red) that scrolls on its own; the group filter applies here too
   (`renderThreads`: only that group's people, incl. members with no messages yet; header shows "● Group"), with a search bar (people by
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
   a general "CRMe" thread (`contact_id IS NULL`). Tapping a person on the circle or a row opens the chat screen.

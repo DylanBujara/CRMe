@@ -25,6 +25,8 @@ import Layout from "../layouts/Layout.astro";
           <div class="gf-track" id="gf-track" role="radiogroup"></div>
           <button class="gf-add" id="gf-add" type="button" aria-label="Add a group" title="Add a group">+</button>
         </nav>
+        <!-- Slot machine: spin the circle and whoever stops under the ▼ pointer gets picked -->
+        <div class="slot-card" id="slot-card" role="dialog" aria-live="polite" hidden></div>
       </div>
     </section>
 
@@ -51,6 +53,12 @@ import Layout from "../layouts/Layout.astro";
         <button class="chat-title" id="chat-title"></button>
         <div class="chat-actions" id="chat-actions"></div>
       </header>
+      <!-- Rolodex dial: how often you want to follow up with this person (spin sideways or tap a number) -->
+      <div class="fu-bar" id="fu-bar" hidden>
+        <span class="fu-label">Follow up every</span>
+        <div class="fu-wheel" id="fu-wheel" role="listbox" aria-label="Follow-up frequency in days" tabindex="0"><div class="fu-track" id="fu-track"></div></div>
+        <span class="fu-unit" id="fu-unit">days</span>
+      </div>
       <div class="bubbles" id="bubbles"></div>
       <!-- AI-suggested text to send to this person; "Send" opens the phone's Messages app with it filled in -->
       <div class="suggest" id="suggest" hidden>
@@ -252,10 +260,6 @@ import Layout from "../layouts/Layout.astro";
         </header>
         <div class="fields">
           <label>Name<input name="name" required maxlength="40" placeholder="Soccer team, Book club…" autocomplete="off" /></label>
-          <label>Catch up<select name="cadence_days">
-            <option value="3">Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option>
-            <option value="30" selected>Every month</option><option value="60">Every 2 months</option><option value="90">Every 3 months</option><option value="180">Every 6 months</option>
-          </select></label>
         </div>
         <div class="gd-colors">
           <span>Colour</span>
@@ -376,6 +380,23 @@ import Layout from "../layouts/Layout.astro";
   .back, .back-spacer { width: 40px; color: var(--blue); display: grid; place-items: center; height: 40px; }
   .chat-title { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
   .chat-title .t-avatar { flex: none; width: 40px; height: 40px; font-size: 15px; }
+  /* Follow-up dial (rolodex) under the chat header */
+  .fu-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 85%, transparent); font-size: 13.5px; color: var(--muted); }
+  .fu-bar[hidden] { display: none; }
+  .fu-label, .fu-unit { flex: none; white-space: nowrap; }
+  .fu-unit { min-width: 30px; }
+  .fu-wheel { position: relative; flex: 1; min-width: 0; max-width: 260px; height: 40px; margin: 0 auto; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; perspective: 260px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+    border-radius: 10px; background: linear-gradient(var(--blue), var(--blue)) center / 44px 100% no-repeat; background-color: color-mix(in srgb, var(--muted) 12%, transparent); outline: none; }
+  .fu-wheel::-webkit-scrollbar { display: none; }
+  .fu-track { display: flex; height: 100%; transform-style: preserve-3d; }
+  .fu-item { flex: none; width: 44px; height: 100%; display: grid; place-items: center; scroll-snap-align: center; font-size: 17px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; cursor: pointer; user-select: none; -webkit-user-select: none; transition: color .15s; }
+  .fu-item.on { color: #fff; }
+  .fu-pad { flex: none; height: 100%; }
+  /* Days-since-contact badge on each conversation row */
+  .t-days { flex: none; display: grid; justify-items: center; gap: 1px; margin-left: 4px; color: var(--muted); font-size: 9.5px; font-weight: 600; letter-spacing: .2px; }
+  .t-days svg { display: block; }
+  .t-days text { font-size: 11px; font-weight: 700; fill: var(--text); font-family: inherit; }
   .bubbles { flex: 1; overflow-y: auto; padding: 12px 12px 4px; display: flex; flex-direction: column; gap: 3px; }
   .bubble { max-width: 78%; padding: 8px 13px; border-radius: var(--radius); line-height: 1.35; font-size: 16px; white-space: pre-wrap; word-wrap: break-word; }
   .bubble.user { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
@@ -504,6 +525,24 @@ import Layout from "../layouts/Layout.astro";
   .gf-item .all-dot { background: conic-gradient(var(--family), var(--inner), var(--friends), var(--blue), var(--family)); }
   .gf-add { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--panel); color: var(--blue); font-size: 21px; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   #orbit .glow { pointer-events: none; }
+  /* Slot machine */
+  #orbit .slot-pointer { fill: var(--text); opacity: .75; pointer-events: none; }
+  #orbit .person.under .face { filter: brightness(1.18); }
+  #orbit .person.winner .win-ring { opacity: 1; animation: winPulse 1.1s ease-in-out infinite; }
+  #orbit .win-ring { opacity: 0; fill: none; stroke: #ffcc00; stroke-width: 4; pointer-events: none; transform-box: fill-box; transform-origin: center; }
+  @keyframes winPulse { 50% { transform: scale(1.18); stroke-opacity: .45; } }
+  .slot-card { position: absolute; left: 50%; bottom: 50px; transform: translateX(-50%); width: min(330px, calc(100% - 16px)); z-index: 3;
+    background: var(--panel); border-radius: 16px; box-shadow: 0 8px 28px rgba(0,0,0,.22); padding: 12px 12px 10px; animation: slotIn .32s cubic-bezier(.3,1.4,.5,1); }
+  @keyframes slotIn { from { transform: translateX(-50%) translateY(14px) scale(.92); opacity: 0; } }
+  .slot-card .sc-top { display: flex; align-items: center; gap: 10px; }
+  .slot-card .sc-text { flex: 1; min-width: 0; }
+  .slot-card .sc-title { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-card .sc-sub { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .slot-card .sc-close { align-self: flex-start; color: var(--muted); font-size: 15px; padding: 2px 4px; }
+  .slot-card .sc-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .slot-card .sc-btns button { flex: 1; padding: 9px; border-radius: 10px; font-weight: 600; font-size: 14.5px; }
+  .slot-card .sc-go { background: var(--blue); color: #fff; }
+  .slot-card .sc-again { background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--text); }
   .chip-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; font-size: 15px; border-top: 1px solid var(--line); }
   .fields > label:first-child + .chip-row { border-top: 1px solid var(--line); }
   .chip-row > span { padding-top: 5px; }
@@ -651,7 +690,7 @@ import Layout from "../layouts/Layout.astro";
   interface Group { id: number; name: string; color: string; cadence_days: number; sort_order: number; checkins_per_week: number }
   interface Contact {
     id: number; name: string; birthday: string | null; interests: string; relationship: string;
-    phone: string; email: string; last_contacted_at: string | null; group_ids: number[];
+    phone: string; email: string; last_contacted_at: string | null; group_ids: number[]; follow_up_days: number;
     staleness: number; days_apart: number; activity: number; days_until_birthday: number | null; days_since_contact: number | null;
     summary: string | null; summary_stale: boolean; upcoming: { date: string; content: string } | null;
   }
@@ -707,7 +746,7 @@ import Layout from "../layouts/Layout.astro";
   const C = 200;
   const R_MIN = 62, R_MAX = 194; // just caught up → R_MIN; 6+ months apart → R_MAX
   let spinAngle = 0;
-  let orbitPeople: { el: SVGGElement; base: number; r: number }[] = [];
+  let orbitPeople: { el: SVGGElement; base: number; r: number; id: number }[] = [];
   // Evenly spaced bullseye: today → R_MIN, 1 week → ¼, 1 month → ½, 3 months → ¾, 6 months+ → R_MAX (straight lines between).
   const TIME_MARKS: [number, number][] = [[0, 0], [7, 0.25], [30, 0.5], [90, 0.75], [180, 1]];
   const radiusFor = (days: number) => {
@@ -775,6 +814,7 @@ import Layout from "../layouts/Layout.astro";
       const going = c.activity ? `${c.activity} recent note${c.activity === 1 ? "" : "s"}` : "no recent notes";
       html += `<g class="person" tabindex="0" data-thread="${c.id}" aria-label="${esc(c.name)}, ${since}, ${going}">
         <title>${esc(c.name)}${groupNames(c) ? ` · ${esc(groupNames(c))}` : ""} · ${since} · ${going}</title>
+        <circle class="win-ring" r="${(size + 8).toFixed(1)}"/>
         <circle r="${(size + 3).toFixed(1)}" fill="var(--bg)" stroke="${STALE_COLOR[c.staleness]}" stroke-width="2.5"/>
         <circle class="face" r="${size.toFixed(1)}" fill="${colorOf(c)}"/>
         <text y="${(size * 0.35).toFixed(1)}" text-anchor="middle" font-size="${(size * 0.85).toFixed(1)}" font-weight="600" fill="#fff">${esc(initials(c.name))}</text>
@@ -782,9 +822,12 @@ import Layout from "../layouts/Layout.astro";
         ${bday ? `<text x="${(-size * 0.95).toFixed(1)}" y="${(-size * 0.55).toFixed(1)}" font-size="13">🎂</text>` : ""}
       </g>`;
     }
+    // Slot-machine pointer at the top of the bullseye (spin → whoever stops under it is picked)
+    if (items.length) html += `<path class="slot-pointer" d="M${C - 8} -19 L${C + 8} -19 L${C} -6 Z"/>`;
     svg.innerHTML = html;
     const els = [...svg.querySelectorAll<SVGGElement>('.person:not([data-thread="general"])')];
-    orbitPeople = items.map((it, i) => ({ el: els[i], base: it.a, r: it.r }));
+    orbitPeople = items.map((it, i) => ({ el: els[i], base: it.a, r: it.r, id: it.c.id }));
+    hideSlotCard();
     layoutOrbit();
 
     // Only when there's nobody to show, a short tip appears inside the circle (no text below it, so "Me" never moves)
@@ -859,16 +902,87 @@ import Layout from "../layouts/Layout.astro";
     spinAngle += delta;
     layoutOrbit();
   }
+  // ── Slot machine: a real spin (or a tap on an empty spot) picks whoever stops under the ▼ pointer ──
+  let slotSpin = false;
+  const SLOT_MIN_SPEED = 0.004; // radians per ms; slower drags just turn the circle
+  /** The person closest to the pointer (straight up) right now. */
+  function underPointer() {
+    let best: (typeof orbitPeople)[number] | null = null, bestD = Infinity;
+    for (const p of orbitPeople) {
+      const a = p.base + spinAngle + Math.PI / 2;
+      const d = Math.atan2(Math.sin(a), Math.cos(a)); // signed distance from the top
+      if (Math.abs(d) < Math.abs(bestD)) { best = p; bestD = d; }
+    }
+    return best ? { p: best, d: bestD } : null;
+  }
+  function markUnder() {
+    const u = underPointer();
+    for (const p of orbitPeople) p.el.classList.toggle("under", p === u?.p);
+  }
+  function hideSlotCard() {
+    const card = $("slot-card");
+    if (card) card.hidden = true;
+    for (const p of orbitPeople) p.el.classList.remove("winner", "under");
+  }
+  function slotStop() {
+    slotSpin = false;
+    const u = underPointer();
+    if (!u) return;
+    // Click the winner into place right under the pointer
+    const from = spinAngle, to = spinAngle - u.d, t0 = performance.now();
+    const snap = (now: number) => {
+      const k = reduceMotion ? 1 : Math.min(1, (now - t0) / 380);
+      spinAngle = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      layoutOrbit();
+      if (k < 1) spinFrame = requestAnimationFrame(snap);
+      else showWinner(u.p.id);
+    };
+    spinFrame = requestAnimationFrame(snap);
+  }
+  function showWinner(id: number) {
+    const c = state.contacts.find((x) => x.id === id);
+    if (!c) return;
+    for (const p of orbitPeople) p.el.classList.toggle("winner", p.id === id);
+    for (const p of orbitPeople) p.el.classList.remove("under");
+    const first = c.name.split(/\s+/)[0];
+    const card = $("slot-card");
+    card.innerHTML = `
+      <div class="sc-top">${avatarHTML(c, 42)}
+        <div class="sc-text"><div class="sc-title">🎰 Reach out to ${esc(first)}!</div>
+          <div class="sc-sub">${esc(c.summary || metaLine(c))}</div></div>
+        <button type="button" class="sc-close" aria-label="Close">✕</button></div>
+      <div class="sc-btns">
+        <button type="button" class="sc-again">🎰 Spin again</button>
+        <button type="button" class="sc-go">💬 Message ${esc(first)}</button></div>`;
+    card.hidden = false;
+    (card.querySelector(".sc-close") as HTMLElement).onclick = hideSlotCard;
+    (card.querySelector(".sc-again") as HTMLElement).onclick = () => slotGo();
+    (card.querySelector(".sc-go") as HTMLElement).onclick = () => { hideSlotCard(); openThread(id); };
+    if ("vibrate" in navigator) try { navigator.vibrate(30); } catch {}
+  }
+  /** Start a fresh slot-machine spin in a random direction and strength. */
+  function slotGo() {
+    hideSlotCard();
+    if (!orbitPeople.length) return;
+    velocity = (Math.random() < 0.5 ? -1 : 1) * (0.016 + Math.random() * 0.012);
+    slotSpin = true;
+    coast();
+  }
   function coast() {
     cancelAnimationFrame(spinFrame);
-    if (reduceMotion) return;
+    if (reduceMotion) {
+      if (slotSpin) { spinAngle += Math.random() * Math.PI * 2; slotStop(); }
+      return;
+    }
     let last = performance.now();
     const step = (now: number) => {
       const dt = Math.min(48, now - last);
       last = now;
       rotateBy(velocity * dt);
       velocity *= Math.pow(0.955, dt / 16);
-      if (Math.abs(velocity) > 0.00003) spinFrame = requestAnimationFrame(step);
+      if (slotSpin) markUnder();
+      if (Math.abs(velocity) > (slotSpin ? 0.0004 : 0.00003)) spinFrame = requestAnimationFrame(step);
+      else if (slotSpin) slotStop();
     };
     spinFrame = requestAnimationFrame(step);
   }
@@ -882,6 +996,7 @@ import Layout from "../layouts/Layout.astro";
     orbit.addEventListener("pointerdown", (e) => {
       cancelAnimationFrame(spinFrame);
       velocity = 0;
+      slotSpin = false;
       drag = { id: e.pointerId, angle: angleAt(e), time: performance.now(), startX: e.clientX, startY: e.clientY, moving: false };
     });
     orbit.addEventListener("pointermove", (e) => {
@@ -912,10 +1027,11 @@ import Layout from "../layouts/Layout.astro";
         suppressClick = true; // a drag isn't a tap
         setTimeout(() => (suppressClick = false), 0);
         if (performance.now() - lastMove > 90) velocity = 0; // finger paused before lifting: stop
+        slotSpin = Math.abs(velocity) > SLOT_MIN_SPEED && orbitPeople.length > 0; // a real spin → slot machine
+        if (slotSpin) hideSlotCard();
         coast();
       } else if (!(e.target as Element).closest("[data-thread]")) {
-        velocity = (Math.random() < 0.5 ? -1 : 1) * 0.012; // tap on empty space: playful spin
-        coast();
+        slotGo(); // tap on an empty spot: spin the slot machine
       }
     };
     orbit.addEventListener("pointerup", end);
@@ -938,6 +1054,21 @@ import Layout from "../layouts/Layout.astro";
     if (d === null) return "No updates yet";
     const ago = d === 0 ? "today" : d === 1 ? "yesterday" : d < 14 ? `${d} days ago` : d < 60 ? `${Math.round(d / 7)} weeks ago` : `${Math.round(d / 30)} months ago`;
     return `🕑 Last in touch ${ago}`;
+  }
+
+  /** Small ring on the right of each row: days since you were last in touch, filling up toward their follow-up goal. */
+  function daysBadge(c: Contact) {
+    const d = c.days_since_contact ?? c.days_apart;
+    const goal = c.follow_up_days || 10;
+    const R = 13, L = 2 * Math.PI * R, frac = Math.min(1, d / goal);
+    const label = d > 99 ? "99+" : String(d);
+    const tip = `${d} day${d === 1 ? "" : "s"} since you were last in touch (goal: every ${goal} day${goal === 1 ? "" : "s"})`;
+    return `<span class="t-days" title="${tip}" aria-label="${tip}">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="${R}" fill="none" stroke="var(--line)" stroke-width="3"/>
+        <circle cx="16" cy="16" r="${R}" fill="none" stroke="${STALE_COLOR[c.staleness]}" stroke-width="3" stroke-linecap="round"
+          stroke-dasharray="${(L * frac).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 16 16)"/>
+        <text x="16" y="20" text-anchor="middle">${label}</text></svg>days</span>`;
   }
 
   function renderThreads() {
@@ -971,6 +1102,7 @@ import Layout from "../layouts/Layout.astro";
         ${avatarHTML(c)}
         <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "CRMe"}</span><span class="t-time">${t.last_at ? timeLabel(t.last_at) : ""}</span></span>
         ${preview}</span>
+        ${c ? daysBadge(c) : ""}
       </button></li>`;
     }).join("");
     if (g && !threads.length) ul.insertAdjacentHTML("beforeend", `<li class="empty">No one in ${esc(g.name)} yet. Open someone's card and tap the ${esc(g.name)} chip to add them.</li>`);
@@ -1046,6 +1178,7 @@ import Layout from "../layouts/Layout.astro";
     const contact = key === "general" ? null : state.contacts.find((c) => c.id === key) ?? null;
     $("chat-title").innerHTML = `${avatarHTML(contact, 40)}<span>${contact ? esc(contact.name) : "CRMe"} ›</span>`;
     renderChatActions(contact);
+    showFollowUp(contact);
     loadSuggestions(contact);
     ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `What's new with ${contact.name.split(" ")[0]}?` : "Text CRMe";
     $("bubbles").innerHTML = "";
@@ -1064,6 +1197,77 @@ import Layout from "../layouts/Layout.astro";
     scrollDown();
     refresh();
   }
+
+  // ── Follow-up dial (rolodex): how often to follow up with this person ──
+  const FU_VALUES = [...Array.from({ length: 30 }, (_, i) => i + 1), 45, 60, 90, 120, 180, 365];
+  const FU_W = 44;
+  let fuContact: Contact | null = null;
+  let fuIndex = -1;
+  let fuTimer = 0;
+  $("fu-track").innerHTML = `<span class="fu-pad"></span>` + FU_VALUES.map((v, i) => `<span class="fu-item" role="option" data-i="${i}">${v}</span>`).join("") + `<span class="fu-pad"></span>`;
+  function fuPad() {
+    const pad = Math.max(0, ($("fu-wheel").clientWidth - FU_W) / 2);
+    $("fu-track").querySelectorAll<HTMLElement>(".fu-pad").forEach((p) => (p.style.width = `${pad}px`));
+  }
+  /** Tilt the numbers like a rolodex drum and highlight the one in the middle. */
+  function fuPaint() {
+    const wheel = $("fu-wheel");
+    const center = wheel.scrollLeft / FU_W;
+    const items = $("fu-track").querySelectorAll<HTMLElement>(".fu-item");
+    items.forEach((el, i) => {
+      const off = i - center;
+      const a = Math.max(-70, Math.min(70, off * 24));
+      el.style.transform = `rotateY(${a}deg) scale(${1 - Math.min(0.3, Math.abs(off) * 0.08)})`;
+      el.classList.toggle("on", Math.abs(off) < 0.5);
+      el.setAttribute("aria-selected", String(Math.abs(off) < 0.5));
+    });
+    const v = FU_VALUES[Math.max(0, Math.min(FU_VALUES.length - 1, Math.round(center)))];
+    $("fu-unit").textContent = v === 1 ? "day" : "days";
+  }
+  function fuScrollTo(i: number, smooth: boolean) {
+    $("fu-wheel").scrollTo({ left: i * FU_W, behavior: smooth ? "smooth" : "auto" });
+  }
+  function showFollowUp(c: Contact | null) {
+    fuContact = c;
+    $("fu-bar").hidden = !c;
+    if (!c) return;
+    const goal = c.follow_up_days || 10;
+    // Nearest value on the dial
+    fuIndex = FU_VALUES.reduce((best, v, i) => (Math.abs(v - goal) < Math.abs(FU_VALUES[best] - goal) ? i : best), 0);
+    $("fu-wheel").setAttribute("aria-label", `Follow up with ${c.name.split(" ")[0]} every how many days`);
+    requestAnimationFrame(() => { fuPad(); fuScrollTo(fuIndex, false); fuPaint(); });
+  }
+  async function fuSave() {
+    const i = Math.max(0, Math.min(FU_VALUES.length - 1, Math.round($("fu-wheel").scrollLeft / FU_W)));
+    if (!fuContact || i === fuIndex) return;
+    fuIndex = i;
+    const days = FU_VALUES[i];
+    const c = fuContact;
+    c.follow_up_days = days;
+    if ("vibrate" in navigator) try { navigator.vibrate(10); } catch {}
+    try {
+      await api(`/api/contacts/${c.id}`, { method: "PUT", body: JSON.stringify({ follow_up_days: days }) });
+      toast(`Follow up with ${c.name.split(" ")[0]} every ${days === 1 ? "day" : `${days} days`}`);
+      refresh();
+    } catch {
+      toast("Couldn't save — try again");
+    }
+  }
+  $("fu-wheel").addEventListener("scroll", () => {
+    fuPaint();
+    clearTimeout(fuTimer);
+    fuTimer = window.setTimeout(fuSave, 220); // save once the dial settles
+  }, { passive: true });
+  $("fu-track").addEventListener("click", (e) => {
+    const i = (e.target as HTMLElement).closest<HTMLElement>(".fu-item")?.dataset.i;
+    if (i !== undefined) fuScrollTo(Number(i), true);
+  });
+  $("fu-wheel").addEventListener("keydown", (e) => {
+    const cur = Math.round($("fu-wheel").scrollLeft / FU_W);
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); fuScrollTo(Math.min(FU_VALUES.length - 1, cur + 1), true); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); fuScrollTo(Math.max(0, cur - 1), true); }
+  });
+  addEventListener("resize", () => { if (fuContact) { fuPad(); fuScrollTo(fuIndex, false); fuPaint(); } });
 
   function closeThread() {
     currentThread = null;
@@ -1370,7 +1574,6 @@ import Layout from "../layouts/Layout.astro";
   $("s-accent").addEventListener("click", (e) => { const v = (e.target as HTMLElement).closest<HTMLElement>("[data-v]")?.dataset.v; if (v) savePrefs({ accent: v }); });
   // ── Groups (Settings list + the add/edit dialog, also opened from the circle filter's "+") ──
   const GROUP_COLORS = ["#ff9f0a", "#bf5af2", "#30b0c7", "#34c759", "#ff375f", "#5e5ce6", "#0a84ff", "#ffd60a", "#ac8e68", "#ff6482", "#64d2ff", "#8e8e93"];
-  const goalLabel = (d: number) => ({ 3: "Every 3 days", 7: "Every week", 14: "Every 2 weeks", 30: "Every month", 60: "Every 2 months", 90: "Every 3 months", 180: "Every 6 months" } as Record<number, string>)[d] ?? `Every ${d} days`;
   // ── Settings layout: left-hand menu, one section at a time ──
   function showPane(key: string) {
     if (!document.querySelector(`.set-pane[data-pane="${key}"]`)) key = "about";
@@ -1421,13 +1624,12 @@ import Layout from "../layouts/Layout.astro";
     toast("Saved");
   });
 
-  const goalShort = (d: number) => ({ 3: "3 days", 7: "weekly", 14: "2 wks", 30: "monthly", 60: "2 mos", 90: "3 mos", 180: "6 mos" } as Record<number, string>)[d] ?? `${d} days`;
   function renderGroupSettings() {
     renderQuotas();
     $("s-groups").innerHTML = state.groups.map((g) => {
       const n = state.contacts.filter((c) => c.group_ids.includes(g.id)).length;
       return `<button type="button" class="row" data-edit-group="${g.id}"><span class="grow-dot" style="background:${g.color}"></span>
-        <span class="grow-name">${esc(g.name)}</span><span class="grow-meta">${n} · ${goalShort(g.cadence_days)}</span><span class="chev muted">›</span></button>`;
+        <span class="grow-name">${esc(g.name)}</span><span class="grow-meta">${n} ${n === 1 ? "person" : "people"}</span><span class="chev muted">›</span></button>`;
     }).join("");
   }
   $("s-groups").addEventListener("click", (e) => {
@@ -1446,10 +1648,6 @@ import Layout from "../layouts/Layout.astro";
     $("group-title").textContent = g ? "Edit Group" : "New Group";
     $("group-delete").hidden = !g;
     (form.elements.namedItem("name") as HTMLInputElement).value = g?.name ?? "";
-    const goal = form.elements.namedItem("cadence_days") as unknown as HTMLSelectElement;
-    const days = String(g?.cadence_days ?? 30);
-    if (![...goal.options].some((o) => o.value === days)) goal.add(new Option(goalLabel(Number(days)), days));
-    goal.value = days;
     const used = new Set(state.groups.map((x) => x.color));
     const color = g?.color ?? GROUP_COLORS.find((c) => !used.has(c)) ?? GROUP_COLORS[0];
     $("group-colors").innerHTML = GROUP_COLORS.map((c) => `<button type="button" data-v="${c}" style="background:${c}" aria-label="${c}" aria-checked="${c === color}"></button>`).join("");
@@ -1467,7 +1665,6 @@ import Layout from "../layouts/Layout.astro";
     const form = e.target as HTMLFormElement;
     const body = {
       name: (form.elements.namedItem("name") as HTMLInputElement).value.trim(),
-      cadence_days: Number((form.elements.namedItem("cadence_days") as unknown as HTMLSelectElement).value),
       color: $("group-colors").querySelector<HTMLElement>('[aria-checked="true"]')?.dataset.v,
     };
     if (!body.name) return;

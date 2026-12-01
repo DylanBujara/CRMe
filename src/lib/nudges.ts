@@ -2,7 +2,7 @@ import {
   type Contact,
   type Group,
   addMessage,
-  cadenceFor,
+  goalOf,
   contactGroupMap,
   listGroups,
   daysSince,
@@ -50,7 +50,7 @@ async function pickPeople(contacts: Contact[], prefs: Prefs, groups: Group[], me
     const ids = memberships.get(c.id) ?? [];
     const bday = daysUntilBirthday(c.birthday, now);
     const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
-    const goal = cadenceFor(ids, groups);
+    const goal = goalOf(c);
     if (bday !== null && bday <= prefs.birthday_lead_days) {
       if (lastAsked) continue; // already asked about them this week — don't repeat the birthday reminder
       scored.push({ contact: c, score: 1000 - bday, birthday: true, reason: bday === 0 ? "birthday is TODAY" : bday === 1 ? "birthday tomorrow" : `birthday in ${bday} days` });
@@ -115,7 +115,7 @@ export async function runDailyNudges(force = false): Promise<number> {
         reason: p.reason,
         notes: await listNotes(p.contact.id, 15),
         groups: groups.filter((g) => ids.includes(g.id)).map((g) => g.name),
-        cadence: cadenceFor(ids, groups),
+        cadence: goalOf(p.contact),
       };
     }),
   );

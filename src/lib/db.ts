@@ -23,6 +23,7 @@ export interface Contact {
   phone: string;
   email: string;
   last_contacted_at: string | null;
+  follow_up_days: number; // "follow up every N days" — the dial at the top of their chat (default 10)
   created_at: string;
 }
 
@@ -132,7 +133,14 @@ export async function findGroupByName(name: string): Promise<Group | null> {
     .first<Group>();
 }
 
-/** A person's catch-up goal = the shortest goal among their groups. */
+/** Default follow-up goal for a person (the dial at the top of their chat). */
+export const DEFAULT_FOLLOW_UP_DAYS = 10;
+/** A person's follow-up goal in days (their own setting). */
+export function goalOf(c: Pick<Contact, "follow_up_days">): number {
+  return c.follow_up_days > 0 ? c.follow_up_days : DEFAULT_FOLLOW_UP_DAYS;
+}
+
+/** (Old) catch-up goal from groups — no longer used; each person now has their own follow_up_days. */
 export function cadenceFor(groupIds: number[], groups: Group[]): number {
   const goals = groups.filter((g) => groupIds.includes(g.id)).map((g) => g.cadence_days);
   return goals.length ? Math.min(...goals) : DEFAULT_CADENCE_DAYS;
@@ -179,7 +187,7 @@ export async function createContact(input: {
 }
 
 export async function updateContact(id: number, fields: Partial<Omit<Contact, "id" | "created_at" | "ring">>) {
-  const allowed = ["name", "birthday", "interests", "relationship", "phone", "email", "last_contacted_at"] as const;
+  const allowed = ["name", "birthday", "interests", "relationship", "phone", "email", "last_contacted_at", "follow_up_days"] as const;
   const sets: string[] = [];
   const values: unknown[] = [];
   for (const key of allowed) {
@@ -188,6 +196,7 @@ export async function updateContact(id: number, fields: Partial<Omit<Contact, "i
       values.push(
         key === "phone" ? cleanPhone(fields[key])
         : key === "email" ? String(fields[key] ?? "").trim()
+        : key === "follow_up_days" ? Math.min(365, Math.max(1, Math.round(Number(fields[key]) || DEFAULT_FOLLOW_UP_DAYS)))
         : (fields[key] ?? null),
       );
     }

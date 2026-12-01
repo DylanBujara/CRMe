@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import {
   addMessage,
   addNote,
-  cadenceFor,
+  goalOf,
   contactGroupMap,
   createContact,
   findGroupByName,
@@ -63,7 +63,7 @@ export const POST: APIRoute = async ({ request }) => {
       history,
       groupNames: groups.map((g) => g.name),
       groupsOf: (id) => groups.filter((g) => idsOf(id).includes(g.id)).map((g) => g.name),
-      cadenceOf: (id) => cadenceFor(idsOf(id), groups),
+      cadenceOf: (id) => goalOf(allContacts.find((c) => c.id === id) ?? { follow_up_days: 0 }),
     });
   } catch (err) {
     console.error("AI chat failed", err);

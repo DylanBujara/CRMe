@@ -1,7 +1,7 @@
 import {
   type Contact,
   type Note,
-  cadenceFor,
+  goalOf,
   daysUntilBirthday,
   db,
   getContactGroupIds,
@@ -86,7 +86,7 @@ export async function getSuggestions(c: Contact, fresh = false): Promise<string[
         c,
         notes,
         groups.filter((g) => ids.includes(g.id)).map((g) => g.name),
-        cadenceFor(ids, groups),
+        goalOf(c),
         { ...style, availability: describeAvailability(prefs, localNow(prefs.timezone).date) },
       );
     } catch (err) {
