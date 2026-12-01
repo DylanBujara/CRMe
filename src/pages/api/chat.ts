@@ -63,7 +63,7 @@ export const POST: APIRoute = async ({ request }) => {
       history,
       groupNames: groups.map((g) => g.name),
       groupsOf: (id) => groups.filter((g) => idsOf(id).includes(g.id)).map((g) => g.name),
-      cadenceOf: (id) => goalOf(allContacts.find((c) => c.id === id) ?? { follow_up_days: 0 }),
+      cadenceOf: (id) => goalOf(allContacts.find((c) => c.id === id) ?? { follow_up_goal: null }),
     });
   } catch (err) {
     console.error("AI chat failed", err);

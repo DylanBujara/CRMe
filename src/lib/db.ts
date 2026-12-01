@@ -23,7 +23,8 @@ export interface Contact {
   phone: string;
   email: string;
   last_contacted_at: string | null;
-  follow_up_days: number; // "follow up every N days" — the dial at the top of their chat (default 10)
+  follow_up_days: number; // old column from migration 0006 (defaulted to 10) — NOT USED any more
+  follow_up_goal: number | null; // "follow up every N days", picked by the owner in the chat's dial; null = not chosen yet
   created_at: string;
 }
 
@@ -133,11 +134,9 @@ export async function findGroupByName(name: string): Promise<Group | null> {
     .first<Group>();
 }
 
-/** Default follow-up goal for a person (the dial at the top of their chat). */
-export const DEFAULT_FOLLOW_UP_DAYS = 10;
-/** A person's follow-up goal in days (their own setting). */
-export function goalOf(c: Pick<Contact, "follow_up_days">): number {
-  return c.follow_up_days > 0 ? c.follow_up_days : DEFAULT_FOLLOW_UP_DAYS;
+/** A person's follow-up goal in days — the owner's pick, or (for check-ins/AI only) 30 days if not chosen yet. */
+export function goalOf(c: Pick<Contact, "follow_up_goal">): number {
+  return c.follow_up_goal && c.follow_up_goal > 0 ? c.follow_up_goal : DEFAULT_CADENCE_DAYS;
 }
 
 /** (Old) catch-up goal from groups — no longer used; each person now has their own follow_up_days. */
@@ -187,7 +186,7 @@ export async function createContact(input: {
 }
 
 export async function updateContact(id: number, fields: Partial<Omit<Contact, "id" | "created_at" | "ring">>) {
-  const allowed = ["name", "birthday", "interests", "relationship", "phone", "email", "last_contacted_at", "follow_up_days"] as const;
+  const allowed = ["name", "birthday", "interests", "relationship", "phone", "email", "last_contacted_at", "follow_up_goal"] as const;
   const sets: string[] = [];
   const values: unknown[] = [];
   for (const key of allowed) {
@@ -196,7 +195,7 @@ export async function updateContact(id: number, fields: Partial<Omit<Contact, "i
       values.push(
         key === "phone" ? cleanPhone(fields[key])
         : key === "email" ? String(fields[key] ?? "").trim()
-        : key === "follow_up_days" ? Math.min(365, Math.max(1, Math.round(Number(fields[key]) || DEFAULT_FOLLOW_UP_DAYS)))
+        : key === "follow_up_goal" ? (Number(fields[key]) >= 1 ? Math.min(365, Math.round(Number(fields[key]))) : null)
         : (fields[key] ?? null),
       );
     }
@@ -308,11 +307,17 @@ export function daysSince(iso: string | null, now = new Date()): number | null {
   return Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
 }
 
-/** 0 = fresh, 1 = due, 2 = overdue — used to color people on the circle. */
-export function staleness(c: Contact, cadence: number = DEFAULT_CADENCE_DAYS, now = new Date()): number {
+/**
+ * How late you are with someone, against the follow-up goal you picked for them:
+ * 0 = green (on time), 1 = yellow (due), 2 = orange (1½× the goal), 3 = red (2× the goal or more).
+ * null = no goal picked yet (they wait at the side of the circle). E.g. every 3 days, 5 days since → orange.
+ */
+export function staleness(c: Contact, goal: number | null, now = new Date()): number | null {
+  if (!goal) return null;
   const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
-  if (since >= cadence * 2) return 2;
-  if (since >= cadence) return 1;
+  if (since >= goal * 2) return 3;
+  if (since >= goal * 1.5) return 2;
+  if (since >= goal) return 1;
   return 0;
 }
 

@@ -9,11 +9,14 @@ app in a working, deployed-ready state.
   `contact_groups` join table — a person can be in several groups. Started as Family / Inner circle / Friends (ids
   1-3, seeded from the old `contacts.ring` column, which is kept but NO LONGER USED). Managed in Settings → Groups,
   from the circle filter's "+", and as chips on the person card (`/api/groups`, `/api/groups/[id]`). A person's
-  colour = the filtered group, else their first group, else grey. **Follow-up goal is per person** (migration 0006:
-  `contacts.follow_up_days`, default 10, `goalOf()` in db.ts) — set with the rolodex dial (`#fu-bar`, "Follow-up dial"
-  script section: horizontal scroll-snap wheel 1–30, 45, 60, 90, 120, 180, 365; saves via PUT `/api/contacts/[id]`)
-  under the chat header. It drives staleness colours, nudges and AI context. `groups.cadence_days` is NO LONGER USED
-  (the group editor no longer shows "Catch up").
+  colour = the filtered group, else their first group, else grey. **Follow-up goal is per person and chosen by the owner** (migration 0007:
+  `contacts.follow_up_goal`, NULL = not chosen; 0006's `follow_up_days` defaulted to 10 and is NOT USED). People with no
+  goal are NOT on the circle: they wait in a column against the right edge (`#waiting`, `renderWaiting`, dashed grey
+  ring, "Set goal"); tapping opens their chat. The rolodex dial under the chat header (`#fu-bar`, "Follow-up dial"
+  script section: "—" then 1–30, 45, 60, 90, 120, 180, 365; bar is tinted yellow while on "—") saves via PUT
+  `/api/contacts/[id]` `{follow_up_goal}` and moves them onto the circle (back to "—" moves them out). `goalOf()` in
+  db.ts (30 if unset) feeds nudges/AI. Ring colour = `staleness(c, follow_up_goal)` vs their goal: green < goal ≤
+  yellow < 1.5× ≤ orange < 2× ≤ red; grey = no goal. `groups.cadence_days` is NO LONGER USED.
 - **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never
   scrolls; `.app` is `position: fixed`). "Me" in the center (it must never move — so there is NO text under the circle;
   an empty-state tip is drawn inside the SVG instead). Behind the people: static, evenly spaced bullseye rings
@@ -23,7 +26,7 @@ app in a working, deployed-ready state.
   people by golden angle and nudges overlapping bubbles apart. Under the circle: a ONE-LINE horizontal group filter (`renderFilter`,
   All + each group + "+" to add a group; fixed height so Me never moves). Tap or slide a finger along it; with many
   groups it scrolls along when the finger nears either end. Remembered in localStorage `crme_filter`.
-  Outline color: green = fresh, yellow = due, red = overdue. 🎂 = birthday within 7 days. Blue dot = unread bot
+  Outline color: green / yellow / orange / red by lateness vs the person's own goal (see Groups). 🎂 = birthday within 7 days. Blue dot = unread bot
   message. Drag around the circle to spin it (momentum); a tap on a person opens their chat (drags never do).
   **Slot machine** ("Slot machine" in the Spinning script section): a ▼ pointer (`.slot-pointer`) sits at the top; a
   fast flick (release speed > `SLOT_MIN_SPEED`) or a tap on an empty spot (`slotGo`) spins, highlights whoever passes

@@ -25,6 +25,8 @@ import Layout from "../layouts/Layout.astro";
           <div class="gf-track" id="gf-track" role="radiogroup"></div>
           <button class="gf-add" id="gf-add" type="button" aria-label="Add a group" title="Add a group">+</button>
         </nav>
+        <!-- People without a follow-up goal yet wait here, against the right edge; picking one in their chat moves them in -->
+        <div class="waiting" id="waiting" aria-label="People waiting for a follow-up goal" hidden></div>
         <!-- Slot machine: spin the circle and whoever stops under the ▼ pointer gets picked -->
         <div class="slot-card" id="slot-card" role="dialog" aria-live="polite" hidden></div>
       </div>
@@ -383,6 +385,7 @@ import Layout from "../layouts/Layout.astro";
   /* Follow-up dial (rolodex) under the chat header */
   .fu-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 85%, transparent); font-size: 13.5px; color: var(--muted); }
   .fu-bar[hidden] { display: none; }
+  .fu-bar.need { background: color-mix(in srgb, var(--yellow) 22%, var(--panel)); color: var(--text); font-weight: 600; }
   .fu-label, .fu-unit { flex: none; white-space: nowrap; }
   .fu-unit { min-width: 30px; }
   .fu-wheel { position: relative; flex: 1; min-width: 0; max-width: 260px; height: 40px; margin: 0 auto; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; perspective: 260px;
@@ -525,6 +528,13 @@ import Layout from "../layouts/Layout.astro";
   .gf-item .all-dot { background: conic-gradient(var(--family), var(--inner), var(--friends), var(--blue), var(--family)); }
   .gf-add { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--panel); color: var(--blue); font-size: 21px; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   #orbit .glow { pointer-events: none; }
+  /* Waiting column: people with no follow-up goal yet, against the right edge of the circle area */
+  .waiting { position: absolute; top: 4px; right: 0; bottom: 50px; width: 46px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; overflow-y: auto; scrollbar-width: none; padding: 2px 0; }
+  .waiting::-webkit-scrollbar { display: none; }
+  .waiting[hidden] { display: none; }
+  .waiting .w-head { font-size: 9.5px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.15; letter-spacing: .2px; }
+  .waiting button { flex: none; width: 38px; height: 38px; border-radius: 50%; padding: 0; border: 2px dashed var(--muted); display: grid; place-items: center; background: var(--bg); }
+  .waiting button .t-avatar { flex: 0 0 30px; width: 30px; height: 30px; font-size: 12px; }
   /* Slot machine */
   #orbit .slot-pointer { fill: var(--text); opacity: .75; pointer-events: none; }
   #orbit .person.under .face { filter: brightness(1.18); }
@@ -690,8 +700,8 @@ import Layout from "../layouts/Layout.astro";
   interface Group { id: number; name: string; color: string; cadence_days: number; sort_order: number; checkins_per_week: number }
   interface Contact {
     id: number; name: string; birthday: string | null; interests: string; relationship: string;
-    phone: string; email: string; last_contacted_at: string | null; group_ids: number[]; follow_up_days: number;
-    staleness: number; days_apart: number; activity: number; days_until_birthday: number | null; days_since_contact: number | null;
+    phone: string; email: string; last_contacted_at: string | null; group_ids: number[]; follow_up_goal: number | null;
+    staleness: number | null; days_apart: number; activity: number; days_until_birthday: number | null; days_since_contact: number | null;
     summary: string | null; summary_stale: boolean; upcoming: { date: string; content: string } | null;
   }
   interface Thread { contact_id: number | null; last_message: string; last_role: string; last_at: string; unread: number }
@@ -700,7 +710,9 @@ import Layout from "../layouts/Layout.astro";
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const NO_GROUP_COLOR = "#8e8e93";
-  const STALE_COLOR = ["var(--green)", "var(--yellow)", "var(--red)"];
+  // Ring colour by how late you are vs. their follow-up goal: on time → due → 1½× late → 2× late. Grey = no goal yet.
+  const STALE_COLOR = ["var(--green)", "var(--yellow)", "var(--orange)", "var(--red)"];
+  const staleColor = (c: Contact) => (c.staleness === null ? "var(--muted)" : STALE_COLOR[c.staleness]);
 
   let state: { aiEnabled: boolean; contacts: Contact[]; threads: Thread[]; groups: Group[] } = { aiEnabled: false, contacts: [], threads: [], groups: [] };
   const groupById = (id: number) => state.groups.find((g) => g.id === id);
@@ -770,6 +782,16 @@ import Layout from "../layouts/Layout.astro";
     return filter === "all" ? state.contacts : state.contacts.filter((c) => c.group_ids.includes(filter as number));
   }
 
+  /** People with no follow-up goal yet: they wait in a column on the right until you pick one in their chat. */
+  function renderWaiting(people: Contact[]) {
+    const box = $("waiting");
+    box.hidden = !people.length;
+    box.innerHTML = people.length
+      ? `<div class="w-head">Set<br>goal</div>` + people.map((c) =>
+          `<button type="button" data-thread="${c.id}" title="${esc(c.name)} — open to pick how often to follow up" aria-label="${esc(c.name)}, no follow-up goal yet">${avatarHTML(c, 30)}</button>`).join("")
+      : "";
+  }
+
   /** Spread people around the circle and nudge apart any that overlap (their distance from Me never changes). */
   function placePeople(people: Contact[]) {
     const crowd = Math.max(0.55, Math.min(1, Math.sqrt(30 / Math.max(1, people.length))));
@@ -796,7 +818,9 @@ import Layout from "../layouts/Layout.astro";
   function renderOrbit() {
     const svg = $("orbit") as unknown as SVGSVGElement;
     const unread = new Set(state.threads.filter((t) => t.unread > 0 && t.contact_id !== null).map((t) => t.contact_id));
-    const people = visiblePeople();
+    const shown = visiblePeople();
+    const people = shown.filter((c) => c.follow_up_goal);
+    renderWaiting(shown.filter((c) => !c.follow_up_goal));
     // Bullseye: shaded rings at 1 week / 1 month / 3 months / 6 months+ (they stay still while people spin)
     // Rings sit exactly at 1 week / 1 month / 3 months / 6 months; the outermost band = longer than that.
     const rings: [number, string][] = [[R_MAX + 16, ""], [radiusFor(180), "6 mo"], [radiusFor(90), "3 mo"], [radiusFor(30), "1 mo"], [radiusFor(7), "1 wk"]];
@@ -815,7 +839,7 @@ import Layout from "../layouts/Layout.astro";
       html += `<g class="person" tabindex="0" data-thread="${c.id}" aria-label="${esc(c.name)}, ${since}, ${going}">
         <title>${esc(c.name)}${groupNames(c) ? ` · ${esc(groupNames(c))}` : ""} · ${since} · ${going}</title>
         <circle class="win-ring" r="${(size + 8).toFixed(1)}"/>
-        <circle r="${(size + 3).toFixed(1)}" fill="var(--bg)" stroke="${STALE_COLOR[c.staleness]}" stroke-width="2.5"/>
+        <circle r="${(size + 3).toFixed(1)}" fill="var(--bg)" stroke="${staleColor(c)}" stroke-width="2.5"/>
         <circle class="face" r="${size.toFixed(1)}" fill="${colorOf(c)}"/>
         <text y="${(size * 0.35).toFixed(1)}" text-anchor="middle" font-size="${(size * 0.85).toFixed(1)}" font-weight="600" fill="#fff">${esc(initials(c.name))}</text>
         ${unread.has(c.id) ? `<circle cx="${(size * 0.8).toFixed(1)}" cy="${(-size * 0.8).toFixed(1)}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` : ""}
@@ -832,7 +856,10 @@ import Layout from "../layouts/Layout.astro";
 
     // Only when there's nobody to show, a short tip appears inside the circle (no text below it, so "Me" never moves)
     const g = typeof filter === "number" ? groupById(filter) : null;
-    const tip = state.contacts.length === 0 ? "Tap + to add your first person" : g && !people.length ? `No one in ${g.name} yet` : "";
+    const tip = state.contacts.length === 0 ? "Tap + to add your first person"
+      : g && !shown.length ? `No one in ${g.name} yet`
+      : !people.length ? "Open someone on the right and pick" : "";
+    if (tip && !people.length && shown.length) svg.insertAdjacentHTML("beforeend", `<text class="empty-msg" x="${C}" y="${C + 82}" text-anchor="middle">how often to follow up</text>`);
     if (tip) svg.insertAdjacentHTML("beforeend", `<text class="empty-msg" x="${C}" y="${C + 62}" text-anchor="middle">${esc(tip)}</text>`);
   }
 
@@ -1059,14 +1086,14 @@ import Layout from "../layouts/Layout.astro";
   /** Small ring on the right of each row: days since you were last in touch, filling up toward their follow-up goal. */
   function daysBadge(c: Contact) {
     const d = c.days_since_contact ?? c.days_apart;
-    const goal = c.follow_up_days || 10;
-    const R = 13, L = 2 * Math.PI * R, frac = Math.min(1, d / goal);
+    const goal = c.follow_up_goal;
+    const R = 13, L = 2 * Math.PI * R, frac = goal ? Math.min(1, d / goal) : 0;
     const label = d > 99 ? "99+" : String(d);
-    const tip = `${d} day${d === 1 ? "" : "s"} since you were last in touch (goal: every ${goal} day${goal === 1 ? "" : "s"})`;
+    const tip = `${d} day${d === 1 ? "" : "s"} since you were last in touch (${goal ? `goal: every ${goal} day${goal === 1 ? "" : "s"}` : "no follow-up goal yet"})`;
     return `<span class="t-days" title="${tip}" aria-label="${tip}">
       <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
         <circle cx="16" cy="16" r="${R}" fill="none" stroke="var(--line)" stroke-width="3"/>
-        <circle cx="16" cy="16" r="${R}" fill="none" stroke="${STALE_COLOR[c.staleness]}" stroke-width="3" stroke-linecap="round"
+        <circle cx="16" cy="16" r="${R}" fill="none" stroke="${staleColor(c)}" stroke-width="3" stroke-linecap="round"
           stroke-dasharray="${(L * frac).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 16 16)"/>
         <text x="16" y="20" text-anchor="middle">${label}</text></svg>days</span>`;
   }
@@ -1199,12 +1226,13 @@ import Layout from "../layouts/Layout.astro";
   }
 
   // ── Follow-up dial (rolodex): how often to follow up with this person ──
-  const FU_VALUES = [...Array.from({ length: 30 }, (_, i) => i + 1), 45, 60, 90, 120, 180, 365];
+  // 0 = "—" (not chosen yet; the person waits at the side of the circle)
+  const FU_VALUES = [0, ...Array.from({ length: 30 }, (_, i) => i + 1), 45, 60, 90, 120, 180, 365];
   const FU_W = 44;
   let fuContact: Contact | null = null;
   let fuIndex = -1;
   let fuTimer = 0;
-  $("fu-track").innerHTML = `<span class="fu-pad"></span>` + FU_VALUES.map((v, i) => `<span class="fu-item" role="option" data-i="${i}">${v}</span>`).join("") + `<span class="fu-pad"></span>`;
+  $("fu-track").innerHTML = `<span class="fu-pad"></span>` + FU_VALUES.map((v, i) => `<span class="fu-item" role="option" data-i="${i}">${v || "—"}</span>`).join("") + `<span class="fu-pad"></span>`;
   function fuPad() {
     const pad = Math.max(0, ($("fu-wheel").clientWidth - FU_W) / 2);
     $("fu-track").querySelectorAll<HTMLElement>(".fu-pad").forEach((p) => (p.style.width = `${pad}px`));
@@ -1222,7 +1250,8 @@ import Layout from "../layouts/Layout.astro";
       el.setAttribute("aria-selected", String(Math.abs(off) < 0.5));
     });
     const v = FU_VALUES[Math.max(0, Math.min(FU_VALUES.length - 1, Math.round(center)))];
-    $("fu-unit").textContent = v === 1 ? "day" : "days";
+    $("fu-unit").textContent = v === 0 ? "← pick" : v === 1 ? "day" : "days";
+    $("fu-bar").classList.toggle("need", v === 0);
   }
   function fuScrollTo(i: number, smooth: boolean) {
     $("fu-wheel").scrollTo({ left: i * FU_W, behavior: smooth ? "smooth" : "auto" });
@@ -1231,8 +1260,8 @@ import Layout from "../layouts/Layout.astro";
     fuContact = c;
     $("fu-bar").hidden = !c;
     if (!c) return;
-    const goal = c.follow_up_days || 10;
-    // Nearest value on the dial
+    const goal = c.follow_up_goal ?? 0;
+    // Nearest value on the dial ("—" when not chosen yet)
     fuIndex = FU_VALUES.reduce((best, v, i) => (Math.abs(v - goal) < Math.abs(FU_VALUES[best] - goal) ? i : best), 0);
     $("fu-wheel").setAttribute("aria-label", `Follow up with ${c.name.split(" ")[0]} every how many days`);
     requestAnimationFrame(() => { fuPad(); fuScrollTo(fuIndex, false); fuPaint(); });
@@ -1243,11 +1272,14 @@ import Layout from "../layouts/Layout.astro";
     fuIndex = i;
     const days = FU_VALUES[i];
     const c = fuContact;
-    c.follow_up_days = days;
+    const first = c.name.split(" ")[0];
+    const wasWaiting = !c.follow_up_goal;
+    c.follow_up_goal = days || null;
     if ("vibrate" in navigator) try { navigator.vibrate(10); } catch {}
     try {
-      await api(`/api/contacts/${c.id}`, { method: "PUT", body: JSON.stringify({ follow_up_days: days }) });
-      toast(`Follow up with ${c.name.split(" ")[0]} every ${days === 1 ? "day" : `${days} days`}`);
+      await api(`/api/contacts/${c.id}`, { method: "PUT", body: JSON.stringify({ follow_up_goal: days || null }) });
+      toast(!days ? `${first} moved back to the side — no follow-up goal`
+        : `Follow up with ${first} every ${days === 1 ? "day" : `${days} days`}${wasWaiting ? " · added to your circle" : ""}`);
       refresh();
     } catch {
       toast("Couldn't save — try again");
@@ -2122,7 +2154,7 @@ import Layout from "../layouts/Layout.astro";
     const v = el.dataset.thread!;
     return v === "general" ? "general" : Number(v);
   }
-  for (const id of ["orbit", "threads"]) {
+  for (const id of ["orbit", "threads", "waiting"]) {
     $(id).addEventListener("click", (e) => { if (suppressClick) return; const t = threadFromEvent(e); if (t !== null) openThread(t); });
     $(id).addEventListener("keydown", (e) => {
       if ((e as KeyboardEvent).key !== "Enter") return;

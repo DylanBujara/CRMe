@@ -1,7 +1,6 @@
 import type { APIRoute } from "astro";
 import {
   activityCounts,
-  goalOf,
   contactGroupMap,
   daysSince,
   daysUntilBirthday,
@@ -39,7 +38,7 @@ export const GET: APIRoute = async () => {
       return {
         ...c,
         group_ids,
-        staleness: staleness(c, goalOf(c)),
+        staleness: staleness(c, c.follow_up_goal),
         days_until_birthday: daysUntilBirthday(c.birthday),
         days_since_contact: daysSince(c.last_contacted_at),
         // Days since the last update (or since they were added) — drives how far from "Me" they sit.
