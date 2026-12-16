@@ -114,7 +114,7 @@ import Layout from "../layouts/Layout.astro";
         <button class="link bold" id="settings-done">Done</button>
       </header>
       <div class="set-layout">
-        <nav class="set-nav" id="set-nav" role="tablist" aria-label="Settings sections"><button type="button" class="set-tab" data-pane="about" aria-selected="false">About you</button><button type="button" class="set-tab" data-pane="checkins" aria-selected="false">Check-ins</button><button type="button" class="set-tab" data-pane="groups" aria-selected="false">Groups</button><button type="button" class="set-tab" data-pane="notifications" aria-selected="false">Alerts</button><button type="button" class="set-tab" data-pane="appearance" aria-selected="false">Look</button><button type="button" class="set-tab" data-pane="profile" aria-selected="false">Profile</button><button type="button" class="set-tab" data-pane="account" aria-selected="false">Account</button></nav>
+        <nav class="set-nav" id="set-nav" role="tablist" aria-label="Settings sections"><button type="button" class="set-tab" data-pane="about" aria-selected="false">About you</button><button type="button" class="set-tab" data-pane="checkins" aria-selected="false">Check-ins</button><button type="button" class="set-tab" data-pane="ai" aria-selected="false">AI</button><button type="button" class="set-tab" data-pane="groups" aria-selected="false">Groups</button><button type="button" class="set-tab" data-pane="notifications" aria-selected="false">Alerts</button><button type="button" class="set-tab" data-pane="appearance" aria-selected="false">Look</button><button type="button" class="set-tab" data-pane="profile" aria-selected="false">Profile</button><button type="button" class="set-tab" data-pane="account" aria-selected="false">Account</button></nav>
         <div class="set-body" id="set-body">
         <section class="set-pane" data-pane="about" hidden>
         <h3>About you</h3>
@@ -155,6 +155,16 @@ import Layout from "../layouts/Layout.astro";
         <h4 class="sub-h">Check-ins each week, by group</h4>
         <div class="group" id="s-quotas"></div>
         <p class="foot">How many follow-ups you want each week for each group. CRMe picks the people in that group you've been in touch with least. Birthdays always come through, and someone in two groups counts toward both.</p>
+        </section>
+        <section class="set-pane" data-pane="ai" hidden>
+        <h3>AI assistant</h3>
+        <div class="group ai-list" id="s-ai-list" role="radiogroup" aria-label="Which AI CRMe uses"></div>
+        <p class="foot" id="s-ai-now"></p>
+        <div class="group" style="margin-top:12px">
+          <button class="row link-row" id="s-ai-test" type="button">Test the selected AI</button>
+        </div>
+        <p class="foot" id="s-ai-result" hidden></p>
+        <p class="foot">The AI writes your check-ins, suggested texts and summaries, and remembers what you tell it. <b>Free</b> options run on Cloudflare's free daily allowance. <b>Paid</b> options need a key: on the company's website (console.anthropic.com for Claude, platform.openai.com for ChatGPT) create an API key and add some credit, then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>. The free ChatGPT app/website can't be connected to other apps — “OpenAI gpt-oss” is OpenAI's free model instead. If a choice ever fails, CRMe quietly uses the free Llama.</p>
         </section>
         <section class="set-pane" data-pane="groups" hidden>
         <h3>Groups</h3>
@@ -207,7 +217,6 @@ import Layout from "../layouts/Layout.astro";
           <button class="row link-row" type="button" id="s-share-setup">Add from iPhone Contacts<span class="chev">›</span></button>
           <a class="row link-row" href="/api/export" download>Export my data<span class="chev">›</span></a>
           <a class="row link-row" href="/welcome?tour=1">Replay the welcome tour<span class="chev">›</span></a>
-          <div class="row">AI assistant<span class="muted" id="s-ai"></span></div>
         </div>
         <form method="post" action="/api/logout"><button class="danger" type="submit">Log out</button></form>
         </section>
@@ -459,6 +468,18 @@ import Layout from "../layouts/Layout.astro";
   .link-row .chev { color: var(--muted); font-size: 20px; }
   .row .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
   .muted { color: var(--muted); }
+  .ai-opt { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; padding: 11px 12px; color: var(--text); }
+  .ai-opt + .ai-opt { border-top: 1px solid var(--line); }
+  .ai-dot { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--line); }
+  .ai-opt[aria-checked=true] .ai-dot { border: 6px solid var(--blue); }
+  .ai-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ai-name { font-size: 15.5px; font-weight: 600; }
+  .ai-desc { font-size: 13px; color: var(--muted); line-height: 1.3; }
+  .ai-tag { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; margin-left: 4px; vertical-align: 1px; background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted); white-space: nowrap; }
+  .ai-tag.free { background: color-mix(in srgb, var(--green) 20%, transparent); color: color-mix(in srgb, var(--green) 70%, var(--text)); }
+  .ai-tag.recommended { background: color-mix(in srgb, var(--blue) 16%, transparent); color: var(--blue); }
+  .ai-tag.warn { background: color-mix(in srgb, var(--orange) 20%, transparent); color: color-mix(in srgb, var(--orange) 75%, var(--text)); }
+  .foot code { font-size: 12px; }
   .foot { font-size: 13px; color: var(--muted); margin: 7px 14px 0; line-height: 1.35; }
   .seg { display: inline-flex; background: var(--bg); border-radius: 9px; padding: 2px; }
   .seg button { padding: 6px 12px; border-radius: 7px; font-size: 14px; font-weight: 500; }
@@ -1497,7 +1518,7 @@ import Layout from "../layouts/Layout.astro";
   interface Prefs {
     theme: "system" | "light" | "dark"; accent: string;
     nudges_enabled: boolean; nudge_interval_days: number; nudges_per_day: number; birthday_lead_days: number;
-    notify_hour: number; timezone: string;
+    notify_hour: number; timezone: string; ai_provider: string;
     chat_start: number; chat_end: number; drive_am_on: boolean; drive_am_start: number; drive_am_end: number;
     drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string;
   }
@@ -1532,7 +1553,58 @@ import Layout from "../layouts/Layout.astro";
     if (!quiet) toast("Saved");
   }
 
+  // ── Settings → AI: pick which AI writes everything ──
+  interface AiInfo { active: string | null; activeName: string; ready: Record<string, boolean> }
+  let aiInfo: AiInfo = { active: null, activeName: "", ready: {} };
+  const AI_OPTS = [
+    { id: "auto", name: "Automatic", tag: "Recommended", desc: "Claude if you've added a Claude key, otherwise the free Llama." },
+    { id: "llama", name: "Llama 3.3", tag: "Free", desc: "Meta's open model, run free by Cloudflare. A solid everyday choice." },
+    { id: "gpt_oss", name: "OpenAI gpt-oss", tag: "Free", desc: "Made by OpenAI, the company behind ChatGPT. Free through Cloudflare — the free ChatGPT option." },
+    { id: "claude", name: "Claude", tag: "Paid", key: "ANTHROPIC_API_KEY", desc: "Anthropic's Claude — the most natural writing. Pay per use with your own key." },
+    { id: "openai", name: "ChatGPT", tag: "Paid", key: "OPENAI_API_KEY", desc: "GPT-5 mini, ChatGPT's model, through OpenAI's API. Pay per use with your own key." },
+  ];
+  function renderAi() {
+    const sel = prefs?.ai_provider || "auto";
+    $("s-ai-list").innerHTML = AI_OPTS.map((o) => {
+      const needsKey = !!o.key && !aiInfo.ready[o.id];
+      const badge = o.tag === "Paid" ? (needsKey ? "Needs key" : "Key added ✓") : o.tag;
+      return `<button type="button" class="ai-opt" role="radio" aria-checked="${o.id === sel}" data-ai="${o.id}">
+        <span class="ai-dot"></span>
+        <span class="ai-txt"><span class="ai-name">${o.name} <em class="ai-tag ${o.tag.toLowerCase()} ${needsKey ? "warn" : ""}">${badge}</em></span>
+        <span class="ai-desc">${o.desc}</span></span></button>`;
+    }).join("");
+    const chosen = AI_OPTS.find((o) => o.id === sel);
+    const fallback = chosen?.key && !aiInfo.ready[sel] ? ` ${chosen.name} needs its key (${chosen.key}) — until it's added, CRMe uses the free Llama.` : "";
+    $("s-ai-now").textContent = `In use right now: ${aiInfo.activeName || "Not connected"}.${fallback}`;
+  }
+  $("s-ai-list").addEventListener("click", async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-ai]");
+    if (!b || b.dataset.ai === prefs?.ai_provider) return;
+    await savePrefs({ ai_provider: b.dataset.ai });
+    const d = await api<{ ai: AiInfo }>("/api/settings");
+    aiInfo = d.ai;
+    renderAi();
+  });
+  $("s-ai-test").addEventListener("click", async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement, out = $("s-ai-result");
+    btn.disabled = true;
+    btn.textContent = "Testing…";
+    out.hidden = true;
+    try {
+      const sel = prefs?.ai_provider && prefs.ai_provider !== "auto" ? prefs.ai_provider : undefined;
+      const r = await api<{ ok: boolean; name?: string; message: string; ms?: number }>("/api/ai/test", { method: "POST", body: JSON.stringify({ engine: sel }) });
+      out.textContent = r.ok ? `✅ ${r.name} works (${((r.ms ?? 0) / 1000).toFixed(1)}s): “${r.message}”` : `⚠️ ${r.name ?? "AI"}: ${r.message}`;
+    } catch {
+      out.textContent = "⚠️ Couldn't reach the AI — try again.";
+    } finally {
+      out.hidden = false;
+      btn.disabled = false;
+      btn.textContent = "Test the selected AI";
+    }
+  });
+
   function fillSettings() {
+    renderAi();
     if (!prefs) return;
     const p = prefs;
     $("s-theme").querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === p.theme)));
@@ -1553,12 +1625,12 @@ import Layout from "../layouts/Layout.astro";
   }
 
   async function loadSettings() {
-    const d = await api<{ prefs: Prefs; name: string; push: { publicKey: string; devices: number }; aiProvider: string }>("/api/settings");
+    const d = await api<{ prefs: Prefs; name: string; push: { publicKey: string; devices: number }; ai: AiInfo }>("/api/settings");
+    aiInfo = d.ai;
     prefs = d.prefs;
     pushKey = d.push.publicKey;
     pushDevices = d.push.devices;
     ($("s-name") as HTMLInputElement).value = d.name;
-    $("s-ai").textContent = d.aiProvider === "claude" ? "Claude" : d.aiProvider === "cloudflare" ? "Free (Cloudflare AI)" : "Not connected";
     applyAppearance(prefs);
     fillSettings();
     updatePushUI();

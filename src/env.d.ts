@@ -4,6 +4,7 @@
 declare namespace Cloudflare {
   interface Env {
     ANTHROPIC_API_KEY?: string;
+    OPENAI_API_KEY?: string; // optional: lets Settings → AI use ChatGPT (paid OpenAI API)
     APP_PASSWORD?: string;
   }
 }

@@ -1,19 +1,25 @@
 import type { APIRoute } from "astro";
 import { getSetting, setSetting } from "../../../lib/db";
-import { aiProvider } from "../../../lib/ai";
+import { AI_NAMES, currentEngine, engineReady } from "../../../lib/ai";
 import { getPrefs, savePrefs, validate } from "../../../lib/prefs";
 import { countSubscriptions, vapidPublicKey } from "../../../lib/webpush";
 import { json } from "../../../lib/http";
 
 /** Everything the Settings screen shows. */
 export const GET: APIRoute = async () => {
-  const [prefs, name, devices, publicKey] = await Promise.all([
+  const [prefs, name, devices, publicKey, engine] = await Promise.all([
     getPrefs(),
     getSetting("owner_name"),
     countSubscriptions(),
     vapidPublicKey(),
+    currentEngine(),
   ]);
-  return json({ prefs, name: name ?? "", push: { publicKey, devices }, aiProvider: aiProvider() });
+  const ai = {
+    active: engine, // what's really running now (after any fallback)
+    activeName: engine ? AI_NAMES[engine] : "Not connected",
+    ready: { llama: engineReady("llama"), gpt_oss: engineReady("gpt_oss"), claude: engineReady("claude"), openai: engineReady("openai") },
+  };
+  return json({ prefs, name: name ?? "", push: { publicKey, devices }, ai });
 };
 
 /** Save a change. Body: any subset of prefs, plus optional `name`. */

@@ -8,17 +8,53 @@ import {
   daysUntilBirthday,
   DEFAULT_CADENCE_DAYS,
   isoDate,
+  getSetting,
+  setSetting,
 } from "./db";
 
 /** The Claude model the bot uses when an ANTHROPIC_API_KEY secret is set. */
 export const MODEL = "claude-opus-5-5";
 
-/** The free Cloudflare Workers AI model used when there's no Anthropic key. Must support JSON mode. */
+/** The free Cloudflare Workers AI model (Meta Llama) — the default and the safety net if another choice fails. */
 export const FREE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+/** OpenAI's open-weight model, also run free by Cloudflare Workers AI ("free ChatGPT" option in Settings → AI). */
+export const GPT_OSS_MODEL = "@cf/openai/gpt-oss-120b";
+/** ChatGPT's model through OpenAI's paid API, used only when chosen in Settings → AI and OPENAI_API_KEY is set. */
+export const OPENAI_MODEL = "gpt-5-mini";
 
-const useClaude = () => !!env.ANTHROPIC_API_KEY;
-export const hasAI = () => useClaude() || !!env.AI;
-export const aiProvider = () => (useClaude() ? "claude" : env.AI ? "cloudflare" : "none");
+/** Settings → AI. "auto" = Claude if its key is set, otherwise the free Llama. Saved as the `ai_provider` setting. */
+export type AiChoice = "auto" | "llama" | "gpt_oss" | "claude" | "openai";
+export type AiEngine = Exclude<AiChoice, "auto">;
+export const AI_CHOICES: AiChoice[] = ["auto", "llama", "gpt_oss", "claude", "openai"];
+export const AI_NAMES: Record<AiEngine, string> = {
+  llama: "Llama 3.3 (free)",
+  gpt_oss: "OpenAI gpt-oss (free)",
+  claude: "Claude",
+  openai: "ChatGPT (GPT-5 mini)",
+};
+
+/** Can this engine run right now? (Free ones need the AI binding; paid ones need their secret key.) */
+export function engineReady(e: AiEngine): boolean {
+  if (e === "claude") return !!env.ANTHROPIC_API_KEY;
+  if (e === "openai") return !!env.OPENAI_API_KEY;
+  return !!env.AI;
+}
+export const hasAI = () => !!env.AI || !!env.ANTHROPIC_API_KEY || !!env.OPENAI_API_KEY;
+
+/** The owner's choice, turned into an engine that can actually run (falls back to the free Llama). */
+export async function currentEngine(): Promise<AiEngine | null> {
+  const saved = (await getSetting("ai_provider")) as AiChoice | null;
+  const choice: AiChoice = saved && AI_CHOICES.includes(saved) ? saved : "auto";
+  const wanted: AiEngine = choice === "auto" ? (env.ANTHROPIC_API_KEY ? "claude" : "llama") : choice;
+  if (engineReady(wanted)) return wanted;
+  for (const e of ["llama", "claude", "openai"] as AiEngine[]) if (engineReady(e)) return e;
+  return null;
+}
+/** "claude" | "cloudflare" | "openai" | "none" — shown in the app. */
+export async function aiProvider() {
+  const e = await currentEngine();
+  return e ? AI_NAMES[e] : "none";
+}
 
 function client() {
   return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
@@ -141,9 +177,74 @@ export interface ChatResult {
   reminders: { contact_name: string; text: string; date: string }[];
 }
 
-/** Ask the AI for a JSON object matching `schema` — Claude if a key is set, otherwise free Workers AI. */
-async function askJSON<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object): Promise<T> {
-  return useClaude() ? askClaude<T>(system, messages, schema) : askWorkersAI<T>(system, messages, schema);
+/**
+ * Ask the AI for a JSON object matching `schema`, using the engine chosen in Settings → AI.
+ * If that engine fails (key removed, outage, bad JSON), it falls back to the free Llama so the app keeps working.
+ */
+async function askJSON<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object, engine?: AiEngine): Promise<T> {
+  const e = engine ?? (await currentEngine());
+  if (!e) throw new Error("No AI connected");
+  try {
+    return await runEngine<T>(e, system, messages, schema);
+  } catch (err) {
+    if (engine || e === "llama" || !env.AI) throw err;
+    console.warn(`AI engine ${e} failed, falling back to free Llama:`, err);
+    return runEngine<T>("llama", system, messages, schema);
+  }
+}
+
+function runEngine<T>(e: AiEngine, system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object) {
+  if (e === "claude") return askClaude<T>(system, messages, schema);
+  if (e === "openai") return askOpenAI<T>(system, messages, schema);
+  return askWorkersAI<T>(system, messages, schema, e === "gpt_oss" ? GPT_OSS_MODEL : FREE_MODEL);
+}
+
+/** Pull the text out of any Workers AI / OpenAI-style result shape. */
+function textOf(result: any): unknown {
+  if (result?.response !== undefined && result?.response !== null) return result.response;
+  const c = result?.choices?.[0]?.message?.content;
+  if (c) return c;
+  if (Array.isArray(result?.output)) {
+    const parts: string[] = [];
+    for (const o of result.output) {
+      if (o?.type === "message" && Array.isArray(o.content)) for (const p of o.content) if (typeof p?.text === "string") parts.push(p.text);
+    }
+    if (parts.length) return parts.join("");
+  }
+  return result?.output_text ?? "";
+}
+
+/** Parse JSON even if the model wrapped it in ``` fences or added a sentence around it. */
+function parseLooseJSON(raw: unknown): any {
+  if (raw && typeof raw === "object") return raw;
+  const s = String(raw ?? "").trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
+  try {
+    return JSON.parse(s);
+  } catch {
+    const a = s.indexOf("{"), b = s.lastIndexOf("}");
+    if (a >= 0 && b > a) return JSON.parse(s.slice(a, b + 1));
+    throw new Error("AI returned no JSON");
+  }
+}
+
+/** ChatGPT through OpenAI's API (paid; needs the OPENAI_API_KEY secret). */
+async function askOpenAI<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object): Promise<T> {
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENAI_API_KEY}` },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      reasoning_effort: "low",
+      max_completion_tokens: 4000,
+      messages: [
+        { role: "system", content: system },
+        ...messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content : "" })),
+      ],
+      response_format: { type: "json_schema", json_schema: { name: "crme_reply", schema, strict: false } },
+    }),
+  });
+  if (!res.ok) throw new Error(`OpenAI error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  return fillDefaults(parseLooseJSON(textOf(await res.json())), schema) as T;
 }
 
 async function askClaude<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object): Promise<T> {
@@ -191,27 +292,70 @@ function emptyToNull(value: any): any {
   return value === "" ? null : value;
 }
 
-async function askWorkersAI<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object): Promise<T> {
-  const result: any = await (env.AI as any).run(FREE_MODEL, {
-    messages: [
-      { role: "system", content: `${system}\n\nRespond ONLY with a JSON object matching the required schema.` },
-      ...messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content : "" })),
-    ],
-    response_format: { type: "json_schema", json_schema: simplifySchema(schema) },
-    max_tokens: 1500,
-    temperature: 0.4,
-  });
-  const raw = result?.response;
-  const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-  if (!parsed || typeof parsed !== "object") throw new Error("Workers AI returned no JSON");
-  const data = emptyToNull(parsed);
+async function askWorkersAI<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object, model = FREE_MODEL): Promise<T> {
+  const simple = simplifySchema(schema);
+  const chat = (sys: string) => [
+    { role: "system", content: sys },
+    ...messages.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content : "" })),
+  ];
+  const strict = `${system}\n\nRespond ONLY with a JSON object matching the required schema.`;
+  // gpt-oss is a "thinking" model: keep its thinking short, and if it rejects JSON mode, ask for JSON in the prompt.
+  const attempts: object[] =
+    model === GPT_OSS_MODEL
+      ? [
+          { messages: chat(strict), response_format: { type: "json_schema", json_schema: simple }, reasoning: { effort: "low" }, max_tokens: 3000 },
+          { messages: chat(`${strict}\nJSON schema:\n${JSON.stringify(simple)}`), reasoning: { effort: "low" }, max_tokens: 3000 },
+          { messages: chat(`${strict}\nJSON schema:\n${JSON.stringify(simple)}`) },
+        ]
+      : [{ messages: chat(strict), response_format: { type: "json_schema", json_schema: simple }, max_tokens: 1500, temperature: 0.4 }];
+  let parsed: any = null;
+  let lastErr: unknown = null;
+  for (const input of attempts) {
+    try {
+      parsed = parseLooseJSON(textOf(await (env.AI as any).run(model, input)));
+      if (parsed && typeof parsed === "object") break;
+    } catch (err) {
+      lastErr = err;
+      parsed = null;
+    }
+  }
+  if (!parsed || typeof parsed !== "object") throw lastErr ?? new Error("Workers AI returned no JSON");
+  return fillDefaults(emptyToNull(parsed), schema) as T;
+}
+
+/** Fill in anything the model left out so the rest of the app can rely on it. */
+function fillDefaults(data: any, schema: object): any {
   // Fill in any arrays the model left out so the rest of the app can rely on them.
+  if (!data || typeof data !== "object") throw new Error("AI returned no JSON");
   for (const key of ["notes", "contact_updates", "new_contacts", "caught_up_with", "reminders"]) {
     if (key in (schema as any).properties && !Array.isArray(data[key])) data[key] = [];
   }
   for (const u of data.contact_updates ?? []) if (!Array.isArray(u.add_interests)) u.add_interests = [];
   if ("reply" in (schema as any).properties && typeof data.reply !== "string") data.reply = "Got it! 📝";
-  return data as T;
+  return data;
+}
+
+/** Settings → AI → "Test": a tiny real request to one engine. Saves the result as `last_ai_test:<engine>`. */
+export async function testEngine(e: AiEngine) {
+  const t0 = Date.now();
+  let out: { ok: boolean; engine: AiEngine; name: string; message: string; ms: number };
+  if (!engineReady(e)) {
+    out = { ok: false, engine: e, name: AI_NAMES[e], message: e === "claude" ? "No ANTHROPIC_API_KEY added yet." : e === "openai" ? "No OPENAI_API_KEY added yet." : "Cloudflare AI isn't connected.", ms: 0 };
+  } else {
+    try {
+      const r = await askJSON<{ message: string }>(
+        "You are CRMe, a friendly personal-relationship assistant. Write a short, upbeat one-sentence check-in nudge about a friend named Sam who just got back from a ski trip.",
+        [{ role: "user", content: "Write it." }],
+        NUDGE_SCHEMA,
+        e,
+      );
+      out = { ok: !!r?.message, engine: e, name: AI_NAMES[e], message: String(r?.message ?? "(empty)"), ms: Date.now() - t0 };
+    } catch (err) {
+      out = { ok: false, engine: e, name: AI_NAMES[e], message: String((err as Error)?.message ?? err).slice(0, 300), ms: Date.now() - t0 };
+    }
+  }
+  await setSetting(`last_ai_test:${e}`, JSON.stringify({ ...out, at: new Date().toISOString() }));
+  return out;
 }
 
 /**

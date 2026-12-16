@@ -31,7 +31,7 @@ export const GET: APIRoute = async () => {
   ]);
   return json({
     aiEnabled: hasAI(),
-    aiProvider: aiProvider(),
+    aiProvider: await aiProvider(),
     groups,
     contacts: contacts.map((c) => {
       const group_ids = memberships.get(c.id) ?? [];

@@ -43,8 +43,13 @@ app in a working, deployed-ready state.
   (`renderThreads`: only that group's people, incl. members with no messages yet; header shows "● Group"), with a search bar (people by
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
   a general "CRMe" thread (`contact_id IS NULL`). Tapping a person on the circle or a row opens the chat screen.
-- **AI bot** (`src/lib/ai.ts`): uses **free Cloudflare Workers AI** (`FREE_MODEL`, Llama 3.3 70B, JSON mode) by
-  default; switches to **Claude** automatically if the `ANTHROPIC_API_KEY` secret is set. Either way it returns a JSON reply that also
+- **AI bot** (`src/lib/ai.ts`): **Settings → AI** (pref `ai_provider`, pane `data-pane="ai"`, `renderAi`) picks the engine:
+  `auto` (Claude if `ANTHROPIC_API_KEY` set, else Llama) · `llama` (free Workers AI `FREE_MODEL` Llama 3.3) ·
+  `gpt_oss` (free Workers AI `GPT_OSS_MODEL` `@cf/openai/gpt-oss-120b` — the "free ChatGPT" option; there is NO free
+  ChatGPT API) · `claude` (paid key) · `openai` (ChatGPT `OPENAI_MODEL` gpt-5-mini via fetch, paid `OPENAI_API_KEY`).
+  `currentEngine()` resolves the choice; `askJSON` falls back to free Llama if the engine fails. Test: Settings → AI →
+  "Test the selected AI" (`/api/ai/test`, `testEngine`, result saved as `last_ai_test:<engine>`), or set the
+  `run_ai_test` setting (e.g. "gpt_oss,llama") in prod and the next hourly run tests them. Either way it returns a JSON reply that also
   extracts notes, profile updates (birthday, interests), new contacts and "caught up with" people.
   `src/pages/api/chat.ts` saves those to the database.
 - **Nudges / check-ins** (`src/lib/nudges.ts`): every `nudge_interval_days` (Settings), when the app opens or from
@@ -208,6 +213,7 @@ Never drop tables or delete owner data without explicit confirmation — this is
 ## Secrets (set by the owner in the Cloudflare dashboard, never in code)
 Workers & Pages → `crme` → Settings → Variables and Secrets:
 - `ANTHROPIC_API_KEY` — OPTIONAL, from console.anthropic.com (paid). If set, Claude replaces the free AI.
+- `OPENAI_API_KEY` — OPTIONAL, from platform.openai.com (paid). Used only if Settings → AI = ChatGPT.
 - `APP_PASSWORD` — OPTIONAL legacy login password (the owner normally creates an account in the app instead)
 When you add a new secret, also add it to the `Cloudflare.Env` interface in `src/env.d.ts`.
 

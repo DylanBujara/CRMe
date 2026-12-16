@@ -10,6 +10,7 @@ import {
   unreadBotMessagesSince,
 } from "./db";
 import { runDailyNudges, sendSampleCheckin } from "./nudges";
+import { type AiEngine, testEngine } from "./ai";
 import { availabilityOn, checkinHour, getPrefs, localNow } from "./prefs";
 import { countSubscriptions, sendToAll } from "./webpush";
 
@@ -54,6 +55,15 @@ export async function runScheduled(now = new Date()) {
   if (await getSetting("send_sample_push")) {
     await deleteSetting("send_sample_push");
     console.log("Sample check-in", await sendSampleCheckin());
+  }
+
+  // 0b) AI test requested (the `run_ai_test` setting = comma list like "gpt_oss,llama") — results saved as last_ai_test:*
+  const tests = await getSetting("run_ai_test");
+  if (tests) {
+    await deleteSetting("run_ai_test");
+    for (const e of tests.split(",").map((s) => s.trim()) as AiEngine[]) {
+      if (["llama", "gpt_oss", "claude", "openai"].includes(e)) console.log("AI test", await testEngine(e));
+    }
   }
 
   // 1) Time-sensitive heads-up (+ reminders due today)

@@ -27,6 +27,8 @@ export const DEFAULT_PREFS = {
   drive_pm_end: 1080,
   /** One digit per day Mon→Sun: 0 = busy, 1 = some time, 2 = free. */
   week_availability: "1111122",
+  // AI (Settings → AI): auto | llama | gpt_oss | claude | openai — see AI_CHOICES in ai.ts
+  ai_provider: "auto",
   // Notifications
   notify_hour: 9, // local hour (0-23) for the daily push notification
   timezone: "UTC", // IANA name, sent by the browser
@@ -48,6 +50,7 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
   if (["system", "light", "dark"].includes(p.theme as string)) out.theme = p.theme;
   if (typeof p.accent === "string" && HEX.test(p.accent)) out.accent = p.accent.toLowerCase();
   if (typeof p.nudges_enabled === "boolean") out.nudges_enabled = p.nudges_enabled;
+  if (["auto", "llama", "gpt_oss", "claude", "openai"].includes(p.ai_provider as string)) out.ai_provider = p.ai_provider;
   for (const k of ["drive_am_on", "drive_pm_on"] as const) if (typeof p[k] === "boolean") out[k] = p[k];
   if (typeof p.week_availability === "string" && /^[012]{7}$/.test(p.week_availability)) out.week_availability = p.week_availability;
   const ranges: [keyof Prefs, number, number][] = [
