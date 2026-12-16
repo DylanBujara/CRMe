@@ -50,7 +50,8 @@ app in a working, deployed-ready state.
   `currentEngine()` resolves the choice; `askJSON` falls back to free Llama if the engine fails. Test: Settings → AI →
   "Test the selected AI" (`/api/ai/test`, `testEngine`, result saved as `last_ai_test:<engine>`), or set the
   `run_ai_test` setting (e.g. "gpt_oss,llama") in prod and the next hourly run tests them. Either way it returns a JSON reply that also
-  extracts notes, profile updates (birthday, interests), new contacts and "caught up with" people.
+  extracts notes, profile updates (birthday, interests, short relationship label), reminders and "caught up with"
+  people. It NEVER adds new people (owner's request, Dec 2026) — people are only added with the + button / imports.
   `src/pages/api/chat.ts` saves those to the database.
 - **Nudges / check-ins** (`src/lib/nudges.ts`): every `nudge_interval_days` (Settings), when the app opens or from
   the hourly job, the bot posts up to `nudges_per_day` (slider, max per run) check-in questions, saved as messages

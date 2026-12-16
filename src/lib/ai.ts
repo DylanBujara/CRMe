@@ -87,7 +87,7 @@ Your jobs:
 1. When the user tells you news about someone (what they did recently, what they're working on, future plans, life events, interests, birthdays), record it as notes and reply briefly, like a friend texting back.
 2. Ask ONE natural follow-up question that helps the user stay in touch or remember more (e.g. "Did Marsha end up getting that job?", "Want a reminder to text her before the trip?"). Base it on what you know about the person. If the user just answers "yes"/"ok" to your offer, do the thing (e.g. save the reminder) instead of asking again.
 4. Reminders: when the user asks to be reminded of something (or says yes to your offer of a reminder), add it to "reminders" with the exact date. CRMe will send them a notification on that day at REMINDER_TIME and post it in that person's chat. Confirm it in your reply with the day and time (e.g. "Done — I'll remind you tomorrow at 6pm to call Dan 👍"). NEVER promise to remind, text or notify the user any other way, and never claim a reminder exists unless you add it here.
-3. If the user mentions a person who isn't in their circles yet, offer to add them, and add them via new_contacts if the user clearly wants that or gives details like relationship/group/birthday. Put them in the best-matching group from the user's groups.
+3. NEVER add people to the user's contacts — the user adds people themselves with the + button. Don't offer to add someone or ask "should I add them?". If a new person comes up (e.g. a friend's partner), just keep it as part of the note about the contact this is about.
 
 Style: text-message length (1-3 short sentences), friendly, no markdown headings, no bullet lists unless asked. Emoji sparingly.
 
@@ -105,7 +105,7 @@ const nullableString = { anyOf: [{ type: "string" }, { type: "null" }] };
 const CHAT_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["reply", "notes", "contact_updates", "new_contacts", "caught_up_with"],
+  required: ["reply", "notes", "contact_updates", "caught_up_with"],
   properties: {
     reply: { type: "string", description: "Your text-message reply to the user." },
     notes: {
@@ -136,21 +136,6 @@ const CHAT_SCHEMA = {
         },
       },
     },
-    new_contacts: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["name", "group", "birthday", "relationship", "interests"],
-        properties: {
-          name: { type: "string" },
-          group: { type: "string", description: "Name of one of the user's groups (see Groups list), or \"\" if unsure." },
-          birthday: nullableString,
-          relationship: { type: "string" },
-          interests: { type: "string" },
-        },
-      },
-    },
     caught_up_with: { type: "array", items: { type: "string" } },
     reminders: {
       type: "array",
@@ -172,7 +157,6 @@ export interface ChatResult {
   reply: string;
   notes: { contact_name: string; kind: string; content: string; event_date: string | null }[];
   contact_updates: { contact_name: string; birthday: string | null; add_interests: string[]; relationship: string | null }[];
-  new_contacts: { name: string; group: string | null; birthday: string | null; relationship: string; interests: string }[];
   caught_up_with: string[];
   reminders: { contact_name: string; text: string; date: string }[];
 }
@@ -327,7 +311,7 @@ async function askWorkersAI<T>(system: string, messages: Anthropic.Beta.BetaMess
 function fillDefaults(data: any, schema: object): any {
   // Fill in any arrays the model left out so the rest of the app can rely on them.
   if (!data || typeof data !== "object") throw new Error("AI returned no JSON");
-  for (const key of ["notes", "contact_updates", "new_contacts", "caught_up_with", "reminders"]) {
+  for (const key of ["notes", "contact_updates", "caught_up_with", "reminders"]) {
     if (key in (schema as any).properties && !Array.isArray(data[key])) data[key] = [];
   }
   for (const u of data.contact_updates ?? []) if (!Array.isArray(u.add_interests)) u.add_interests = [];

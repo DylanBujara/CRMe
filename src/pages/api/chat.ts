@@ -4,8 +4,6 @@ import {
   addNote,
   goalOf,
   contactGroupMap,
-  createContact,
-  findGroupByName,
   listGroups,
   findContactByName,
   getContact,
@@ -77,15 +75,8 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ messages: [userMessage, reply], changes: { notes: 0, newContacts: [] } });
   }
 
-  // 1) New people
+  // (People are never added automatically from chat — the owner adds them with the + button.)
   const newContacts: string[] = [];
-  for (const nc of result.new_contacts) {
-    if (!nc.name.trim() || (await findContactByName(nc.name))) continue;
-    // Put them in the group the AI picked; otherwise "Friends" if it exists.
-    const group = (nc.group && (await findGroupByName(nc.group))) || (await findGroupByName("Friends"));
-    await createContact({ ...nc, groupIds: group ? [group.id] : [] });
-    newContacts.push(nc.name);
-  }
 
   // Resolve a name the AI used → contact (defaults to this thread's person)
   const resolve = async (name: string) => (name ? await findContactByName(name) : null) ?? focus;
@@ -96,7 +87,9 @@ export const POST: APIRoute = async ({ request }) => {
     if (!c) continue;
     const fields: Record<string, string> = {};
     if (u.birthday) fields.birthday = u.birthday;
-    if (u.relationship) fields.relationship = u.relationship;
+    // A relationship is a short label ("Sister", "Coworker") — ignore anything long or that looks like the bot's reply
+    const rel = u.relationship?.trim() ?? "";
+    if (rel && rel.length <= 30 && !/[?!:)]/.test(rel) && !result.reply.includes(rel)) fields.relationship = rel;
     if (u.add_interests.length) {
       const existing = c.interests.split(",").map((s) => s.trim()).filter(Boolean);
       const merged = [...new Set([...existing, ...u.add_interests.map((s) => s.trim())])];
