@@ -100,7 +100,8 @@ async function pickPeople(
 
     if (bday !== null && bday <= prefs.birthday_lead_days) {
       if (lastAsked) continue; // already asked about them this week — don't repeat the birthday reminder
-      scored.push({ contact: c, score: 1000 - bday, kind: "birthday", reason: bday === 0 ? "birthday is TODAY" : bday === 1 ? "birthday tomorrow" : `birthday in ${bday} days` });
+      const day = new Date(Date.parse(`${today}T12:00:00Z`) + bday * 86_400_000).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+      scored.push({ contact: c, score: 1000 - bday, kind: "birthday", reason: bday === 0 ? "birthday is TODAY" : bday === 1 ? "birthday tomorrow" : `birthday in ${bday} days (${day}) — suggest planning a message or gift` });
     } else if (past) {
       const w = when(past.event_date, today);
       scored.push({ contact: c, score: 900, kind: "after", noteId: past.id, event: { content: past.content, when: w },
@@ -143,7 +144,7 @@ function templateNudge(p: Chosen, notes: Note[]) {
   if (p.kind === "birthday") {
     if (p.reason === "birthday is TODAY") return `🎂 It's ${n}'s birthday today! Have you sent a message yet?`;
     if (p.reason === "birthday tomorrow") return `🎂 ${n}'s birthday is tomorrow — want to send something in the morning?`;
-    return `🎂 ${n}'s ${p.reason.replace("birthday in", "birthday is in")} — any plans to celebrate?`;
+    return `🎂 ${n}'s birthday is ${p.reason.replace(/^birthday in (\d+ days) \((.+?)\).*$/, "on $2 (in $1)")} — any plans to celebrate?`;
   }
   if (p.kind === "after" && p.event) return `${n}: “${trim(p.event.content)}” was ${p.event.when}. How did it go?`;
   if (p.kind === "before" && p.event) return `Heads-up: ${n} — “${trim(p.event.content)}” ${p.event.when}. Send a quick text before?`;
@@ -161,10 +162,15 @@ async function createCheckins(picked: Chosen[], groups: Group[], memberships: Ma
     let message = "";
     if (hasAI()) {
       try {
-        message = await writeNudge(
-          { contact: p.contact, notes, reason: p.reason, groups: groups.filter((g) => ids.includes(g.id)).map((g) => g.name), cadence: goalOf(p.contact) },
-          today,
-        );
+        const input = { contact: p.contact, notes, reason: p.reason, groups: groups.filter((g) => ids.includes(g.id)).map((g) => g.name), cadence: goalOf(p.contact) };
+        // Two tries: the quality gate in writeNudge rejects vague or nameless messages
+        for (let i = 0; i < 2 && !message; i++) {
+          try {
+            message = await writeNudge(input, today);
+          } catch (err) {
+            console.error("AI check-in rejected/failed", err);
+          }
+        }
       } catch (err) {
         console.error("AI check-in failed, using a template", err);
       }

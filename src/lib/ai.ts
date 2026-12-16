@@ -441,8 +441,11 @@ Good examples:
     [{ role: "user", content: describeContact(p.contact, p.notes, p.groups, p.cadence) }],
     NUDGE_SCHEMA,
   );
-  const msg = String(result?.message ?? "").trim().replace(/^"|"$/g, "");
+  const msg = String(result?.message ?? "").trim().replace(/^["“]|["”]$/g, "");
+  // Quality gate: must name the person (the free models sometimes shorten "Michael" to "M") and stay short.
   if (!msg) throw new Error("Empty check-in from AI");
+  if (!msg.toLowerCase().includes(first.toLowerCase())) throw new Error(`Check-in doesn't name ${first}: ${msg}`);
+  if (msg.length > 220) throw new Error("Check-in too long");
   return msg;
 }
 
