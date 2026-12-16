@@ -220,11 +220,31 @@ export async function listNotes(contactId: number, limit = 50): Promise<Note[]> 
   return results;
 }
 
+/** A real calendar date "YYYY-MM-DD", or null (the AI sometimes sends "null", ":null", "" or other junk). */
+export function isoDate(v: unknown): string | null {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  return Number.isNaN(Date.parse(`${v}T12:00:00Z`)) ? null : v;
+}
+/** SQL filter: only notes whose event_date is a real date (older rows may hold junk text like ":null"). */
+const REAL_DATE = "n.event_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'";
+
 export async function addNote(contactId: number, kind: string, content: string, eventDate: string | null) {
   await db()
     .prepare("INSERT INTO notes (contact_id, kind, content, event_date) VALUES (?, ?, ?, ?)")
-    .bind(contactId, kind, content, eventDate)
+    .bind(contactId, kind, content, isoDate(eventDate))
     .run();
+}
+
+/** Notes dated between two days (inclusive), with the person's name — events to ask about and reminders. */
+export async function datedNotes(fromIso: string, toIso: string) {
+  const { results } = await db()
+    .prepare(
+      `SELECT n.id, n.contact_id, n.kind, n.content, n.event_date, c.name FROM notes n JOIN contacts c ON c.id = n.contact_id
+       WHERE ${REAL_DATE} AND n.event_date BETWEEN ? AND ? ORDER BY n.event_date, n.id`,
+    )
+    .bind(fromIso, toIso)
+    .all<{ id: number; contact_id: number; kind: string; content: string; event_date: string; name: string }>();
+  return results;
 }
 
 export async function deleteNote(id: number) {
@@ -280,6 +300,10 @@ export async function listThreads(): Promise<ThreadSummary[]> {
 export async function getSetting(key: string): Promise<string | null> {
   const row = await db().prepare("SELECT value FROM settings WHERE key = ?").bind(key).first<{ value: string }>();
   return row?.value ?? null;
+}
+
+export async function deleteSetting(key: string) {
+  await db().prepare("DELETE FROM settings WHERE key = ?").bind(key).run();
 }
 
 export async function setSetting(key: string, value: string) {
@@ -357,8 +381,9 @@ export async function upcomingEvents(todayIso: string): Promise<Map<number, { da
   const { results } = await db()
     .prepare(
       `SELECT n.contact_id, n.event_date AS date, n.content FROM notes n
-       WHERE n.event_date >= ?1
+       WHERE ${REAL_DATE} AND n.event_date >= ?1
          AND n.id = (SELECT m.id FROM notes m WHERE m.contact_id = n.contact_id AND m.event_date >= ?1
+                     AND m.event_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
                      ORDER BY m.event_date, m.id LIMIT 1)`,
     )
     .bind(todayIso)

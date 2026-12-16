@@ -53,7 +53,17 @@ app in a working, deployed-ready state.
   Check-ins sliders, 0-7). `pickPeople` counts this week's check-ins against every group the person is in and fills
   each group's remaining number with its most-overdue members; birthdays within `birthday_lead_days` always get
   through (once — not repeated within the week); nobody is asked about twice within 3 days; people in no group get
-  1 a week once overdue. Uses the AI if available, otherwise template messages.
+  1 a week once overdue. **Priority order** (`pickPeople`): birthdays → "how did it go?" for a dated note
+  (trip, wedding…) from the last 5 days with nothing logged since → heads-up for one in the next 2 days → overdue/group
+  quotas. Each event is asked about once (`settings` `asked_note:<noteId>`). Messages are written ONE person at a time
+  by `writeNudge` (ai.ts: specific, ≤22 words, first names, bans "it's been a while"); templates use the event or the
+  latest note if AI fails. **Sample**: Settings → Notifications → "Send me a sample check-in" (`/api/push/sample`,
+  `sendSampleCheckin`), or set the `send_sample_push` setting to any value in the prod DB and the next hourly run sends
+  one and deletes the flag (use this when the owner asks you to "send me a test check-in").
+- **Reminders**: the chat AI returns `reminders` ({contact_name, text, date}); saved as notes with kind `reminder`
+  + event_date. At `notify_hour` on that day the heads-up push includes "⏰ …" and a "⏰ Reminder: …" message is
+  posted in that person's chat. The prompt forbids promising reminders any other way. `isoDate()` in db.ts rejects
+  junk dates (old rows contain "null"/":null" text — queries filter with a GLOB on real dates).
 - **Phone contacts, calls & texts**: the **+** sheet can import people. Android Chrome: the Contact Picker API
   ("Choose from my contacts", `navigator.contacts.select`, shown only when supported). iPhone (no picker by default):
   "Import a contact card" = a .vcf file shared from Contacts (parsed in the browser by `src/lib/vcard.ts`; iPhone's

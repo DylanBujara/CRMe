@@ -7,6 +7,7 @@ import {
   daysSince,
   daysUntilBirthday,
   DEFAULT_CADENCE_DAYS,
+  isoDate,
 } from "./db";
 
 /** The Claude model the bot uses when an ANTHROPIC_API_KEY secret is set. */
@@ -37,7 +38,7 @@ export function describeContact(c: Contact, notes: Note[], groups: string[] = []
   if (notes.length) {
     lines.push("Notes (newest first):");
     for (const n of notes.slice(0, 25)) {
-      lines.push(`- [${n.created_at.slice(0, 10)}] (${n.kind}${n.event_date ? `, for ${n.event_date}` : ""}) ${n.content}`);
+      lines.push(`- [${n.created_at.slice(0, 10)}] (${n.kind}${isoDate(n.event_date) ? `, for ${n.event_date}` : ""}) ${n.content}`);
     }
   }
   return lines.join("\n");
@@ -48,7 +49,8 @@ The user keeps track of their family, inner circle and friends by texting you.
 
 Your jobs:
 1. When the user tells you news about someone (what they did recently, what they're working on, future plans, life events, interests, birthdays), record it as notes and reply briefly, like a friend texting back.
-2. Ask ONE natural follow-up question that helps the user stay in touch or remember more (e.g. "Did Marsha end up getting that job?", "Want a reminder to text her before the trip?"). Base it on what you know about the person.
+2. Ask ONE natural follow-up question that helps the user stay in touch or remember more (e.g. "Did Marsha end up getting that job?", "Want a reminder to text her before the trip?"). Base it on what you know about the person. If the user just answers "yes"/"ok" to your offer, do the thing (e.g. save the reminder) instead of asking again.
+4. Reminders: when the user asks to be reminded of something (or says yes to your offer of a reminder), add it to "reminders" with the exact date. CRMe will send them a notification on that day at REMINDER_TIME and post it in that person's chat. Confirm it in your reply with the day and time (e.g. "Done — I'll remind you tomorrow at 6pm to call Dan 👍"). NEVER promise to remind, text or notify the user any other way, and never claim a reminder exists unless you add it here.
 3. If the user mentions a person who isn't in their circles yet, offer to add them, and add them via new_contacts if the user clearly wants that or gives details like relationship/group/birthday. Put them in the best-matching group from the user's groups.
 
 Style: text-message length (1-3 short sentences), friendly, no markdown headings, no bullet lists unless asked. Emoji sparingly.
@@ -57,7 +59,7 @@ Data rules:
 - Only extract notes for facts the user actually stated. Write notes in third person, short and specific ("Started a new job at Stripe as a designer").
 - Use the exact contact name from the known contacts list when possible.
 - kind is one of: update, work, plan, interest, life_event, note.
-- event_date: ISO date (YYYY-MM-DD) if the note refers to a specific date, otherwise null.
+- event_date: ONLY for something happening on a specific day (a trip, wedding, interview, party, game, move, surgery…): its ISO date YYYY-MM-DD, worked out from today's date ("tomorrow", "Tuesday", "next weekend" → the actual date; a trip's START date). For general news or feelings ("stressed with work", "likes hiking", "started a job months ago") use null — never just today's date. CRMe uses these dates to ask the user "how did it go?" afterwards.
 - birthday format: "MM-DD" or "YYYY-MM-DD", or null when not mentioned.
 - caught_up_with: names of people the user has clearly been in touch with / heard news from in this message.
 - Leave arrays empty when nothing applies.`;
@@ -114,6 +116,19 @@ const CHAT_SCHEMA = {
       },
     },
     caught_up_with: { type: "array", items: { type: "string" } },
+    reminders: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["contact_name", "text", "date"],
+        properties: {
+          contact_name: { type: "string", description: "Who it's about (exact contact name), or \"\" for the person this chat is about." },
+          text: { type: "string", description: "Short reminder for the user, e.g. \"Call Dan\"" },
+          date: { type: "string", description: "YYYY-MM-DD" },
+        },
+      },
+    },
   },
 } as const;
 
@@ -123,6 +138,7 @@ export interface ChatResult {
   contact_updates: { contact_name: string; birthday: string | null; add_interests: string[]; relationship: string | null }[];
   new_contacts: { name: string; group: string | null; birthday: string | null; relationship: string; interests: string }[];
   caught_up_with: string[];
+  reminders: { contact_name: string; text: string; date: string }[];
 }
 
 /** Ask the AI for a JSON object matching `schema` — Claude if a key is set, otherwise free Workers AI. */
@@ -190,7 +206,7 @@ async function askWorkersAI<T>(system: string, messages: Anthropic.Beta.BetaMess
   if (!parsed || typeof parsed !== "object") throw new Error("Workers AI returned no JSON");
   const data = emptyToNull(parsed);
   // Fill in any arrays the model left out so the rest of the app can rely on them.
-  for (const key of ["notes", "contact_updates", "new_contacts", "caught_up_with", "nudges"]) {
+  for (const key of ["notes", "contact_updates", "new_contacts", "caught_up_with", "reminders"]) {
     if (key in (schema as any).properties && !Array.isArray(data[key])) data[key] = [];
   }
   for (const u of data.contact_updates ?? []) if (!Array.isArray(u.add_interests)) u.add_interests = [];
@@ -210,14 +226,17 @@ export async function chat(opts: {
   groupNames: string[]; // all of the user's groups
   groupsOf: (contactId: number) => string[];
   cadenceOf: (contactId: number) => number;
+  today: string; // the owner's local date, YYYY-MM-DD
+  reminderTime: string; // e.g. "6pm" — when reminders are sent (Settings → Notifications)
 }): Promise<ChatResult> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = opts.today;
+  const weekday = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
   const roster = opts.allContacts
     .map((c) => `- ${c.name} (${[opts.groupsOf(c.id).join(", "), c.relationship, c.birthday ? `bday ${c.birthday}` : ""].filter(Boolean).join(", ")})`)
     .join("\n");
 
   const context = [
-    `Today is ${today}.`,
+    `Today is ${weekday}, ${today}.`,
     `The user's groups: ${opts.groupNames.join(", ") || "(none)"}`,
     `Known contacts:\n${roster || "(none yet)"}`,
     opts.focus
@@ -234,44 +253,53 @@ export async function chat(opts: {
   }
   while (messages.length && messages[0].role !== "user") messages.shift();
 
-  return askJSON<ChatResult>(`${SYSTEM_PROMPT}\n\n---\n${context}`, messages, CHAT_SCHEMA);
+  const result = await askJSON<ChatResult>(`${SYSTEM_PROMPT.replace("REMINDER_TIME", opts.reminderTime)}\n\n---\n${context}`, messages, CHAT_SCHEMA);
+  if (!Array.isArray(result.reminders)) result.reminders = [];
+  return result;
 }
 
 const NUDGE_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["nudges"],
-  properties: {
-    nudges: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["contact_id", "message"],
-        properties: { contact_id: { type: "integer" }, message: { type: "string" } },
-      },
-    },
-  },
+  required: ["message"],
+  properties: { message: { type: "string" } },
 } as const;
 
-/** Write a short check-in question for each person (the bot's proactive prompts). */
-export async function writeNudges(
-  people: { contact: Contact; notes: Note[]; reason: string; groups: string[]; cadence: number }[],
-): Promise<{ contact_id: number; message: string }[]> {
-  const today = new Date().toISOString().slice(0, 10);
-  const system = `You are CRMe, a warm personal-relationship assistant inside a texting app. Today is ${today}.
-For each person below, write ONE short text message (1-2 sentences) to the user that prompts them to catch up or share an update about that person.
-Make it specific: reference a recent note, a plan whose date is near or has passed ("How did Sam's marathon go?"), an interest, or an upcoming birthday.
-If you know little about the person, ask an easy open question about what they've been up to. Friendly tone, emoji sparingly.`;
-  const body = people
-    .map((p) => `contact_id ${p.contact.id} — reason: ${p.reason}\n${describeContact(p.contact, p.notes, p.groups, p.cadence)}`)
-    .join("\n\n");
-  const result = await askJSON<{ nudges: { contact_id: number; message: string }[] }>(
+/**
+ * Write ONE check-in for the owner about one person (the bot's proactive prompts, also sent as push notifications).
+ * `reason` says why now: an event that just happened ("how did it go?"), one coming up, a birthday, or overdue.
+ */
+export async function writeNudge(
+  p: { contact: Contact; notes: Note[]; reason: string; groups: string[]; cadence: number },
+  today: string,
+): Promise<string> {
+  const first = p.contact.name.split(/\s+/)[0];
+  const weekday = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  const system = `You are CRMe, the user's personal-relationship assistant inside a texting app. Today is ${weekday}, ${today}.
+Write ONE short check-in text TO the user ABOUT their contact ${first}. It also shows as a phone notification, so it must grab attention in one glance.
+
+Why this check-in is being sent now: ${p.reason}
+
+Rules:
+- Lead with the most specific, timely detail you have — the event in the reason first, otherwise the freshest note. Use real details (names, places, the event).
+- Then ask ONE easy question the user can answer in a few words, OR suggest one concrete action (send ${first} a quick text, call on a drive).
+- Use the first name "${first}" only. Max 22 words. Casual, warm, like a friend texting; at most one emoji. No greetings like "Hey there".
+- NEVER write generic lines like "It's been a while", "what's ${first} been up to lately?" or "How are things with ${first}?" when there are notes. Only if there are no notes at all, ask one easy specific question (what they're working on, any plans coming up).
+- Never invent facts that aren't in the notes.
+
+Good examples:
+"How'd the wedding go? Did Milly's bow tie steal the show? 🎩"
+"Jessica's Florida work trip should be wrapping up — any word from Salesforce on that 2nd interview?"
+"Khaleel flies to Florida on the 21st ✈️ Want to send him a quick 'have fun' text before he goes?"
+"Did you and Dan get that beer when he was home? How's Moncton treating him?"`;
+  const result = await askJSON<{ message: string }>(
     system,
-    [{ role: "user", content: body }],
+    [{ role: "user", content: describeContact(p.contact, p.notes, p.groups, p.cadence) }],
     NUDGE_SCHEMA,
   );
-  return result.nudges;
+  const msg = String(result?.message ?? "").trim().replace(/^"|"$/g, "");
+  if (!msg) throw new Error("Empty check-in from AI");
+  return msg;
 }
 
 const SUGGEST_SCHEMA = {

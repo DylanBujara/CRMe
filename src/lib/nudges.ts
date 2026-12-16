@@ -1,7 +1,10 @@
 import {
   type Contact,
   type Group,
+  type Note,
   addMessage,
+  datedNotes,
+  getSettingsByPrefix,
   goalOf,
   contactGroupMap,
   listGroups,
@@ -14,23 +17,62 @@ import {
   recentCheckins,
   setSetting,
 } from "./db";
-import { hasAI, writeNudges } from "./ai";
+import { hasAI, writeNudge } from "./ai";
+import { sendToAll } from "./webpush";
 import { availabilityOn, getPrefs, localNow, type Prefs } from "./prefs";
 
 /** Check-ins a week for people who aren't in any group (they're only asked about once overdue). */
 const UNGROUPED_PER_WEEK = 1;
 const WEEK_MS = 7 * 86_400_000;
+/** "How did it go?" is asked about events from the last few days; heads-ups go out for ones in the next 2 days. */
+const EVENT_LOOKBACK_DAYS = 5;
+const EVENT_LOOKAHEAD_DAYS = 2;
+
+const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const first = (c: Pick<Contact, "name">) => c.name.split(/\s+/)[0];
+
+/** "today", "tomorrow", "yesterday", "on Saturday" … relative to `today`. */
+function when(date: string, today: string) {
+  const d = Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+  if (d === 0) return "today";
+  if (d === 1) return "tomorrow";
+  if (d === -1) return "yesterday";
+  const day = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  return d < 0 ? `last ${day}` : `on ${day}`;
+}
+
+type Chosen = {
+  contact: Contact;
+  score: number;
+  reason: string;
+  kind: "birthday" | "after" | "before" | "regular";
+  noteId?: number;
+  event?: { content: string; when: string };
+};
 
 /**
- * Picks who the bot should check in about.
- * - Birthdays within the heads-up window always get through.
- * - Otherwise each group has a weekly number of check-ins (Settings → Check-ins). Check-ins already asked this week
- *   count against every group the person is in; CRMe fills the rest with the group's members you're most overdue with.
- * - At most `nudges_per_day` per run; nobody is asked about twice within 3 days.
+ * Picks who the bot should check in about, most important first:
+ *  1. Birthdays within the heads-up window.
+ *  2. "How did it go?" — something dated (trip, wedding, interview…) happened in the last few days and you haven't
+ *     logged an update since.
+ *  3. Heads-up — something dated is coming up in the next 2 days (wish them luck / have fun).
+ *  4. Otherwise each group's weekly number of check-ins, filled with the members you're most overdue with.
+ * Each event is asked about once; nobody is asked about twice within 3 days; at most `nudges_per_day` per run.
  */
-async function pickPeople(contacts: Contact[], prefs: Prefs, groups: Group[], memberships: Map<number, number[]>) {
+async function pickPeople(
+  contacts: Contact[],
+  prefs: Prefs,
+  groups: Group[],
+  memberships: Map<number, number[]>,
+  today: string,
+  opts: { ignoreQuotas?: boolean; max?: number } = {},
+): Promise<Chosen[]> {
   const now = new Date();
-  const recent = await recentCheckins(new Date(now.getTime() - WEEK_MS).toISOString());
+  const [recent, events, asked] = await Promise.all([
+    recentCheckins(new Date(now.getTime() - WEEK_MS).toISOString()),
+    datedNotes(addDays(today, -EVENT_LOOKBACK_DAYS), addDays(today, EVENT_LOOKAHEAD_DAYS)),
+    getSettingsByPrefix("asked_note:"),
+  ]);
   const recentByContact = new Map<number, number>(); // contact → newest check-in time
   for (const r of recent) recentByContact.set(r.contact_id, Math.max(recentByContact.get(r.contact_id) ?? 0, Date.parse(r.created_at)));
 
@@ -43,7 +85,7 @@ async function pickPeople(contacts: Contact[], prefs: Prefs, groups: Group[], me
     for (const id of ids) remaining.set(id, (remaining.get(id) ?? 0) - 1);
   }
 
-  const scored: { contact: Contact; score: number; reason: string; birthday: boolean }[] = [];
+  const scored: Chosen[] = [];
   for (const c of contacts) {
     const lastAsked = recentByContact.get(c.id);
     if (lastAsked && now.getTime() - lastAsked < 3 * 86_400_000) continue; // asked recently
@@ -51,23 +93,37 @@ async function pickPeople(contacts: Contact[], prefs: Prefs, groups: Group[], me
     const bday = daysUntilBirthday(c.birthday, now);
     const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
     const goal = goalOf(c);
+    const mine = events.filter((e) => e.contact_id === c.id && e.kind !== "reminder" && !asked.has(`asked_note:${e.id}`));
+    const lastUpdate = (c.last_contacted_at ?? "").slice(0, 10);
+    const past = mine.filter((e) => e.event_date < today && lastUpdate <= e.event_date).pop(); // nothing logged since
+    const soon = mine.find((e) => e.event_date >= today);
+
     if (bday !== null && bday <= prefs.birthday_lead_days) {
       if (lastAsked) continue; // already asked about them this week — don't repeat the birthday reminder
-      scored.push({ contact: c, score: 1000 - bday, birthday: true, reason: bday === 0 ? "birthday is TODAY" : bday === 1 ? "birthday tomorrow" : `birthday in ${bday} days` });
+      scored.push({ contact: c, score: 1000 - bday, kind: "birthday", reason: bday === 0 ? "birthday is TODAY" : bday === 1 ? "birthday tomorrow" : `birthday in ${bday} days` });
+    } else if (past) {
+      const w = when(past.event_date, today);
+      scored.push({ contact: c, score: 900, kind: "after", noteId: past.id, event: { content: past.content, when: w },
+        reason: `This happened ${w} (${past.event_date}): "${past.content}". Nothing has been logged since — ask the user how it went.` });
+    } else if (soon) {
+      const w = when(soon.event_date, today);
+      scored.push({ contact: c, score: 800, kind: "before", noteId: soon.id, event: { content: soon.content, when: w },
+        reason: `Coming up ${w} (${soon.event_date}): "${soon.content}". Suggest the user reach out before it (good luck / have fun / safe travels).` });
     } else if (ids.length || since >= goal) {
-      const reason = since >= goal ? `no update logged in ${since} days (goal: every ${goal})` : `regular check-in (last update ${since} days ago)`;
-      scored.push({ contact: c, score: since / goal, birthday: false, reason });
+      const reason = since >= goal ? `no update logged in ${since} days (their follow-up goal: every ${goal} days)` : `regular check-in (last update ${since} days ago)`;
+      scored.push({ contact: c, score: since / goal, kind: "regular", reason });
     }
   }
   scored.sort((a, b) => b.score - a.score);
 
-  const picked: typeof scored = [];
+  const max = opts.max ?? prefs.nudges_per_day;
+  const picked: Chosen[] = [];
   for (const s of scored) {
-    if (picked.length >= prefs.nudges_per_day) break;
+    if (picked.length >= max) break;
     const last = (await listMessages(s.contact.id, 1))[0];
     if (last?.role === "assistant" && daysSince(last.created_at, now)! < 3) continue; // unanswered question waiting
     const ids = memberships.get(s.contact.id) ?? [];
-    if (!s.birthday) {
+    if (s.kind === "regular" && !opts.ignoreQuotas) {
       // Needs room in at least one of their groups' weekly numbers
       const open = ids.length ? ids.some((id) => (remaining.get(id) ?? 0) > 0) : ungroupedLeft > 0;
       if (!open) continue;
@@ -79,11 +135,46 @@ async function pickPeople(contacts: Contact[], prefs: Prefs, groups: Group[], me
   return picked;
 }
 
-function templateNudge(c: Contact, reason: string) {
-  if (reason === "birthday is TODAY") return `🎂 It's ${c.name}'s birthday today! Have you sent a message?`;
-  if (reason === "birthday tomorrow") return `🎂 ${c.name}'s birthday is tomorrow! Any plans to celebrate?`;
-  if (reason.startsWith("birthday in")) return `🎂 ${c.name}'s ${reason.replace("birthday in", "birthday is in")}! Any plans to celebrate?`;
-  return `It's been a while — what's ${c.name} been up to lately?`;
+const trim = (t: string) => t.replace(/[.!]+$/, "");
+
+/** Used when the AI isn't available — still specific, using what CRMe knows. */
+function templateNudge(p: Chosen, notes: Note[]) {
+  const c = p.contact, n = first(c);
+  if (p.kind === "birthday") {
+    if (p.reason === "birthday is TODAY") return `🎂 It's ${n}'s birthday today! Have you sent a message yet?`;
+    if (p.reason === "birthday tomorrow") return `🎂 ${n}'s birthday is tomorrow — want to send something in the morning?`;
+    return `🎂 ${n}'s ${p.reason.replace("birthday in", "birthday is in")} — any plans to celebrate?`;
+  }
+  if (p.kind === "after" && p.event) return `${n}: “${trim(p.event.content)}” was ${p.event.when}. How did it go?`;
+  if (p.kind === "before" && p.event) return `Heads-up: ${n} — “${trim(p.event.content)}” ${p.event.when}. Send a quick text before?`;
+  const latest = notes.find((x) => x.kind !== "reminder");
+  if (latest) return `Last thing you told me about ${n}: “${trim(latest.content)}”. Any news since?`;
+  return `What's ${n} working on these days? Tell me one thing and I'll remember it.`;
+}
+
+/** Writes and saves the check-in messages for the picked people. Returns them. */
+async function createCheckins(picked: Chosen[], groups: Group[], memberships: Map<number, number[]>, today: string) {
+  const out: { contact: Contact; message: string }[] = [];
+  for (const p of picked) {
+    const ids = memberships.get(p.contact.id) ?? [];
+    const notes = await listNotes(p.contact.id, 15);
+    let message = "";
+    if (hasAI()) {
+      try {
+        message = await writeNudge(
+          { contact: p.contact, notes, reason: p.reason, groups: groups.filter((g) => ids.includes(g.id)).map((g) => g.name), cadence: goalOf(p.contact) },
+          today,
+        );
+      } catch (err) {
+        console.error("AI check-in failed, using a template", err);
+      }
+    }
+    if (!message) message = templateNudge(p, notes);
+    await addMessage(p.contact.id, "assistant", message, false, "checkin");
+    if (p.noteId) await setSetting(`asked_note:${p.noteId}`, today); // ask about each event only once
+    out.push({ contact: p.contact, message });
+  }
+  return out;
 }
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
@@ -104,36 +195,27 @@ export async function runDailyNudges(force = false): Promise<number> {
   await setSetting("last_nudge_date", today);
 
   const [contacts, groups, memberships] = await Promise.all([listContacts(), listGroups(), contactGroupMap()]);
-  const picked = await pickPeople(contacts, prefs, groups, memberships);
-  if (!picked.length) return 0;
+  const picked = await pickPeople(contacts, prefs, groups, memberships, today);
+  return (await createCheckins(picked, groups, memberships, today)).length;
+}
 
-  const withNotes = await Promise.all(
-    picked.map(async (p) => {
-      const ids = memberships.get(p.contact.id) ?? [];
-      return {
-        contact: p.contact,
-        reason: p.reason,
-        notes: await listNotes(p.contact.id, 15),
-        groups: groups.filter((g) => ids.includes(g.id)).map((g) => g.name),
-        cadence: goalOf(p.contact),
-      };
-    }),
-  );
-
-  let messages: { contact_id: number; message: string }[] = [];
-  if (hasAI()) {
-    try {
-      messages = await writeNudges(withNotes);
-    } catch (err) {
-      console.error("AI nudge failed, using templates", err);
-    }
+/**
+ * "Send me a sample check-in" (Settings → Notifications, or the `send_sample_push` flag picked up by the hourly job):
+ * writes ONE real check-in for the best person right now (ignoring weekly numbers), saves it in their chat and
+ * pushes it to every device.
+ */
+export async function sendSampleCheckin() {
+  const prefs = await getPrefs();
+  const today = localNow(prefs.timezone).date;
+  const [contacts, groups, memberships] = await Promise.all([listContacts(), listGroups(), contactGroupMap()]);
+  let picked = await pickPeople(contacts, prefs, groups, memberships, today, { ignoreQuotas: true, max: 1 });
+  if (!picked.length) {
+    // Everyone was asked about recently — use whoever you've gone longest without an update on
+    const c = [...contacts].sort((a, b) => (a.last_contacted_at ?? "").localeCompare(b.last_contacted_at ?? ""))[0];
+    if (!c) return { sent: 0, failed: 0, name: null, message: null };
+    picked = [{ contact: c, score: 0, kind: "regular", reason: `no update logged in ${daysSince(c.last_contacted_at ?? c.created_at) ?? 0} days` }];
   }
-  const validIds = new Set(picked.map((p) => p.contact.id));
-  messages = messages.filter((m) => validIds.has(m.contact_id) && m.message?.trim());
-  if (!messages.length) {
-    messages = withNotes.map((p) => ({ contact_id: p.contact.id, message: templateNudge(p.contact, p.reason) }));
-  }
-
-  for (const m of messages) await addMessage(m.contact_id, "assistant", m.message, false, "checkin");
-  return messages.length;
+  const [made] = await createCheckins(picked, groups, memberships, today);
+  const result = await sendToAll({ title: `CRMe · ${made.contact.name}`, body: made.message, url: "/", tag: `sample-${Date.now()}` });
+  return { ...result, name: made.contact.name, message: made.message };
 }

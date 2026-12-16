@@ -13,7 +13,9 @@ import {
   listMessages,
   listNotes,
   updateContact,
+  isoDate,
 } from "../../lib/db";
+import { clock, getPrefs, localNow } from "../../lib/prefs";
 import { chat, hasAI } from "../../lib/ai";
 import { json } from "../../lib/http";
 
@@ -45,13 +47,15 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ messages: [userMessage, reply], changes: { notes: focus ? 1 : 0, newContacts: [] } });
   }
 
-  const [allContacts, focusNotes, history, groups, memberships] = await Promise.all([
+  const [allContacts, focusNotes, history, groups, memberships, prefs] = await Promise.all([
     listContacts(),
     focus ? listNotes(focus.id, 25) : Promise.resolve([]),
     listMessages(contactId, 30),
     listGroups(),
     contactGroupMap(),
+    getPrefs(),
   ]);
+  const today = localNow(prefs.timezone).date;
   const idsOf = (id: number) => memberships.get(id) ?? [];
 
   let result;
@@ -64,6 +68,8 @@ export const POST: APIRoute = async ({ request }) => {
       groupNames: groups.map((g) => g.name),
       groupsOf: (id) => groups.filter((g) => idsOf(id).includes(g.id)).map((g) => g.name),
       cadenceOf: (id) => goalOf(allContacts.find((c) => c.id === id) ?? { follow_up_goal: null }),
+      today,
+      reminderTime: clock(prefs.notify_hour * 60),
     });
   } catch (err) {
     console.error("AI chat failed", err);
@@ -107,6 +113,15 @@ export const POST: APIRoute = async ({ request }) => {
     if (!c) continue;
     await addNote(c.id, n.kind, n.content, n.event_date);
     touched.add(c.id);
+    noteCount++;
+  }
+
+  // 3b) Reminders → a dated "reminder" note; the hourly job notifies the owner that day (scheduled.ts)
+  for (const r of result.reminders) {
+    const c = await resolve(r.contact_name);
+    const date = isoDate(r.date);
+    if (!c || !date || !r.text?.trim() || date < today) continue;
+    await addNote(c.id, "reminder", r.text.trim(), date);
     noteCount++;
   }
 

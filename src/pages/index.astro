@@ -160,7 +160,7 @@ import Layout from "../layouts/Layout.astro";
         <h3>Groups</h3>
         <div class="group" id="s-groups"></div>
         <button class="row link-row add-group-row" id="s-add-group" type="button">＋ Add a group</button>
-        <p class="foot">Groups like Family, Friends, Soccer team or Book club. Each has a colour and a catch-up goal: a person's outline turns yellow once you pass the goal, and red at twice the goal. Someone in several groups uses the shortest goal.</p>
+        <p class="foot">Groups like Family, Friends, Soccer team or Book club. Each has a colour and a weekly number of check-ins. How often to follow up is set per person, with the dial at the top of their chat.</p>
         </section>
         <section class="set-pane" data-pane="notifications" hidden>
         <h3>Notifications</h3>
@@ -168,6 +168,7 @@ import Layout from "../layouts/Layout.astro";
           <label class="row">Notifications on this device<input type="checkbox" class="switch" id="s-push" /></label>
           <label class="row">Time-sensitive reminders<select id="s-notify_hour"><option value="0">12:00 AM</option><option value="1">1:00 AM</option><option value="2">2:00 AM</option><option value="3">3:00 AM</option><option value="4">4:00 AM</option><option value="5">5:00 AM</option><option value="6">6:00 AM</option><option value="7">7:00 AM</option><option value="8">8:00 AM</option><option value="9">9:00 AM</option><option value="10">10:00 AM</option><option value="11">11:00 AM</option><option value="12">12:00 PM</option><option value="13">1:00 PM</option><option value="14">2:00 PM</option><option value="15">3:00 PM</option><option value="16">4:00 PM</option><option value="17">5:00 PM</option><option value="18">6:00 PM</option><option value="19">7:00 PM</option><option value="20">8:00 PM</option><option value="21">9:00 PM</option><option value="22">10:00 PM</option><option value="23">11:00 PM</option></select></label>
           <button class="row link-row" id="s-push-test" type="button">Send a test notification</button>
+          <button class="row link-row" id="s-push-sample" type="button">Send me a sample check-in</button>
         </div>
         <p class="foot" id="s-push-note"></p>
         </section>
@@ -1867,6 +1868,17 @@ import Layout from "../layouts/Layout.astro";
   $("s-push-test").addEventListener("click", async () => {
     const r = await api<{ sent: number; failed: number }>("/api/push/test", { method: "POST" });
     toast(r.sent ? `Sent to ${r.sent} device${r.sent === 1 ? "" : "s"}` : "No devices have notifications on yet");
+  });
+
+  $("s-push-sample").addEventListener("click", async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    b.disabled = true;
+    try {
+      const r = await api<{ sent: number; name: string | null }>("/api/push/sample", { method: "POST" });
+      toast(!r.name ? "Add someone first" : r.sent ? `Sent a check-in about ${r.name.split(" ")[0]} 📲` : `Check-in about ${r.name.split(" ")[0]} saved — turn on notifications to get it as a push`);
+      refresh();
+    } catch { toast("Couldn't send — try again"); }
+    finally { b.disabled = false; }
   });
 
   $("settings-btn").addEventListener("click", openSettings);
