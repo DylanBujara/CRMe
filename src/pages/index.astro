@@ -64,13 +64,14 @@ import Layout from "../layouts/Layout.astro";
         <span class="fu-unit" id="fu-unit">days</span>
       </div>
       <div class="bubbles" id="bubbles"></div>
-      <!-- AI-suggested text to send to this person; "Send" opens the phone's Messages app with it filled in -->
+      <!-- Cell 1 (person chats only): a text TO this person. Write your own or take a suggestion; "Send" opens the
+           phone's Messages app with it filled in, and it's logged here. -->
       <div class="suggest" id="suggest" hidden>
         <div class="sg-head">
-          <span>✨ Suggested text</span>
-          <button type="button" id="sg-close" aria-label="Hide suggestion">✕</button>
+          <span class="to-label"><b id="sg-to">To: them</b><i>sends from your Messages app</i></span>
+          <button type="button" id="sg-clear">Clear</button>
         </div>
-        <textarea id="sg-text" rows="2" aria-label="Suggested text (you can edit it)"></textarea>
+        <textarea id="sg-text" rows="2" aria-label="Text to send (you can edit it)"></textarea>
         <label class="sg-phone" id="sg-phone-row" hidden>
           <span>📱</span><input type="tel" inputmode="tel" id="sg-phone" autocomplete="tel" placeholder="Their phone number" />
         </label>
@@ -80,6 +81,8 @@ import Layout from "../layouts/Layout.astro";
         </div>
         <p class="sg-note" id="sg-note" hidden></p>
       </div>
+      <!-- Cell 2: a message TO the CRMe assistant (updates notes; never sent to the person) -->
+      <div class="to-crme" id="to-crme" hidden><b>To: CRMe</b><i id="to-crme-sub">updates your notes</i></div>
       <form class="composer" id="composer">
         <textarea id="composer-input" rows="1" placeholder="Text CRMe" autocomplete="off"></textarea>
         <button type="button" id="mic-btn" class="mic-btn" aria-label="Speak your message" aria-pressed="false" hidden>
@@ -630,17 +633,22 @@ import Layout from "../layouts/Layout.astro";
   .share-steps li { margin-bottom: 8px; padding-left: 2px; }
   .small-link { display: block; margin: 12px 0 4px; font-size: 14px; color: var(--red); }
   /* ───────── Suggested texts ───────── */
-  .suggest { margin: 4px 10px 8px; padding: 10px 12px 10px; border-radius: 16px; background: color-mix(in srgb, var(--blue) 9%, var(--panel)); border: 1px solid color-mix(in srgb, var(--blue) 25%, transparent); animation: sgin .3s ease; }
+  .suggest { margin: 4px 10px 8px; padding: 10px 12px 10px; border-radius: 16px; background: color-mix(in srgb, var(--green) 9%, var(--panel)); border: 1px solid color-mix(in srgb, var(--green) 35%, transparent); animation: sgin .3s ease; }
   .suggest[hidden] { display: none; }
   @keyframes sgin { from { opacity: 0; transform: translateY(8px); } }
-  .sg-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--blue); text-transform: uppercase; letter-spacing: .3px; }
-  .sg-head button { color: var(--muted); font-size: 13px; width: 24px; height: 24px; }
+  .sg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--green); text-transform: uppercase; letter-spacing: .3px; }
+  .sg-head button { color: var(--muted); font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; padding: 2px 4px; }
+  .to-label { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .to-label b, .to-crme b { font-weight: 700; white-space: nowrap; }
+  .to-label i, .to-crme i { font-style: normal; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .to-crme { display: flex; align-items: baseline; gap: 6px; padding: 7px 16px 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--blue); text-transform: uppercase; letter-spacing: .3px; }
+  .to-crme[hidden] { display: none; }
+  .to-crme:not([hidden]) + .composer { border-top: 0; padding-top: 4px; }
   .suggest textarea { width: 100%; border: 0; background: transparent; resize: none; font-size: 16px; line-height: 1.35; padding: 4px 0; outline: none; color: var(--text); }
-  .suggest.loading textarea { color: var(--muted); }
   .sg-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .sg-actions button { color: var(--blue); font-size: 14px; font-weight: 500; }
-  .sg-send { padding: 7px 16px; border-radius: 16px; background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
-  .suggest.loading .sg-send { opacity: .4; pointer-events: none; }
+  .sg-send { padding: 7px 16px; border-radius: 16px; background: var(--green); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
+  .suggest.empty .sg-send { opacity: .4; pointer-events: none; }
   .sg-note { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
   .sg-phone { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; padding: 6px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
   .sg-phone[hidden] { display: none; }
@@ -1305,7 +1313,10 @@ import Layout from "../layouts/Layout.astro";
     renderChatActions(contact);
     showFollowUp(contact);
     loadSuggestions(contact);
-    ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `What's new with ${contact.name.split(" ")[0]}?` : "Text CRMe";
+    const firstName = contact ? contact.name.split(/\s+/)[0] : "";
+    $("to-crme").hidden = !contact; // the label only matters when there are two boxes
+    $("to-crme-sub").textContent = contact ? `updates your notes about ${firstName} · not sent to them` : "";
+    ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `Tell CRMe what's new with ${firstName}` : "Text CRMe";
     $("bubbles").innerHTML = "";
     $("chat").classList.add("open");
     $("chat").setAttribute("aria-hidden", "false");
@@ -2097,80 +2108,92 @@ import Layout from "../layouts/Layout.astro";
   $("s-share-setup").addEventListener("click", () => openShareSetup());
   $("share-setup-btn").addEventListener("click", () => { ($("sheet") as HTMLDialogElement).close(); openShareSetup(); });
 
-  // ───────── Suggested texts (AI writes a text you can send from your own phone) ─────────
+  // ───────── "To: <person>" cell — write your own text or take an AI suggestion, send it from your own phone ─────────
+  // Separate from the CRMe composer below it: this one goes to the person (via the Messages app), that one to CRMe.
   let sgTexts: string[] = [];
   let sgIndex = 0;
   let sgContact: Contact | null = null;
-  const sgHiddenKey = (id: number) => `crme_sg_hide_${id}_${new Date().toDateString()}`;
+  let sgDirty = false; // you typed or cleared → never overwrite with a suggestion
   /** sms: link that opens Messages with the text filled in (iPhone uses "&body=", Android "?body="). */
   const smsWithBody = (phone: string, body: string) => `sms:${dialable(phone)}${isIOS ? "&" : "?"}body=${encodeURIComponent(body)}`;
+  const sgBox = () => $("sg-text") as HTMLTextAreaElement;
 
   function showSuggestion() {
-    const text = sgTexts[sgIndex] ?? "";
-    ($("sg-text") as HTMLTextAreaElement).value = text;
+    sgBox().value = sgTexts[sgIndex] ?? "";
     updateSendLink();
   }
   /** The number to text: the saved one, or the one just typed into the card. */
   const sgNumber = () => sgContact?.phone || ($("sg-phone") as HTMLInputElement).value.trim();
   function updateSendLink() {
     if (!sgContact) return;
-    const text = ($("sg-text") as HTMLTextAreaElement).value.trim();
+    const text = sgBox().value.trim();
+    const first = sgContact.name.split(/\s+/)[0];
     $("sg-send").setAttribute("href", smsWithBody(sgNumber(), text));
-    $("sg-send").textContent = `Send to ${sgContact.name.split(/\s+/)[0]}`;
+    $("sg-send").textContent = `Send to ${first}`;
+    $("suggest").classList.toggle("empty", !text);
+    $("sg-next").textContent = text ? "↻ Another idea" : "✨ Suggest a text";
+    $("sg-clear").hidden = !text;
   }
   async function loadSuggestions(c: Contact | null, fresh = false) {
-    sgContact = c;
     const box = $("suggest");
-    let hidden = false;
-    try { hidden = !!c && sessionStorage.getItem(sgHiddenKey(c.id)) === "1"; } catch {}
-    if (!c || hidden) { box.hidden = true; return; }
-    box.hidden = false;
-    box.classList.add("loading");
-    ($("sg-text") as HTMLTextAreaElement).value = fresh ? "Thinking of another idea…" : "Writing a text you could send…";
-    // No number saved yet: ask for it right here, so Send opens Messages already addressed to them.
+    if (!c) { sgContact = null; box.hidden = true; return; }
     const first = c.name.split(/\s+/)[0];
+    if (sgContact?.id !== c.id) { sgDirty = false; sgBox().value = ""; sgTexts = []; } // new person: fresh box
+    sgContact = c;
+    box.hidden = false;
+    $("sg-to").textContent = `To: ${first}`;
+    // No number saved yet: ask for it right here, so Send opens Messages already addressed to them.
     $("sg-phone-row").hidden = !!c.phone;
-    ($("sg-phone") as HTMLInputElement).value = "";
     ($("sg-phone") as HTMLInputElement).placeholder = `${first}'s phone number`;
     const note = $("sg-note");
     note.hidden = !!c.phone;
     note.textContent = c.phone ? "" : `Add ${first}'s number once and Send will open your texts with ${first} every time.`;
+    sgBox().placeholder = fresh || !sgDirty ? `Writing an idea for ${first}… or type your own` : `Write a text to ${first}`;
+    updateSendLink();
+    if (sgDirty && !fresh) { sgBox().placeholder = `Write a text to ${first}`; return; }
+    box.classList.add("loading");
     try {
       const { texts } = await api<{ texts: string[] }>(`/api/suggest/${c.id}${fresh ? "?fresh=1" : ""}`);
       if (sgContact?.id !== c.id) return; // switched chats meanwhile
       sgTexts = texts;
       sgIndex = 0;
-      showSuggestion();
+      if (fresh || !sgDirty) { sgDirty = false; showSuggestion(); }
     } catch {
-      box.hidden = true;
+      /* no idea this time — the box still works for your own text */
     } finally {
       box.classList.remove("loading");
+      if (sgContact?.id === c.id) sgBox().placeholder = `Write a text to ${first}`;
     }
   }
-  $("sg-text").addEventListener("input", updateSendLink);
+  sgBox().addEventListener("input", () => { sgDirty = true; updateSendLink(); });
   $("sg-phone").addEventListener("input", updateSendLink);
   $("sg-next").addEventListener("click", () => {
-    if (sgIndex < sgTexts.length - 1) { sgIndex++; showSuggestion(); }
+    sgDirty = false;
+    if (sgTexts.length && !sgBox().value.trim()) showSuggestion(); // empty box: bring back the current idea
+    else if (sgIndex < sgTexts.length - 1) { sgIndex++; showSuggestion(); }
     else loadSuggestions(sgContact, true); // out of ideas: ask the AI for new ones
   });
-  $("sg-close").addEventListener("click", () => {
-    if (sgContact) try { sessionStorage.setItem(sgHiddenKey(sgContact.id), "1"); } catch {}
-    $("suggest").hidden = true;
+  $("sg-clear").addEventListener("click", () => {
+    sgDirty = true;
+    sgBox().value = "";
+    updateSendLink();
+    sgBox().focus();
   });
-  $("sg-send").addEventListener("click", () => {
-    // Let the link open Messages, and remember that you reached out (moves them closer to Me).
+  $("sg-send").addEventListener("click", (e) => {
+    // Let the link open Messages, and log that you reached out (moves them closer to Me).
     const c = sgContact;
-    const text = ($("sg-text") as HTMLTextAreaElement).value.trim();
-    if (!c || !text) return;
+    const text = sgBox().value.trim();
+    if (!c || !text) { e.preventDefault(); return; }
     // A number typed into the card is saved too, so next time Send goes straight to their conversation.
     const typed = !c.phone ? ($("sg-phone") as HTMLInputElement).value.trim() : "";
     const phone = typed.replace(/\D/g, "").length >= 7 ? typed : undefined;
     fetch(`/api/contacts/${c.id}/reached-out`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, phone }), keepalive: true })
       .then(async () => {
-        try { sessionStorage.setItem(sgHiddenKey(c.id), "1"); } catch {}
         await refresh();
         if (currentThread === c.id) openThread(c.id, true);
       });
+    // Empty the box once Messages has opened (the link already carries the text)
+    setTimeout(() => { if (sgContact?.id === c.id) { sgDirty = true; sgBox().value = ""; updateSendLink(); } }, 300);
   });
 
   // ───────── 🎤 Voice to text (chat composer) ─────────

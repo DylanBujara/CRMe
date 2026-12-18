@@ -92,14 +92,18 @@ app in a working, deployed-ready state.
   SpeechRecognition inside home-screen apps (the old mic silently did nothing there). **live** (Chrome/Android) =
   browser SpeechRecognition with interim words; on `service-not-allowed` it switches to record mode. Tap to start,
   tap again to stop; auto-stops after 2 minutes; the mic is released after each recording.
-- **Suggested texts** (in each person's chat, `loadSuggestions` in index.astro): a "✨ Suggested text" card above
-  the composer with a ready-to-send text written AS the owner TO that person, based on their notes/birthday
+- **Two clearly labelled boxes in each person's chat**: (1) green "TO: <NAME> · sends from your Messages app" cell
+  (`#suggest`, "To: <person> cell" script section) — write your own text OR take an AI idea ("✨ Suggest a text" /
+  "↻ Another idea", "Clear"; `sgDirty` = never overwrite what you typed); Send opens Messages (a web app can't send
+  SMS silently — the owner taps Send there), logs "📤 Texted …" and empties the box. Always shown (no ✕ anymore).
+  (2) blue "TO: CRMe · updates your notes about X · not sent to them" label (`#to-crme`) over the normal composer.
+  **Suggested texts** (`loadSuggestions` in index.astro): the green cell is pre-filled with a ready-to-send text written AS the owner TO that person, based on their notes/birthday
   (`writeTextSuggestions` in `src/lib/ai.ts`; templates if no AI). `src/lib/suggest.ts` caches 3 ideas per person in
   `settings` (key `suggest:<id>`) until a new note/update, a shift in writing style, or 3 days pass; "Another idea" cycles, then fetches fresh
   (`/api/suggest/[id]?fresh=1`). The text is editable. "Send to <name>" is an `sms:` link with the body filled in
   (`sms:NUMBER&body=` on iPhone, `?body=` elsewhere) that opens the phone's Messages app; tapping it also calls
   `/api/contacts/[id]/reached-out` (sets last_contacted_at → they move closer to Me, logs "📤 Texted …" in the chat).
-  ✕ hides the card for that person for the rest of the day. If no number is saved, the card shows a phone box; the
+  If no number is saved, the card shows a phone box; the
   typed number goes into the sms: link and is saved via reached-out (so Send always opens their conversation).
   **Writing style**: `learnWritingStyle()` in suggest.ts reads the owner's own messages (texts actually sent via
   Send — the "📤 Texted X: “…”" rows, often edited — first, then what they type to CRMe), derives traits
