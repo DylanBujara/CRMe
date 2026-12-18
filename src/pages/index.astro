@@ -29,6 +29,8 @@ import Layout from "../layouts/Layout.astro";
         <div class="waiting" id="waiting" aria-label="People waiting for a follow-up goal" hidden></div>
         <!-- Slot machine: spin the circle and whoever stops under the ▼ pointer gets picked -->
         <div class="slot-card" id="slot-card" role="dialog" aria-live="polite" hidden></div>
+        <!-- Idle nudge: gently shows the hidden "spin the circle" feature -->
+        <button type="button" class="spin-hint" id="spin-hint" hidden>Psst… spin the circle to pick someone</button>
       </div>
     </section>
 
@@ -575,6 +577,12 @@ import Layout from "../layouts/Layout.astro";
   .slot-card .sc-btns button { flex: 1; padding: 9px; border-radius: 10px; font-weight: 600; font-size: 14.5px; }
   .slot-card .sc-go { background: var(--blue); color: #fff; }
   .slot-card .sc-again { background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--text); }
+  .spin-hint { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 2; width: max-content; max-width: calc(100% - 24px); text-align: center;
+    background: var(--panel); color: var(--text); font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.2); animation: hintIn .45s ease-out; }
+  .spin-hint[hidden] { display: none; }
+  .spin-hint.out { opacity: 0; transition: opacity .3s; }
+  @keyframes hintIn { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } }
   .chip-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; font-size: 15px; border-top: 1px solid var(--line); }
   .fields > label:first-child + .chip-row { border-top: 1px solid var(--line); }
   .chip-row > span { padding-top: 5px; }
@@ -976,6 +984,7 @@ import Layout from "../layouts/Layout.astro";
   }
   function slotStop() {
     slotSpin = false;
+    try { localStorage.setItem("crme_spins", String(Number(localStorage.getItem("crme_spins") || 0) + 1)); } catch {}
     const u = underPointer();
     if (!u) return;
     // Click the winner into place right under the pointer
@@ -1087,6 +1096,55 @@ import Layout from "../layouts/Layout.astro";
     };
     orbit.addEventListener("pointerup", end);
     orbit.addEventListener("pointercancel", end);
+  }
+
+  // ── Idle nudge: the spin is a hidden feature, so when the home screen sits idle the circle gives a
+  // small teasing wiggle and a hint appears. Less often once they've used it; never while something is open. ──
+  {
+    const hint = $("spin-hint") as HTMLButtonElement;
+    const spins = () => { try { return Number(localStorage.getItem("crme_spins") || 0); } catch { return 0; } };
+    let shown = 0, timer = 0, hideTimer = 0;
+    const busy = () =>
+      document.hidden || !!document.querySelector(".chat.open, .settings.open, .contacts.open, dialog[open]") ||
+      !$("slot-card").hidden || orbitPeople.length < 2 || slotSpin || Math.abs(velocity) > 0.00003;
+    const hideHint = () => {
+      if (hint.hidden) return;
+      hint.classList.add("out");
+      clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => { hint.hidden = true; hint.classList.remove("out"); }, 300);
+    };
+    const wiggle = () => {
+      if (reduceMotion) return;
+      const from = spinAngle, t0 = performance.now(), dur = 1300;
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / dur);
+        spinAngle = from + 0.22 * Math.sin(k * Math.PI * 2) * (1 - k); // nudge one way, back, settle
+        layoutOrbit();
+        if (k < 1) spinFrame = requestAnimationFrame(step);
+      };
+      cancelAnimationFrame(spinFrame);
+      spinFrame = requestAnimationFrame(step);
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      const used = spins();
+      const max = used >= 3 ? 1 : 3; // regulars get one gentle reminder per visit
+      if (shown >= max) return;
+      timer = window.setTimeout(() => {
+        if (busy()) return schedule();
+        shown++;
+        hint.textContent = used ? "Not sure who to text? Give it a spin" : "Psst… spin the circle to pick someone";
+        hint.hidden = false;
+        wiggle();
+        clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => { hideHint(); schedule(); }, 6000);
+      }, used >= 3 ? 45000 : shown ? 25000 : 7000);
+    };
+    const activity = () => { hideHint(); schedule(); };
+    for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, activity, { passive: true, capture: true });
+    document.addEventListener("visibilitychange", activity);
+    hint.addEventListener("click", () => { hideHint(); slotGo(); });
+    schedule();
   }
 
   // ───────── Conversation list (bottom half) ─────────

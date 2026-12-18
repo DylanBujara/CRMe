@@ -31,7 +31,7 @@ app in a working, deployed-ready state.
   **Slot machine** ("Slot machine" in the Spinning script section): a ▼ pointer (`.slot-pointer`) sits at the top; a
   fast flick (release speed > `SLOT_MIN_SPEED`) or a tap on an empty spot (`slotGo`) spins, highlights whoever passes
   under the pointer, then snaps the nearest person to the top (`slotStop`), pulses a gold ring (`.winner`) and shows
-  `#slot-card` ("🎰 Reach out to X!", summary, Spin again / Message → `openThread`). Respects the group filter. Positions are set by `layoutOrbit()` via `translate` on each `<g>`.
+  `#slot-card` ("🎰 Reach out to X!", summary, Spin again / Message → `openThread`). Respects the group filter. **Idle nudge** ("Idle nudge" script section): when the home screen sits idle (7 s first, then 25 s; max 3 a visit, or 1 after 45 s once localStorage `crme_spins` ≥ 3) the circle wiggles and `#spin-hint` ("Psst… spin the circle to pick someone") appears; tapping it spins. Never while chat/settings/contacts/a dialog/the slot card is open. Positions are set by `layoutOrbit()` via `translate` on each `<g>`.
 - **Conversation-list previews**: each person's row shows (1) an AI one-line overview of what's going on in their
   life (`writeSummary` in ai.ts; without AI the 2 newest notes) and (2) what's next — 🎂 birthday within 14 days,
   else 📅 their soonest dated note within 60 days (`upcomingEvents` in db.ts), else "🕑 Last in touch …" (`metaLine`
