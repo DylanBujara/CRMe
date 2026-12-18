@@ -42,7 +42,7 @@ app in a working, deployed-ready state.
   days since last contact, filling toward their follow-up goal, coloured green/yellow/red) that scrolls on its own; the group filter applies here too
   (`renderThreads`: only that group's people, incl. members with no messages yet; header shows "● Group"), with a search bar (people by
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
-  a general "CRMe" thread (`contact_id IS NULL`). Tapping a person on the circle or a row opens the chat screen.
+  a general "CRMe" thread (`contact_id IS NULL`). **Swipe right on a row** ("Swipe right on a conversation" script section, `li[data-swipe]`, only rows with messages) past 72 px → blue "Read"/"Unread" action toggles it: POST `/api/threads/[key]` `{read}` (`markThreadRead` / `markThreadUnread` = newest message back to unread). Swipe left: nothing yet. Tapping a person on the circle or a row opens the chat screen.
 - **AI bot** (`src/lib/ai.ts`): **Settings → AI** (pref `ai_provider`, pane `data-pane="ai"`, `renderAi`) picks the engine:
   `auto` (Claude if `ANTHROPIC_API_KEY` set, else Llama) · `llama` (free Workers AI `FREE_MODEL` Llama 3.3) ·
   `gpt_oss` (free Workers AI `GPT_OSS_MODEL` `@cf/openai/gpt-oss-120b` — the "free ChatGPT" option; there is NO free

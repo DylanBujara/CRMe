@@ -275,6 +275,14 @@ export async function markThreadRead(contactId: number | null) {
   await stmt.run();
 }
 
+/** Swipe action: mark a conversation unread again by flagging its newest message. */
+export async function markThreadUnread(contactId: number | null) {
+  await db()
+    .prepare("UPDATE messages SET is_read = 0 WHERE id = (SELECT id FROM messages WHERE contact_id IS ? ORDER BY id DESC LIMIT 1)")
+    .bind(contactId)
+    .run();
+}
+
 export interface ThreadSummary {
   contact_id: number | null;
   last_message: string;

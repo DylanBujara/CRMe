@@ -376,6 +376,15 @@ import Layout from "../layouts/Layout.astro";
   .threads { list-style: none; margin: 0; padding: 0; }
   .threads li button { width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px 16px; text-align: left; }
   .threads li + li .t-body { border-top: 1px solid var(--line); }
+  /* Swipe right on a row → read / unread */
+  .threads li { position: relative; overflow: hidden; }
+  .threads li button { position: relative; background: var(--panel); touch-action: pan-y; transition: transform .22s ease; }
+  .threads li.swiping button { transition: none; }
+  .sw-act { position: absolute; inset: 0; background: var(--blue); color: #fff; display: flex; align-items: center; padding-left: 18px;
+    font-weight: 600; font-size: 15px; opacity: 0; }
+  .threads li.swiping .sw-act, .threads li.sw-done .sw-act { opacity: 1; }
+  .sw-act span { transition: transform .15s; }
+  .threads li.sw-ready .sw-act span { transform: scale(1.12); }
   .t-avatar { flex: 0 0 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 17px; position: relative; }
   .t-body { flex: 1; min-width: 0; padding: 4px 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
   .t-row { display: flex; gap: 8px; align-items: baseline; }
@@ -1210,7 +1219,10 @@ import Layout from "../layouts/Layout.astro";
         ? `<span class="t-sum ${c.summary ? "" : "none"}">${esc(c.summary || "Nothing saved yet — tap to add news")}</span>
            <span class="t-meta">${esc(metaLine(c))}</span>`
         : `<span class="t-preview">${t.last_role === "user" ? "You: " : ""}${esc(t.last_message)}</span>`;
-      return `<li class="${t.unread ? "t-unread" : ""}"><button data-thread="${t.contact_id ?? "general"}">
+      const canSwipe = !!(t.last_at || t.contact_id === null);
+      return `<li class="${t.unread ? "t-unread" : ""}"${canSwipe ? ` data-swipe="${t.contact_id ?? "general"}" data-unread="${t.unread ? 1 : 0}"` : ""}>
+        ${canSwipe ? `<span class="sw-act" aria-hidden="true"><span>${t.unread ? "Read" : "Unread"}</span></span>` : ""}
+        <button data-thread="${t.contact_id ?? "general"}">
         <span class="dot ${t.unread ? "" : "off"}"></span>
         ${avatarHTML(c)}
         <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "CRMe"}</span><span class="t-time">${t.last_at ? timeLabel(t.last_at) : ""}</span></span>
@@ -2372,6 +2384,58 @@ import Layout from "../layouts/Layout.astro";
     const row = (e.target as HTMLElement).closest<HTMLElement>("[data-contact]");
     if (row && (e as KeyboardEvent).key === "Enter") openSheet(Number(row.dataset.contact));
   });
+
+  // ───────── Swipe right on a conversation → mark read / unread ─────────
+  {
+    const list = $("threads");
+    const SW_TRIGGER = 72;
+    let sw: { li: HTMLElement; btn: HTMLElement; id: number; x: number; y: number; dx: number; on: boolean } | null = null;
+    list.addEventListener("pointerdown", (e) => {
+      const li = (e.target as Element).closest<HTMLElement>("li[data-swipe]");
+      if (!li || e.button > 0) return;
+      sw = { li, btn: li.querySelector("button")!, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+    });
+    list.addEventListener("pointermove", (e) => {
+      if (!sw || e.pointerId !== sw.id) return;
+      const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+      if (!sw.on) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } // scrolling
+        if (dx < 10 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        sw.on = true;
+        sw.li.classList.add("swiping");
+        try { list.setPointerCapture(e.pointerId); } catch {}
+      }
+      sw.dx = Math.max(0, dx);
+      const shown = sw.dx > SW_TRIGGER ? SW_TRIGGER + (sw.dx - SW_TRIGGER) * 0.35 : sw.dx; // gets stiffer past the trigger
+      sw.btn.style.transform = `translateX(${shown}px)`;
+      const ready = sw.dx > SW_TRIGGER;
+      if (ready !== sw.li.classList.contains("sw-ready") && ready && "vibrate" in navigator) try { navigator.vibrate(10); } catch {}
+      sw.li.classList.toggle("sw-ready", ready);
+    });
+    const finish = async (e: PointerEvent) => {
+      if (!sw || e.pointerId !== sw.id) return;
+      const { li, btn, on, dx } = sw;
+      sw = null;
+      if (!on) return;
+      suppressClick = true; // a swipe isn't a tap
+      setTimeout(() => (suppressClick = false), 0);
+      li.classList.remove("swiping", "sw-ready");
+      btn.style.transform = "";
+      if (dx <= SW_TRIGGER || e.type === "pointercancel") return;
+      const key = li.dataset.swipe!;
+      const makeRead = li.dataset.unread === "1";
+      // Show the change right away, then save it
+      const cid = key === "general" ? null : Number(key);
+      const t = state.threads.find((x) => x.contact_id === cid);
+      if (t) t.unread = makeRead ? 0 : 1;
+      renderThreads();
+      renderOrbit();
+      try { await api(`/api/threads/${key}`, { method: "POST", body: JSON.stringify({ read: makeRead }) }); }
+      catch { refresh(); }
+    };
+    list.addEventListener("pointerup", finish);
+    list.addEventListener("pointercancel", finish);
+  }
 
   // ───────── Wiring ─────────
   function threadFromEvent(e: Event) {
