@@ -995,15 +995,16 @@ import Layout from "../layouts/Layout.astro";
     for (const p of orbitPeople) p.el.classList.toggle("winner", p.id === id);
     for (const p of orbitPeople) p.el.classList.remove("under");
     const first = c.name.split(/\s+/)[0];
+    const noEmoji = (t: string) => t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "").replace(/\s{2,}/g, " ").trim();
     const card = $("slot-card");
     card.innerHTML = `
       <div class="sc-top">${avatarHTML(c, 42)}
-        <div class="sc-text"><div class="sc-title">🎰 Reach out to ${esc(first)}!</div>
-          <div class="sc-sub">${esc(c.summary || metaLine(c))}</div></div>
+        <div class="sc-text"><div class="sc-title">Reach out to ${esc(first)}!</div>
+          <div class="sc-sub">${esc(noEmoji(c.summary || metaLine(c)))}</div></div>
         <button type="button" class="sc-close" aria-label="Close">✕</button></div>
       <div class="sc-btns">
-        <button type="button" class="sc-again">🎰 Spin again</button>
-        <button type="button" class="sc-go">💬 Message ${esc(first)}</button></div>`;
+        <button type="button" class="sc-again">Spin again</button>
+        <button type="button" class="sc-go">Message ${esc(first)}</button></div>`;
     card.hidden = false;
     (card.querySelector(".sc-close") as HTMLElement).onclick = hideSlotCard;
     (card.querySelector(".sc-again") as HTMLElement).onclick = () => slotGo();
