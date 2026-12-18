@@ -670,6 +670,7 @@ import Layout from "../layouts/Layout.astro";
   .mic-btn[aria-pressed=true] { color: #fff; background: var(--red); animation: micpulse 1.2s ease-in-out infinite; }
   @keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--red) 45%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
   .composer textarea.listening { border-color: var(--red); }
+  .mic-btn.busy { opacity: .5; animation: micpulse 1.2s ease-in-out infinite; }
   /* ───────── Settings: menu on the left, one section at a time on the right ───────── */
   .set-layout { flex: 1; min-height: 0; display: flex; }
   .set-nav { flex: none; width: 86px; overflow-y: auto; padding: 10px 6px calc(env(safe-area-inset-bottom) + 12px); display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); scrollbar-width: none; }
@@ -2098,29 +2099,47 @@ import Layout from "../layouts/Layout.astro";
   });
 
   // ───────── 🎤 Voice to text (chat composer) ─────────
-  // Uses the browser's built-in speech recognition (Safari on iPhone with Siri enabled, Chrome on Android).
-  // Words appear in the message box as you speak; tap again to stop, then review and send.
+  // Two ways, picked automatically:
+  //  • "live": the browser's own speech recognition (Chrome on Android) — words appear as you speak.
+  //  • "record": records your voice, then Cloudflare's free Whisper (/api/transcribe) turns it into text. Used on
+  //    iPhone, where Apple switches off the browser's speech recognition inside home-screen apps, and as a fallback.
+  // Tap the mic to start, tap again to stop; the text lands in the message box to review and send.
   type SR = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; abort(): void;
     onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
     onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
   const SpeechRec = ((window as unknown as { SpeechRecognition?: new () => SR }).SpeechRecognition
     ?? (window as unknown as { webkitSpeechRecognition?: new () => SR }).webkitSpeechRecognition);
-  let rec: SR | null = null;
-  if (SpeechRec) {
-    $("mic-btn").hidden = false;
+  const canRecord = typeof navigator.mediaDevices?.getUserMedia === "function" && typeof window.MediaRecorder === "function";
+  let voiceMode: "live" | "record" | null = SpeechRec && !isIOS ? "live" : canRecord ? "record" : SpeechRec ? "live" : null;
+  {
+    const mic = $("mic-btn");
     const box = $("composer-input") as HTMLTextAreaElement;
-    let base = ""; // text already in the box before you started talking
-    const stopListening = () => {
-      rec?.stop();
+    let rec: SR | null = null;
+    let recorder: MediaRecorder | null = null;
+    let busy = false; // transcribing
+    let autoStop = 0;
+    let savedPlaceholder = "";
+    mic.hidden = !voiceMode;
+
+    const setOn = (on: boolean) => {
+      mic.setAttribute("aria-pressed", String(on));
+      mic.setAttribute("aria-label", on ? "Stop and turn speech into text" : "Speak your message");
+      box.classList.toggle("listening", on);
     };
-    $("mic-btn").addEventListener("click", () => {
-      if (rec) return stopListening();
-      rec = new SpeechRec();
+    const insert = (spoken: string, base: string) => {
+      const t = spoken.trim();
+      box.value = base + (t ? t[0].toUpperCase() + t.slice(1) : "");
+      box.dispatchEvent(new Event("input"));
+    };
+
+    // Live: browser speech recognition
+    function startLive() {
+      rec = new SpeechRec!();
       rec.lang = navigator.language || "en-US";
       rec.continuous = true;
       rec.interimResults = true;
-      base = box.value.trim() ? box.value.trim() + " " : "";
-      let finalText = "";
+      const base = box.value.trim() ? box.value.trim() + " " : "";
+      let finalText = "", failed = false;
       rec.onresult = (e) => {
         let interim = "";
         for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -2128,30 +2147,90 @@ import Layout from "../layouts/Layout.astro";
           if (r.isFinal) finalText += r[0].transcript;
           else interim += r[0].transcript;
         }
-        const spoken = (finalText + interim).trim();
-        box.value = base + (spoken ? spoken[0].toUpperCase() + spoken.slice(1) : "");
-        box.dispatchEvent(new Event("input"));
+        insert(finalText + interim, base);
       };
       rec.onerror = (e) => {
-        if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Allow microphone access for CRMe to use voice");
+        if (e.error === "service-not-allowed" && canRecord) {
+          failed = true; // this browser blocks live recognition — use recording from now on
+          voiceMode = "record";
+        } else if (e.error === "not-allowed") toast("Allow microphone access for CRMe to use voice");
         else if (e.error !== "aborted" && e.error !== "no-speech") toast("Couldn't hear that — try again");
       };
       rec.onend = () => {
         rec = null;
-        $("mic-btn").setAttribute("aria-pressed", "false");
-        box.classList.remove("listening");
-        box.focus();
+        setOn(false);
+        if (failed) startRecording(); // switch over straight away
+        else box.focus();
       };
       try {
         rec.start();
-        $("mic-btn").setAttribute("aria-pressed", "true");
-        box.classList.add("listening");
-      } catch { rec = null; }
+        setOn(true);
+      } catch {
+        rec = null;
+        if (canRecord) { voiceMode = "record"; startRecording(); }
+      }
+    }
+
+    // Record: MediaRecorder → Whisper
+    async function startRecording() {
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch {
+        toast(isIOS ? "Allow the microphone: iPhone Settings → Safari → Microphone → Allow" : "Allow microphone access to use voice");
+        return;
+      }
+      const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported?.(t));
+      recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = async () => {
+        clearTimeout(autoStop);
+        stream.getTracks().forEach((t) => t.stop()); // release the mic (iPhone's orange dot goes away)
+        const blob = new Blob(chunks, { type: recorder?.mimeType || type || "audio/webm" });
+        recorder = null;
+        setOn(false);
+        if (blob.size < 500) { box.placeholder = savedPlaceholder; return; }
+        busy = true;
+        mic.classList.add("busy");
+        box.placeholder = "Turning your voice into text…";
+        try {
+          const res = await fetch("/api/transcribe", { method: "POST", headers: { "content-type": blob.type }, body: blob });
+          const d = (await res.json()) as { text?: string; error?: string };
+          if (d.error) toast(d.error);
+          else if (!d.text) toast("Didn't catch any words — try again");
+          else insert(d.text, box.value.trim() ? box.value.trim() + " " : "");
+        } catch {
+          toast("Couldn't reach CRMe — try again");
+        } finally {
+          busy = false;
+          mic.classList.remove("busy");
+          box.placeholder = savedPlaceholder;
+          box.focus();
+        }
+      };
+      savedPlaceholder = box.placeholder;
+      box.placeholder = "🎙 Listening… tap the mic when you're done";
+      recorder.start();
+      setOn(true);
+      autoStop = window.setTimeout(stopVoice, 120_000); // safety: stop after 2 minutes
+    }
+
+    function stopVoice() {
+      if (rec) rec.stop();
+      if (recorder && recorder.state !== "inactive") recorder.stop();
+    }
+
+    mic.addEventListener("click", () => {
+      if (busy) return;
+      if (rec || recorder) return stopVoice();
+      if (voiceMode === "live") startLive();
+      else if (voiceMode === "record") startRecording();
     });
-    // Stop listening when you send or leave the chat.
-    $("composer").addEventListener("submit", stopListening);
-    $("chat-back").addEventListener("click", stopListening);
-    window.addEventListener("popstate", stopListening);
+    // Stop when you send or leave the chat.
+    $("composer").addEventListener("submit", stopVoice);
+    $("chat-back").addEventListener("click", stopVoice);
+    window.addEventListener("popstate", stopVoice);
   }
 
   // ───────── Contacts list (👥 button next to ⚙️) ─────────

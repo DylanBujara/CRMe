@@ -85,9 +85,13 @@ app in a working, deployed-ready state.
   setting (`src/lib/share.ts`; "Make a new link" rotates it; `/api/share/key` GET/POST). It accepts raw .vcf,
   multipart .vcf files or JSON, adds people to "Friends" via `src/lib/importer.ts` (shared with the + sheet
   import, no duplicates) and replies with a plain-text sentence the Shortcut shows.
-- **🎤 Voice to text** in the chat composer (`#mic-btn`, "Voice to text" script section): browser SpeechRecognition
-  (Safari on iPhone needs Siri enabled; Chrome on Android). Live interim words fill the box; tap again to stop.
-  Hidden when the browser has no speech recognition (the iPhone keyboard's own 🎤 still works).
+- **🎤 Voice to text** in the chat composer (`#mic-btn`, "Voice to text" script section), two modes picked
+  automatically (`voiceMode`): **record** (iPhone, and fallback anywhere) = MediaRecorder → POST raw audio to
+  `/api/transcribe` → free Workers AI Whisper `@cf/openai/whisper-large-v3-turbo` (base64; falls back to
+  `@cf/openai/whisper` with a byte array) → text appended to the box. Needed because Apple disables the browser's
+  SpeechRecognition inside home-screen apps (the old mic silently did nothing there). **live** (Chrome/Android) =
+  browser SpeechRecognition with interim words; on `service-not-allowed` it switches to record mode. Tap to start,
+  tap again to stop; auto-stops after 2 minutes; the mic is released after each recording.
 - **Suggested texts** (in each person's chat, `loadSuggestions` in index.astro): a "✨ Suggested text" card above
   the composer with a ready-to-send text written AS the owner TO that person, based on their notes/birthday
   (`writeTextSuggestions` in `src/lib/ai.ts`; templates if no AI). `src/lib/suggest.ts` caches 3 ideas per person in
