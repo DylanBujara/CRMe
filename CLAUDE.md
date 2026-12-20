@@ -208,7 +208,7 @@ app in a working, deployed-ready state.
   an account that hasn't done the tutorial and whose device hasn't seen the tour is sent there too. Then
   "First-use tutorial" script section in index.astro: `#tut` dims everything except a highlighted spot (`.tut-hole`;
   four `.tut-block`s block taps elsewhere, `.tut-cover` blocks the spot on explain-only steps). Steps (`TUT`): circle,
-  colours, tap a group, tap Me → CRMe chat, the composer, back, Settings, Done, tap + → the sheet shows `#tut-final`
+  colours (steps 1–2 draw example people `TUT_DEMO` — Mom/Sam/Alex/Jordan at different distances and green→red rings, `tutDemo`, never saved), tap a group, tap Me → CRMe chat, the composer, back, Settings, Done, tap + → the sheet shows `#tut-final`
   ("Last step: add your first person" — From my contacts = contact picker, or on iPhone highlights the import box;
   Type it in = focus Name). Skip ends it. Admin accounts were marked done when it shipped.
 - **First-time welcome** (`src/pages/welcome.astro`): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device

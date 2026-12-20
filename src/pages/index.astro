@@ -982,6 +982,7 @@ import Layout from "../layouts/Layout.astro";
   /* First-use tutorial */
   .tut { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
   .tut[hidden] { display: none; }
+  #orbit:has(#tut-demo) .empty-msg { display: none; }
   .tut-block { position: fixed; pointer-events: auto; background: transparent; touch-action: none; }
   .tut-cover[hidden] { display: none; }
   .tut-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .55); pointer-events: none;
@@ -3288,8 +3289,8 @@ import Layout from "../layouts/Layout.astro";
   let tutI = -1, tutTapped = false, tutRaf = 0;
   const isOpen = (id: string) => $(id).classList.contains("open");
   const TUT: TutStep[] = [
-    { el: () => $("orbit"), title: "This is your circle", text: "You're “Me” in the middle. The people you add orbit around you — the closer they sit, the more recently you've been in touch." },
-    { el: () => $("orbit"), title: "Colours show who's due", text: "Each person's ring goes green → yellow → orange → red as a catch-up comes due. Drag the circle to spin it and CRMe picks someone for you to reach out to." },
+    { el: () => $("orbit"), title: "This is your circle", text: "You're “Me” in the middle. The people you add orbit around you: the closer they sit, the more recently you've been in touch. Mom (4 days) is close; Jordan (5 months) is far out. These are examples." },
+    { el: () => $("orbit"), title: "Colours show who's due", text: "The outer ring shows if a catch-up is due: green = on track (Mom), yellow = due (Sam), orange = late (Alex), red = very late (Jordan). The inner colour is their group. Drag the circle to spin it and CRMe picks someone to reach out to." },
     { el: () => $("gfilter"), title: "Your groups", text: "Family, Inner circle and Friends to start — rename them or add more any time. Tap a group to filter your circle.", tap: "Tap a group", done: () => tutTapped },
     { el: () => document.querySelector('#orbit [data-thread="general"]'), title: "Talk to CRMe", text: "This is your chat with CRMe. Tap “Me” to open it.", tap: "Tap Me", done: () => isOpen("chat") },
     { el: () => $("composer"), title: "Just tell it the news", text: "Type or speak updates like “Sam got a new job and moves in May.” CRMe saves notes, birthdays and reminders, and checks in with you later. In each person's own chat, a green box suggests a text to send them." },
@@ -3298,8 +3299,33 @@ import Layout from "../layouts/Layout.astro";
     { el: () => $("settings-done"), title: "Look around any time", text: "About you, check-ins, groups, alerts and more live here. Tap Done for now.", tap: "Tap Done", done: () => !isOpen("settings") },
     { el: () => $("add-btn"), title: "Add your first person", text: "Tap + to add someone to your circle.", tap: "Tap +", done: () => ($("sheet") as HTMLDialogElement).open },
   ];
+  // Example people drawn on the circle for the first two steps only (never saved): different groups, distances and ring colours
+  const TUT_DEMO: [string, number, number, string, number][] = [
+    // name, days since in touch, ring (0 green … 3 red), group colour, angle (degrees)
+    ["Mom", 4, 0, "#ff9f0a", -50],
+    ["Sam", 20, 1, "#30b0c7", 25],
+    ["Alex", 60, 2, "#bf5af2", 150],
+    ["Jordan", 150, 3, "#30b0c7", 235],
+  ];
+  function tutDemo(on: boolean) {
+    const svg = $("orbit"), old = svg.querySelector("#tut-demo");
+    if (!on) { old?.remove(); return; }
+    if (old) return;
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.id = "tut-demo";
+    g.innerHTML = TUT_DEMO.map(([name, days, st, col, deg]) => {
+      const r = radiusFor(days), a = (deg * Math.PI) / 180, x = C + r * Math.cos(a), y = C + r * Math.sin(a), size = 21;
+      return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+        <circle r="${size + 5}" fill="var(--bg)" stroke="${STALE_COLOR[st]}" stroke-width="4.5"/>
+        <circle r="${size}" fill="${col}"/>
+        <text y="${(size * 0.35).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${name.slice(0, 2)}</text>
+        <text y="${size + 19}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">${name}</text></g>`;
+    }).join("");
+    svg.appendChild(g);
+  }
   function tutPlace() {
     const step = TUT[tutI];
+    tutDemo(tutI === 0 || tutI === 1); // re-added if the circle was redrawn meanwhile
     const el = step?.el();
     if (!step || !el) return;
     const r = el.getBoundingClientRect(), pad = 6, vw = innerWidth, vh = innerHeight;
@@ -3318,6 +3344,7 @@ import Layout from "../layouts/Layout.astro";
   }
   function tutShow(i: number) {
     tutI = i; tutTapped = false;
+    if (i > 1) tutDemo(false);
     const s = TUT[i];
     $("tut-step").textContent = `${i + 1} of ${TUT.length + 1}`;
     $("tut-title").textContent = s.title;
@@ -3345,6 +3372,7 @@ import Layout from "../layouts/Layout.astro";
   }
   function tutEnd() {
     cancelAnimationFrame(tutRaf);
+    tutDemo(false);
     $("tut").hidden = true;
     state.tutorialDone = true;
     api("/api/tutorial", { method: "POST" }).catch(() => {});
