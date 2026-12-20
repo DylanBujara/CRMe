@@ -53,8 +53,14 @@ export function activityFor(c: Contact, notes: Note[]): string {
  * The best reason to get together with this person in the next week or so (or a casual idea on a free day).
  * Never throws: if the sports lookup fails it just skips games.
  */
+const sameCity = (a: string, b: string) => a.toLowerCase().replace(/[^a-z]/g, "") === b.toLowerCase().replace(/[^a-z]/g, "");
+
 export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: string): Promise<PlanIdea> {
   const first = c.name.split(/\s+/)[0];
+  const home = prefs.home_city ?? "";
+  // Lives somewhere else → plans are a call, or something for when they visit
+  const far = !!(c.city && home && !sameCity(c.city, home));
+  const where = far ? `${first} lives in ${c.city} (the user lives in ${home}), so meeting in person needs a visit — otherwise suggest a call/FaceTime.` : "";
   const horizon = addDays(today, 10);
   const upcoming = notes.filter((n) => n.kind !== "reminder" && isoDate(n.event_date) && n.event_date! >= today && n.event_date! <= horizon)
     .sort((a, b) => a.event_date!.localeCompare(b.event_date!));
@@ -69,8 +75,12 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
     console.error("planIdea: sports lookup failed", err);
   }
   const gameLine = (g: Game) => `${g.team.name} ${g.home ? "vs" : "at"} ${g.opponent} ${dayLabel(g.localDate, today)} ${g.localTime}`;
-  const gameFact = (g: Game) =>
-    `${first} follows the ${g.team.full}. They play ${g.home ? "at home vs" : "away at"} ${g.opponent} on ${g.localDate} (${dayLabel(g.localDate, today)}) at ${g.localTime} (user's time)${g.venueCity ? `, in ${g.venueCity}` : ""}. Suggest watching it together (a bar, at someone's place, or going to the game if it's local).`;
+  const gameFact = (g: Game) => {
+    const local = !!(home && g.venueCity && sameCity(g.venueCity, home));
+    return `${first} follows the ${g.team.full}. They play ${g.home ? "at home vs" : "away at"} ${g.opponent} on ${g.localDate} (${dayLabel(g.localDate, today)}) at ${g.localTime} (user's time)${g.venueCity ? `, in ${g.venueCity}` : ""}. ` +
+      (local ? `The game is in the user's city — suggest going to it together, or watching at a bar.` : far ? `Suggest texting or calling during the game, or watching it together if they're visiting.` : `Suggest watching it together at a bar or someone's place.`) +
+      (where ? ` ${where}` : "");
+  };
 
   if (visit) {
     const vDay = visit.event_date!;
@@ -87,7 +97,7 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
       context: `${visitFact}\nA good low-key plan given their interests: ${activityFor(c, notes)}.` };
   }
   const g = games.find((x) => diff(today, x.localDate) <= 7);
-  if (g) {
+  if (g && !far) {
     return { kind: "game", key: `game:${g.team.league}:${g.team.id}:${g.localDate}`, date: g.localDate,
       headline: `${gameLine(g)} — watch it with ${first}?`, context: gameFact(g) };
   }
@@ -103,9 +113,9 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
     for (let i = 1; i <= 7 && !free; i++) if (availabilityOn(prefs, addDays(today, i)) === want) free = addDays(today, i);
     if (free) break;
   }
-  const what = activityFor(c, notes);
+  const what = far ? "a FaceTime catch-up" : activityFor(c, notes);
   const when = free ? dayLabel(free, today) : "this week";
   return { kind: "casual", key: `casual:${c.id}:${free ?? today}`, date: free,
     headline: `Free ${when} — ${what} with ${first}?`,
-    context: `Nothing special is coming up, so suggest a simple, low-key way to get together: ${what}${free ? ` on ${free} (${when}), a day the user is free` : " sometime this week"}. Keep it easy to say yes to.` };
+    context: `Nothing special is coming up, so suggest a simple, low-key way to get together: ${what}${free ? ` on ${free} (${when}), a day the user is free` : " sometime this week"}. Keep it easy to say yes to.${where ? ` ${where}` : ""}` };
 }

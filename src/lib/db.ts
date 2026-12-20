@@ -26,6 +26,7 @@ export interface Contact {
   follow_up_days: number; // old column from migration 0006 (defaulted to 10) — NOT USED any more
   follow_up_goal: number | null; // "follow up every N days", picked by the owner in the chat's dial; null = not chosen yet
   emoji: string; // optional emoji shown instead of initials ('' = initials) — migration 0008
+  city: string; // where they live ('' = unknown) — migration 0009
   created_at: string;
 }
 
@@ -169,6 +170,13 @@ export function cleanEmoji(v: unknown): string {
   return /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(first) ? first : "";
 }
 
+export const cleanCity = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+
+/** Splits an interests line ("golf, Bruins and craft beer") into separate hobbies. */
+export function splitInterests(v: unknown): string[] {
+  return String(v ?? "").split(/\s*(?:,|;|\/|&|\n|\band\b|\+)\s*/i).map((x) => x.trim()).filter((x) => x.length >= 2);
+}
+
 export async function createContact(input: {
   name: string;
   groupIds?: number[];
@@ -178,10 +186,11 @@ export async function createContact(input: {
   phone?: string;
   email?: string;
   emoji?: string;
+  city?: string;
 }): Promise<Contact> {
   const row = await db()
     .prepare(
-      "INSERT INTO contacts (name, birthday, interests, relationship, phone, email, emoji) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *",
+      "INSERT INTO contacts (name, birthday, interests, relationship, phone, email, emoji, city) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
     )
     .bind(
       input.name.trim(),
@@ -191,6 +200,7 @@ export async function createContact(input: {
       cleanPhone(input.phone),
       (input.email ?? "").trim(),
       cleanEmoji(input.emoji),
+      cleanCity(input.city),
     )
     .first<Contact>();
   if (input.groupIds?.length) await setContactGroups(row!.id, input.groupIds);
@@ -198,7 +208,7 @@ export async function createContact(input: {
 }
 
 export async function updateContact(id: number, fields: Partial<Omit<Contact, "id" | "created_at" | "ring">>) {
-  const allowed = ["name", "birthday", "interests", "relationship", "phone", "email", "last_contacted_at", "follow_up_goal", "emoji"] as const;
+  const allowed = ["name", "birthday", "interests", "relationship", "phone", "email", "last_contacted_at", "follow_up_goal", "emoji", "city"] as const;
   const sets: string[] = [];
   const values: unknown[] = [];
   for (const key of allowed) {
@@ -208,6 +218,7 @@ export async function updateContact(id: number, fields: Partial<Omit<Contact, "i
         key === "phone" ? cleanPhone(fields[key])
         : key === "email" ? String(fields[key] ?? "").trim()
         : key === "emoji" ? cleanEmoji(fields[key])
+        : key === "city" ? cleanCity(fields[key])
         : key === "follow_up_goal" ? (Number(fields[key]) >= 1 ? Math.min(365, Math.round(Number(fields[key]))) : null)
         : (fields[key] ?? null),
       );

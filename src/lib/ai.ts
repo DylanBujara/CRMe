@@ -68,6 +68,7 @@ export function describeContact(c: Contact, notes: Note[], groups: string[] = []
     `### ${c.name} (${[groups.join(", ") || "no group", c.relationship].filter(Boolean).join(", ")})`,
     c.birthday ? `Birthday: ${c.birthday}${bday !== null ? ` (in ${bday} days)` : ""}` : "Birthday: unknown",
     c.interests ? `Interests: ${c.interests}` : "Interests: unknown",
+    c.city ? `Lives in: ${c.city}` : "",
     since === null ? "Last update logged: never" : `Last update logged: ${since} days ago`,
     `Desired catch-up cadence: every ${cadence} days`,
   ];
@@ -77,7 +78,7 @@ export function describeContact(c: Contact, notes: Note[], groups: string[] = []
       lines.push(`- [${n.created_at.slice(0, 10)}] (${n.kind}${isoDate(n.event_date) ? `, for ${n.event_date}` : ""}) ${n.content}`);
     }
   }
-  return lines.join("\n");
+  return lines.filter(Boolean).join("\n");
 }
 
 const SYSTEM_PROMPT = `You are CRMe, a warm, concise personal-relationship assistant living inside a text-message app.

@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { accountExists, AUTH_COOKIE, cookieOptions, createAccount } from "../../lib/auth";
+import { savePrefs, validate } from "../../lib/prefs";
 
 /** Create the owner account — only works once, while no account exists yet. */
 export const POST: APIRoute = async ({ request, cookies, redirect }) => {
@@ -12,5 +13,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   if (password.length < 8) return redirect("/login?error=short");
   if (password !== confirm) return redirect("/login?error=match");
   cookies.set(AUTH_COOKIE, await createAccount(name, password), cookieOptions);
+  const city = String(form.get("city") ?? "").trim();
+  if (city) await savePrefs(validate({ home_city: city }));
   return redirect("/");
 };

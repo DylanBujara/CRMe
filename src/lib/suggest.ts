@@ -93,7 +93,7 @@ export async function getSuggestions(c: Contact, fresh = false): Promise<{ texts
   const today = localNow(prefs.timezone).date;
   const idea = await planIdea(c, notes, prefs, today).catch((err) => { console.error("planIdea failed", err); return null; });
   const schedule = [prefs.week_availability, prefs.chat_start, prefs.chat_end, prefs.drive_am_on, prefs.drive_pm_on].join(",");
-  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|${c.interests}|style${style.version}|${schedule}|${idea?.key ?? ""}`;
+  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|${c.interests}|${c.city}|${prefs.home_city}|style${style.version}|${schedule}|${idea?.key ?? ""}`;
   const key = `suggest:${c.id}`;
   if (!fresh) {
     try {

@@ -13,6 +13,7 @@ import {
 import { cachedSummaries } from "../../lib/summaries";
 import { aiProvider, hasAI } from "../../lib/ai";
 import { json } from "../../lib/http";
+import { getSetting } from "../../lib/db";
 
 const ACTIVITY_WINDOW_DAYS = 90;
 
@@ -29,7 +30,9 @@ export const GET: APIRoute = async () => {
     cachedSummaries(),
     upcomingEvents(today),
   ]);
+  const homeCity = (await getSetting("home_city")) ?? "";
   return json({
+    homeCity, // the owner's city (Settings → About you); new people default to it
     aiEnabled: hasAI(),
     aiProvider: await aiProvider(),
     groups,

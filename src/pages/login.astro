@@ -31,6 +31,7 @@ const ERRORS: Record<string, string> = {
         <p class="sub">Just you — your circles stay private behind this password.</p>
         <form method="post" action="/api/signup" class="card">
           <input name="name" placeholder="Your first name" autocomplete="given-name" required />
+          <input name="city" placeholder="City you live in (e.g. Toronto)" autocomplete="address-level2" required />
           <input type="password" name="password" placeholder="Password (8+ characters)" autocomplete="new-password" minlength="8" required />
           <input type="password" name="confirm" placeholder="Confirm password" autocomplete="new-password" minlength="8" required />
           <button type="submit">Create account</button>

@@ -32,6 +32,8 @@ export const DEFAULT_PREFS = {
   // Notifications
   notify_hour: 9, // local hour (0-23) for the daily push notification
   timezone: "UTC", // IANA name, sent by the browser
+  /** The city the owner lives in (asked at sign-up / Settings → About you). New people default to it. */
+  home_city: "",
 };
 
 export type Prefs = typeof DEFAULT_PREFS;
@@ -71,6 +73,7 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
       if (n !== undefined) out[k] = n;
     }
   }
+  if (typeof p.home_city === "string") out.home_city = p.home_city.replace(/\s+/g, " ").trim().slice(0, 60);
   if (typeof p.timezone === "string") {
     try {
       new Intl.DateTimeFormat("en", { timeZone: p.timezone });

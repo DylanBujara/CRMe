@@ -26,6 +26,12 @@ app in a working, deployed-ready state.
   hidden `#emoji-value` (name="emoji"), saved with the card. Server keeps one emoji only (`cleanEmoji` in db.ts).
   Emoji avatars (`avatarHTML`, orbit `<g>`) keep a thick ring + light tint in the person's GROUP colour, so the group
   stays visible; on the circle the outer ring is still the follow-up (green→red) colour.
+- **Cities & required hobbies**: owner's city = pref `home_city` (asked at sign-up in login.astro → /api/signup, in
+  Settings → About you `#s-home_city`, and once via `#city-dlg` on app open if empty; `/api/state` returns `homeCity`).
+  Each person has `contacts.city` (migration 0009), pre-filled with `homeCity` when adding. New people added by hand
+  need 2+ hobbies (`splitInterests` in db.ts splits on , ; / & "and"; checked in the sheet and by POST /api/contacts —
+  imports/Shortcut are exempt). Plan ideas: a person in another city gets "FaceTime catch-up" casual ideas and no game
+  ideas unless visiting; a game in the owner's city → "go to it together".
 - **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never
   scrolls; `.app` is `position: fixed`). "Me" in the center (it must never move — so there is NO text under the circle;
   an empty-state tip is drawn inside the SVG instead). Behind the people: static, evenly spaced bullseye rings

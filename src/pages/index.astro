@@ -129,6 +129,10 @@ import Layout from "../layouts/Layout.astro";
         <div class="set-body" id="set-body">
         <section class="set-pane" data-pane="about" hidden>
         <h3>About you</h3>
+        <div class="group">
+          <label class="row">City you live in<input id="s-home_city" placeholder="e.g. Toronto" autocomplete="address-level2" /></label>
+        </div>
+        <p class="foot">New people start in this city. CRMe uses it to tell who's nearby (meet up) from who's far away (call, or plan around a visit).</p>
         <div class="group about">
           <div class="row stack">
             <div class="sl-head"><span>💬 Best time to chat</span><span class="sl-val" id="v-chat"></span></div>
@@ -311,6 +315,15 @@ import Layout from "../layouts/Layout.astro";
       </div>
     </dialog>
 
+    <!-- Asked once if the owner hasn't told CRMe their city yet (new accounts are asked at sign-up) -->
+    <dialog id="city-dlg" class="emoji-dlg" aria-label="Your city">
+      <form id="city-form" method="dialog">
+        <div class="ed-head"><button type="button" class="link" id="city-later">Later</button><strong>Your city</strong><button type="submit" class="link bold">Save</button></div>
+        <p class="ed-tip">What city do you live in? New people start there, and CRMe uses it to suggest meeting up with friends nearby.</p>
+        <div class="city-wrap"><input id="city-input" placeholder="e.g. Toronto" autocomplete="address-level2" required /></div>
+      </form>
+    </dialog>
+
     <dialog id="sheet">
       <form id="person-form" method="dialog">
         <header class="sheet-head">
@@ -348,9 +361,11 @@ import Layout from "../layouts/Layout.astro";
           <label>Phone<input name="phone" type="tel" inputmode="tel" placeholder="+1 555 010 2000" autocomplete="off" /></label>
           <label>Email<input name="email" type="email" placeholder="name@example.com" autocomplete="off" /></label>
           <label>Relationship<input name="relationship" placeholder="Sister, college roommate…" /></label>
+          <label>City<input name="city" placeholder="Where they live" autocomplete="off" /></label>
           <label>Birthday<input name="birthday" placeholder="MM-DD or YYYY-MM-DD" pattern="(\d{4}-)?\d{2}-\d{2}" /></label>
-          <label>Interests<input name="interests" placeholder="Climbing, sci-fi, coffee" /></label>
+          <label>Hobbies<input name="interests" id="f-interests" placeholder="At least 2 — golf, Bruins, coffee" /></label>
         </div>
+        <p class="foot hobby-hint" id="hobby-hint" hidden>Add at least 2 hobbies or interests, separated by commas — CRMe uses them to suggest plans to get together.</p>
 
         <!-- After picking several contacts: choose a circle for each -->
         <div class="import-review" id="import-review" hidden>
@@ -662,10 +677,14 @@ import Layout from "../layouts/Layout.astro";
   .ed-preview .t-avatar { width: 96px; height: 96px; flex-basis: 96px; font-size: 38px; }
   /* The real text box sits invisibly over the big picture, so tapping the picture brings up the keyboard */
   .ed-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; background: transparent; caret-color: transparent; }
+  .city-wrap { padding: 8px 16px 4px; }
+  .city-wrap input { width: 100%; font-size: 17px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
   .ed-tip { margin: 8px 20px 4px; text-align: center; font-size: 14px; color: var(--muted); }
   .ed-actions { display: flex; justify-content: center; gap: 18px; margin-top: 8px; }
   .ed-actions button { color: var(--blue); font-size: 15px; }
   .ed-actions button[hidden] { display: none; }
+  .hobby-hint { margin: 6px 20px 0; }
+  .hobby-hint[hidden] { display: none; }
   .chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 14px; font-size: 14px; border: 1.5px solid var(--line); color: var(--muted); }
   .chip i { width: 9px; height: 9px; border-radius: 50%; }
@@ -803,7 +822,7 @@ import Layout from "../layouts/Layout.astro";
   interface Group { id: number; name: string; color: string; cadence_days: number; sort_order: number; checkins_per_week: number }
   interface Contact {
     id: number; name: string; birthday: string | null; interests: string; relationship: string;
-    phone: string; email: string; last_contacted_at: string | null; group_ids: number[]; follow_up_goal: number | null; emoji: string;
+    phone: string; email: string; last_contacted_at: string | null; group_ids: number[]; follow_up_goal: number | null; emoji: string; city: string;
     staleness: number | null; days_apart: number; activity: number; days_until_birthday: number | null; days_since_contact: number | null;
     summary: string | null; summary_stale: boolean; upcoming: { date: string; content: string } | null;
   }
@@ -817,7 +836,7 @@ import Layout from "../layouts/Layout.astro";
   const STALE_COLOR = ["var(--green)", "var(--yellow)", "var(--orange)", "var(--red)"];
   const staleColor = (c: Contact) => (c.staleness === null ? "var(--muted)" : STALE_COLOR[c.staleness]);
 
-  let state: { aiEnabled: boolean; contacts: Contact[]; threads: Thread[]; groups: Group[] } = { aiEnabled: false, contacts: [], threads: [], groups: [] };
+  let state: { aiEnabled: boolean; contacts: Contact[]; threads: Thread[]; groups: Group[]; homeCity?: string } = { aiEnabled: false, contacts: [], threads: [], groups: [] };
   const groupById = (id: number) => state.groups.find((g) => g.id === id);
   /** A person's colour: the group being filtered, else their first group, else grey. */
   function colorOf(c: Contact) {
@@ -1545,12 +1564,15 @@ import Layout from "../layouts/Layout.astro";
     const form = $("person-form") as HTMLFormElement;
     form.reset();
     ($("emoji-value") as HTMLInputElement).value = ""; // hidden fields don't clear on reset
+    $("hobby-hint").hidden = !!id;
+    hobbyInput.setCustomValidity("");
+    if (!id) (form.elements.namedItem("city") as HTMLInputElement).value = state.homeCity ?? ""; // new people: your city
     setSheetMode(id ? "edit" : "add");
     // New person: start in the group you're looking at (or "Friends").
     renderPersonGroups(id ? [] : defaultGroupIds());
     if (id) {
       const { contact, notes } = await api<{ contact: Contact; notes: Note[] }>(`/api/contacts/${id}`);
-      for (const k of ["name", "phone", "email", "relationship", "birthday", "interests", "emoji"] as const) {
+      for (const k of ["name", "phone", "email", "relationship", "birthday", "interests", "emoji", "city"] as const) {
         (form.elements.namedItem(k) as HTMLInputElement).value = (contact[k] as string) ?? "";
       }
       renderPersonGroups(contact.group_ids ?? []);
@@ -1703,11 +1725,25 @@ import Layout from "../layouts/Layout.astro";
     usePicked(texts.flatMap((t) => parseVCards(t)));
   });
 
+  // New people need 2+ hobbies/interests (plan ideas are built from them)
+  const hobbyInput = $("f-interests") as HTMLInputElement;
+  const hobbyCount = (v: string) => v.split(/\s*(?:,|;|\/|&|\n|\band\b|\+)\s*/i).map((x) => x.trim()).filter((x) => x.length >= 2).length;
+  hobbyInput.addEventListener("input", () => hobbyInput.setCustomValidity(""));
   $("person-form").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!editingId && hobbyCount(hobbyInput.value) < 2) {
+      const n = hobbyCount(hobbyInput.value);
+      hobbyInput.setCustomValidity(n ? "Add one more hobby or interest (separate them with commas)" : "Add at least 2 hobbies or interests, separated by commas");
+      hobbyInput.reportValidity();
+      hobbyInput.focus();
+      return;
+    }
     const data: Record<string, unknown> = { ...Object.fromEntries(new FormData(e.target as HTMLFormElement)), group_ids: selectedGroupIds() };
     if (editingId) await api(`/api/contacts/${editingId}`, { method: "PUT", body: JSON.stringify(data) });
-    else await api("/api/contacts", { method: "POST", body: JSON.stringify(data) });
+    else {
+      const r = await api<{ error?: string }>("/api/contacts", { method: "POST", body: JSON.stringify(data) });
+      if (r?.error) { toast(r.error); return; }
+    }
     ($("sheet") as HTMLDialogElement).close();
     await refresh();
     if (currentThread && currentThread !== "general") openThread(currentThread);
@@ -1731,7 +1767,7 @@ import Layout from "../layouts/Layout.astro";
   interface Prefs {
     theme: "system" | "light" | "dark"; accent: string;
     nudges_enabled: boolean; nudge_interval_days: number; nudges_per_day: number; birthday_lead_days: number;
-    notify_hour: number; timezone: string; ai_provider: string;
+    notify_hour: number; timezone: string; ai_provider: string; home_city: string;
     chat_start: number; chat_end: number; drive_am_on: boolean; drive_am_start: number; drive_am_end: number;
     drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string;
   }
@@ -1844,6 +1880,7 @@ import Layout from "../layouts/Layout.astro";
     pushKey = d.push.publicKey;
     pushDevices = d.push.devices;
     ($("s-name") as HTMLInputElement).value = d.name;
+    ($("s-home_city") as HTMLInputElement).value = prefs.home_city ?? "";
     applyAppearance(prefs);
     fillSettings();
     updatePushUI();
@@ -1868,6 +1905,10 @@ import Layout from "../layouts/Layout.astro";
   }
 
   // Profile
+  $("s-home_city").addEventListener("change", async (e) => {
+    await savePrefs({ home_city: (e.target as HTMLInputElement).value });
+    state.homeCity = prefs?.home_city ?? "";
+  });
   $("s-name").addEventListener("change", (e) => {
     const name = (e.target as HTMLInputElement).value.trim();
     if (name) savePrefs({ name });
@@ -2638,6 +2679,24 @@ import Layout from "../layouts/Layout.astro";
   });
 
   // Start: load, then let the bot create today's check-ins (once per day).
-  refresh().then(() => api("/api/nudges", { method: "POST" })).then((r) => { if (r?.created) refresh(); });
+  refresh().then(() => {
+    // Ask for the owner's city once (per session) if it isn't set yet
+    let asked = false;
+    try { asked = sessionStorage.getItem("crme_city_asked") === "1"; } catch {}
+    if (!state.homeCity && !asked) {
+      try { sessionStorage.setItem("crme_city_asked", "1"); } catch {}
+      ($("city-dlg") as HTMLDialogElement).showModal();
+    }
+    return api("/api/nudges", { method: "POST" });
+  }).then((r) => { if (r?.created) refresh(); });
+  $("city-later").addEventListener("click", () => ($("city-dlg") as HTMLDialogElement).close());
+  $("city-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = ($("city-input") as HTMLInputElement).value.trim();
+    if (!v) return;
+    ($("city-dlg") as HTMLDialogElement).close();
+    await savePrefs({ home_city: v });
+    state.homeCity = prefs?.home_city ?? v;
+  });
   loadSettings(); // applies saved theme/colours on this device and keeps the time zone up to date
 </script>
