@@ -399,11 +399,33 @@ import Layout from "../layouts/Layout.astro";
         <button type="button" class="ed-opt" id="ed-initials"><span class="ed-tile mono" id="ed-mono"></span><span>Initials</span></button>
       </div>
       <p class="ed-tip" id="ed-tip">Tap <b>Emoji</b>, then the 😀 key on your keyboard.</p>
-      <div class="ed-recent" id="ed-recent-wrap" hidden>
-        <div class="ed-label">Recently used</div>
-        <div class="ed-grid" id="ed-recent"></div>
+      <!-- On a computer there's no emoji key, so CRMe shows its own emoji keyboard -->
+      <div class="ed-kb" id="ed-kb" hidden>
+        <div class="ed-kb-tabs" id="ed-kb-tabs" role="tablist"></div>
+        <div class="ed-kb-grid" id="ed-kb-grid"></div>
       </div>
       <button type="button" class="ed-details" id="ed-details">Contact details ›</button>
+    </dialog>
+
+    <!-- First tap on "Calendar ›": which calendar app, then link Google / add CRMe dates -->
+    <dialog id="calsetup-dlg" class="emoji-dlg cs-dlg" aria-label="Set up your calendar">
+      <div class="ed-head"><button type="button" class="link" id="cs-later">Not now</button><strong>Your calendar</strong><span style="width:64px"></span></div>
+      <div id="cs-step1">
+        <p class="ed-tip">Which calendar do you use?</p>
+        <div class="cs-apps">
+          <button type="button" data-app="google"><span class="cs-ic" style="background:#4285f4">31</span>Google Calendar</button>
+          <button type="button" data-app="apple"><span class="cs-ic" style="background:#ff3b30">📅</span>Apple Calendar</button>
+          <button type="button" data-app="outlook"><span class="cs-ic" style="background:#0078d4">O</span>Outlook</button>
+        </div>
+      </div>
+      <div id="cs-step2" hidden>
+        <div class="cs-opts">
+          <a class="cs-opt" id="cs-link-google" href="/api/google/connect"><b>🔗 Link my Google Calendar</b><span>Bring your events onto CRMe's month line — you pick which colours (e.g. only brown).</span></a>
+          <button type="button" class="cs-opt" id="cs-subscribe"><b>➕ Add CRMe's dates to my calendar</b><span>Plans, reminders, birthdays and follow-ups show up in your calendar and stay up to date.</span></button>
+        </div>
+        <p class="ed-tip" id="cs-note"></p>
+        <button type="button" class="ed-details" id="cs-open">Open my calendar ›</button>
+      </div>
     </dialog>
 
     <!-- Asked once if the owner hasn't told CRMe their city yet (new accounts are asked at sign-up) -->
@@ -836,14 +858,26 @@ import Layout from "../layouts/Layout.astro";
   /* The real text box hides under the Emoji button: tapping it brings up the keyboard */
   .ed-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; background: transparent; caret-color: transparent; color: transparent; }
   .ed-tip { margin: 12px 20px 0; text-align: center; font-size: 13px; color: var(--muted); }
-  .ed-recent { margin: 14px 16px 0; padding: 10px 12px 12px; background: var(--panel); border-radius: 12px; }
-  .ed-recent[hidden] { display: none; }
-  .ed-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
-  .ed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
-  .ed-grid button { height: 44px; border-radius: 50%; font-size: 26px; line-height: 1; }
-  .ed-grid button.on { background: color-mix(in srgb, var(--blue) 18%, transparent); }
+  .ed-tip.warn { color: var(--orange, #ff9f0a); }
+  .ed-kb { margin: 12px 12px 0; background: var(--panel); border-radius: 12px; overflow: hidden; }
+  .ed-kb[hidden] { display: none; }
+  .ed-kb-tabs { display: flex; justify-content: space-between; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .ed-kb-tabs button { flex: 1; height: 34px; font-size: 18px; border-radius: 8px; filter: grayscale(1); opacity: .6; }
+  .ed-kb-tabs button[aria-selected="true"] { filter: none; opacity: 1; background: color-mix(in srgb, var(--blue) 14%, transparent); }
+  .ed-kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; padding: 6px; height: 220px; overflow-y: auto; }
+  .ed-kb-grid button { height: 40px; border-radius: 8px; font-size: 26px; line-height: 1; position: relative; }
+  .ed-kb-grid button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .ed-kb-grid button.on { background: color-mix(in srgb, var(--blue) 22%, transparent); }
+  .ed-kb-grid button.taken { opacity: .3; }
   .ed-details { display: block; margin: 16px auto 0; color: var(--blue); font-size: 15px; }
   .ed-details[hidden] { display: none; }
+  .cs-apps, .cs-opts { display: grid; gap: 8px; padding: 12px 16px 4px; }
+  .cs-apps button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--panel); font-size: 17px; color: var(--text); text-align: left; }
+  .cs-ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; }
+  .cs-opt { display: grid; gap: 3px; padding: 12px 14px; border-radius: 12px; background: var(--panel); text-align: left; color: var(--text); text-decoration: none; }
+  .cs-opt b { font-weight: 600; font-size: 16px; color: var(--blue); }
+  .cs-opt span { font-size: 13px; color: var(--muted); }
+  .cs-opt[hidden], #cs-step1[hidden], #cs-step2[hidden] { display: none; }
   .city-wrap { padding: 8px 16px 4px; }
   .city-wrap input { width: 100%; font-size: 17px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
   .hobby-hint { margin: 6px 20px 0; }
@@ -1909,15 +1943,62 @@ import Layout from "../layouts/Layout.astro";
     mono.style.background = colorOf(base);
     $("ed-emoji-opt").classList.toggle("on", !!edTarget.emoji);
     $("ed-initials").classList.toggle("on", !edTarget.emoji);
-    // Recently used = emojis already on other people (like iPhone's recents), newest picks first
-    const seen = new Set<string>();
-    for (const c of state.contacts) if (c.emoji) seen.add(c.emoji);
-    const recents = [...seen].slice(0, 16);
-    $("ed-recent-wrap").hidden = !recents.length;
-    $("ed-recent").innerHTML = recents.map((e) => `<button type="button" data-e="${esc(e)}" class="${e === edTarget!.emoji ? "on" : ""}">${esc(e)}</button>`).join("");
+    // One emoji per person: say so if this one is already someone else's
+    const owner = edTarget.emoji ? state.contacts.find((c) => c.emoji === edTarget!.emoji && c.id !== edTarget!.contact?.id) : undefined;
+    const tip = $("ed-tip");
+    tip.classList.toggle("warn", !!owner);
+    tip.innerHTML = owner ? `${esc(edTarget.emoji)} is already ${esc(owner.name.split(/\s+/)[0])}'s — pick a different one so everyone stands out.`
+      : edIsPC ? "Click <b>Emoji</b> to choose one." : "Tap <b>Emoji</b>, then the 😀 key on your keyboard.";
+    if (!$("ed-kb").hidden) edKbPaint();
   }
+  // Computer (mouse/trackpad, no touch): no emoji key on the keyboard → CRMe's own emoji keyboard
+  const edIsPC = matchMedia("(hover: hover) and (pointer: fine)").matches && !("ontouchstart" in window);
+  const ED_CATS: [string, string][] = [
+    ["😀", "😀😃😄😁😆😅🤣😂🙂🙃😉😊😇🥰😍🤩😘😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬😌😔😪🤤😴😷🤒🤕🤢🤮🥵🥶🥴😵🤯🤠🥳🥸😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈👿💀☠️💩🤡👹👺👻👽👾🤖😺😸😹😻😼😽🙀😿😾"],
+    ["🧑", "👶🧒👦👧🧑👱👨🧔👩🧓👴👵🙍🙎🙅🙆💁🙋🧏🙇🤦🤷👮🕵️💂🥷👷🤴👸👳👲🧕🤵👰🤰🤱👼🎅🤶🦸🦹🧙🧚🧛🧜🧝🧞🧟💆💇🚶🧍🧎🏃💃🕺👯🧖🧗🤺🏇⛷️🏂🏌️🏄🚣🏊⛹️🏋️🚴🚵🤸🤼🤽🤾🤹🧘🛀👭👫👬💏💑👪👋🤚✋🖖👌🤌🤏✌️🤞🤟🤘🤙👈👉👆👇☝️👍👎✊👊🤛🤜👏🙌👐🤲🤝🙏💪🦾🧠👀👁️👅👄💋"],
+    ["🐶", "🐶🐱🐭🐹🐰🦊🐻🐼🐻‍❄️🐨🐯🦁🐮🐷🐸🐵🙈🙉🙊🐒🐔🐧🐦🐤🦆🦅🦉🦇🐺🐗🐴🦄🐝🪱🐛🦋🐌🐞🐜🪲🦟🦗🕷️🦂🐢🐍🦎🦖🦕🐙🦑🦐🦞🦀🐡🐠🐟🐬🐳🐋🦈🐊🐅🐆🦓🦍🦧🦣🐘🦛🦏🐪🐫🦒🦘🦬🐃🐂🐄🐎🐖🐏🐑🦙🐐🦌🐕🐩🦮🐈🐓🦃🦤🦚🦜🦢🦩🕊️🐇🦝🦨🦡🦫🦦🦥🐁🐀🐿️🦔🌵🎄🌲🌳🌴🌱🌿☘️🍀🍁🍂🍃🍄🌾💐🌷🌹🥀🌺🌸🌼🌻🌞🌝🌛🌚🌙⭐️🌟✨⚡️🔥🌈☀️⛅️☁️❄️☃️⛄️🌊💧"],
+    ["🍔", "🍏🍎🍐🍊🍋🍌🍉🍇🍓🫐🍈🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌶️🫑🌽🥕🧄🧅🥔🍠🥐🥯🍞🥖🥨🧀🥚🍳🧈🥞🧇🥓🥩🍗🍖🌭🍔🍟🍕🥪🥙🧆🌮🌯🥗🥘🥫🍝🍜🍲🍛🍣🍱🥟🦪🍤🍙🍚🍘🍥🥠🥮🍢🍡🍧🍨🍦🥧🧁🍰🎂🍮🍭🍬🍫🍿🍩🍪🌰🥜🍯🥛🍼☕️🍵🧃🥤🧋🍶🍺🍻🥂🍷🥃🍸🍹🧉🍾🧊"],
+    ["⚽️", "⚽️🏀🏈⚾️🥎🎾🏐🏉🥏🎱🪀🏓🏸🏒🏑🥍🏏🪃🥅⛳️🪁🏹🎣🤿🥊🥋🎽🛹🛼🛷⛸️🥌🎿🏆🥇🥈🥉🏅🎖️🎗️🎫🎟️🎪🎭🩰🎨🎬🎤🎧🎼🎹🥁🪘🎷🎺🪗🎸🪕🎻🎲♟️🎯🎳🎮🎰🧩"],
+    ["✈️", "🚗🚕🚙🚌🚎🏎️🚓🚑🚒🚐🛻🚚🚛🚜🏍️🛵🚲🛴🚨🚔🚍🚘🚖🚡🚠🚟🚃🚋🚞🚝🚄🚅🚈🚂🚆🚇🚊🚉✈️🛫🛬🛩️💺🛰️🚀🛸🚁🛶⛵️🚤🛥️🛳️⛴️🚢⚓️🗽🗼🏰🏯🏟️🎡🎢🎠⛲️⛱️🏖️🏝️🏜️🌋⛰️🏔️🗻🏕️⛺️🏠🏡🏘️🏗️🏭🏢🏬🏣🏤🏥🏦🏨🏪🏫🏩💒🏛️⛪️🕌🕍🛕🕋⛩️🗾🎑🏞️🌅🌄🌠🎇🎆🌇🌆🏙️🌃🌌🌉🌁"],
+    ["💡", "⌚️📱💻⌨️🖥️🖨️🖱️💽💾💿📀📷📸📹🎥📞☎️📺📻🎙️⏰⌛️📡🔋🔌💡🔦🕯️💸💵💴💶💷💰💳💎⚖️🧰🔧🔨⚒️🛠️⛏️🔩⚙️🧱🧲🔫💣🔪🗡️⚔️🛡️🔮📿🧿💈⚗️🔭🔬💊💉🧬🦠🧪🌡️🧹🧺🧻🚽🛁🧼🪒🧽🔑🗝️🚪🪑🛋️🛏️🧸🖼️🛍️🛒🎁🎈🎏🎀🎊🎉🎎🏮✉️📩📦📜📄📊📅📆📒📓📔📕📗📘📙📚📖🔖🧷🔗📎📐📏📌📍✂️🖊️🖋️✒️🖌️🖍️📝✏️🔍🔒🔓"],
+    ["❤️", "❤️🧡💛💚💙💜🖤🤍🤎💔❣️💕💞💓💗💖💘💝💟☮️✝️☪️🕉️☸️✡️🔯🕎☯️☦️🛐⛎♈️♉️♊️♋️♌️♍️♎️♏️♐️♑️♒️♓️🆔⚛️🉑☢️☣️📴📳🈶🈚️🈸🈺🈷️✴️🆚💮🉐㊙️㊗️🈴🈵🈹🈲🅰️🅱️🆎🆑🅾️🆘❌⭕️🛑⛔️📛🚫💯💢♨️🚷🚯🚳🚱🔞📵🚭❗️❕❓❔‼️⁉️🔅🔆〽️⚠️🚸🔱⚜️🔰♻️✅🈯️💹❇️✳️❎🌐💠Ⓜ️🌀💤🏧🚾♿️🅿️🛗🈳🈂️🛂🛃🛄🛅🚹🚺🚼⚧🚻🚮🎦📶🈁🔣ℹ️🔤🔡🔠🆖🆗🆙🆒🆕🆓0️⃣1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣8️⃣9️⃣🔟🔢#️⃣*️⃣▶️⏸️⏯️⏹️⏺️⏭️⏮️⏩️⏪️⏫️⏬️◀️🔼🔽➡️⬅️⬆️⬇️↗️↘️↙️↖️↕️↔️↪️↩️⤴️⤵️🔀🔁🔂🔄🔃🎵🎶➕➖➗✖️♾️💲💱™️©️®️〰️➰➿🔚🔙🔛🔝🔜✔️☑️🔘🔴🟠🟡🟢🔵🟣⚫️⚪️🟤🔺🔻🔸🔹🔶🔷🔳🔲▪️▫️◾️◽️◼️◻️🟥🟧🟨🟩🟦🟪⬛️⬜️🟫🔈🔇🔉🔊🔔🔕📣📢💬💭🗯️♠️♣️♥️♦️🃏🎴🀄️"],
+    ["🏁", "🏳️🏴🏁🚩🏳️‍🌈🏳️‍⚧️🏴‍☠️🇨🇦🇺🇸🇲🇽🇬🇧🇮🇪🇫🇷🇩🇪🇮🇹🇪🇸🇵🇹🇳🇱🇧🇪🇨🇭🇦🇹🇸🇪🇳🇴🇩🇰🇫🇮🇮🇸🇵🇱🇺🇦🇬🇷🇹🇷🇮🇱🇪🇬🇲🇦🇳🇬🇰🇪🇿🇦🇮🇳🇵🇰🇨🇳🇯🇵🇰🇷🇵🇭🇻🇳🇹🇭🇮🇩🇦🇺🇳🇿🇧🇷🇦🇷🇨🇱🇨🇴🇵🇪🇯🇲🇨🇺🇵🇷🇩🇴🇭🇹🇸🇦🇦🇪🇮🇷🇱🇧🇸🇾🇮🇶"],
+  ];
+  const edSplit = (t: string) => [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(t)].map((x) => x.segment);
+  let edCat = 0;
+  function edKbPaint() {
+    if (!edTarget) return;
+    $("ed-kb-tabs").innerHTML = ED_CATS.map(([icon], i) => `<button type="button" role="tab" aria-selected="${i === edCat}" data-cat="${i}">${icon}</button>`).join("");
+    const used = new Map<string, string>();
+    for (const c of state.contacts) if (c.emoji && c.id !== edTarget.contact?.id) used.set(c.emoji, c.name.split(/\s+/)[0]);
+    $("ed-kb-grid").innerHTML = edSplit(ED_CATS[edCat][1]).map((e) => {
+      const who = used.get(e);
+      return `<button type="button" data-e="${esc(e)}" class="${e === edTarget!.emoji ? "on" : ""}${who ? " taken" : ""}"${who ? ` title="Already ${esc(who)}'s"` : ""}>${esc(e)}</button>`;
+    }).join("");
+  }
+  $("ed-kb-tabs").addEventListener("click", (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>("[data-cat]");
+    if (!b) return;
+    edCat = Number(b.dataset.cat);
+    edKbPaint();
+    $("ed-kb-grid").scrollTop = 0;
+  });
+  $("ed-kb-grid").addEventListener("click", (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>("[data-e]");
+    if (!b || !edTarget) return;
+    edTarget.emoji = b.dataset.e!;
+    edPaint(true);
+  });
+  $("ed-emoji-opt").addEventListener("click", (ev) => {
+    if (!edIsPC) return; // phones: the tap lands in the hidden text box → the phone's own keyboard opens
+    ev.preventDefault();
+    const kb = $("ed-kb");
+    kb.hidden = !kb.hidden;
+    if (!kb.hidden) edKbPaint();
+  });
   function openEmojiPicker(target: NonNullable<typeof edTarget>) {
     edTarget = target;
+    $("ed-kb").hidden = true;
     edInput.value = "";
     $("ed-details").hidden = !target.fromChat;
     edPaint();
@@ -1936,13 +2017,6 @@ import Layout from "../layouts/Layout.astro";
     edInput.value = "";
     if (!e || !edTarget) return;
     edTarget.emoji = e;
-    edPaint(true);
-  });
-  $("ed-recent").addEventListener("click", (ev) => {
-    const b = (ev.target as HTMLElement).closest<HTMLElement>("[data-e]");
-    if (!b || !edTarget) return;
-    edTarget.emoji = b.dataset.e!;
-    edInput.blur();
     edPaint(true);
   });
   edInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("ed-done").click(); } });
@@ -2092,7 +2166,7 @@ import Layout from "../layouts/Layout.astro";
     nudges_enabled: boolean; nudge_interval_days: number; nudges_per_day: number; birthday_lead_days: number;
     notify_hour: number; timezone: string; ai_provider: string; home_city: string;
     chat_start: number; chat_end: number; drive_am_on: boolean; drive_am_start: number; drive_am_end: number;
-    drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string; week_free: string; calendar_app: string;
+    drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string; week_free: string; calendar_app: string; calendar_setup_done: boolean;
   }
   let prefs: Prefs | null = null;
   let pushKey = "";
@@ -2485,6 +2559,7 @@ import Layout from "../layouts/Layout.astro";
   let calMonth = "";
   let calToday = "";
   let calApp = "apple";
+  let calSetup = true; // false until the owner has picked their calendar once
   let calItems: CalItem[] = [];
   interface GEvent { id: string; date: string; time: string; title: string; color: string; key: string; contact_id: number }
   let calGoogle: GEvent[] = [];
@@ -2494,8 +2569,8 @@ import Layout from "../layouts/Layout.astro";
   const calWeekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
   async function loadMonth(ym = calMonth) {
     try {
-      const r = await api<{ month: string; today: string; calendarApp: string; items: CalItem[]; google?: GEvent[] }>(`/api/calendar${ym ? `?month=${ym}` : ""}`);
-      calMonth = r.month; calToday = r.today; calApp = r.calendarApp; calItems = r.items; calGoogle = r.google ?? [];
+      const r = await api<{ month: string; today: string; calendarApp: string; calendarSetup?: boolean; items: CalItem[]; google?: GEvent[] }>(`/api/calendar${ym ? `?month=${ym}` : ""}`);
+      calMonth = r.month; calToday = r.today; calApp = r.calendarApp; calSetup = r.calendarSetup !== false; calItems = r.items; calGoogle = r.google ?? [];
       renderMonth();
     } catch {}
   }
@@ -2637,7 +2712,7 @@ import Layout from "../layouts/Layout.astro";
     }, true);
   }
   // Settings → About you → Calendar
-  $("s-calendar_app").addEventListener("change", async (e) => { await savePrefs({ calendar_app: (e.target as HTMLSelectElement).value }); calApp = prefs?.calendar_app ?? calApp; renderMonth(); });
+  $("s-calendar_app").addEventListener("change", async (e) => { await savePrefs({ calendar_app: (e.target as HTMLSelectElement).value, calendar_setup_done: true }); calSetup = true; calApp = prefs?.calendar_app ?? calApp; renderMonth(); });
   async function subscribeCalendar(rotate = false) {
     const { url } = await api<{ url: string }>("/api/calendar/key", { method: rotate ? "POST" : "GET" });
     if (rotate) { toast("New calendar link made — subscribe again"); return; }
@@ -2649,6 +2724,38 @@ import Layout from "../layouts/Layout.astro";
   }
   $("cal-subscribe").addEventListener("click", () => subscribeCalendar());
   $("cal-rotate").addEventListener("click", () => { if (confirm("Make a new calendar link? Calendars subscribed with the old one stop updating.")) subscribeCalendar(true); });
+
+  // First tap on "Calendar ›" (home screen): pick the calendar app, then link Google / add CRMe's dates
+  const csDlg = $("calsetup-dlg") as HTMLDialogElement;
+  $("ml-cal").addEventListener("click", (e) => {
+    if (calSetup) return; // already set up → the link opens their calendar
+    e.preventDefault();
+    $("cs-step1").hidden = false; $("cs-step2").hidden = true;
+    $("cs-later").textContent = "Not now";
+    csDlg.showModal();
+  });
+  $("cs-later").addEventListener("click", () => csDlg.close());
+  $("cs-step1").addEventListener("click", async (e) => {
+    const app = (e.target as HTMLElement).closest<HTMLElement>("[data-app]")?.dataset.app;
+    if (!app) return;
+    calApp = app;
+    await savePrefs({ calendar_app: app, calendar_setup_done: true }, true);
+    calSetup = true;
+    renderMonth();
+    let g: { configured: boolean; connected: boolean } | null = null;
+    if (app === "google") { try { g = await api("/api/google"); } catch {} }
+    $("cs-link-google").hidden = app !== "google" || !g?.configured || !!g?.connected;
+    $("cs-note").textContent = app === "google" && g && !g.configured ? "Linking Google Calendar isn't switched on yet — you can still add CRMe's dates." : app === "google" && g?.connected ? "Your Google Calendar is already linked." : "You can change this any time in Settings → About you.";
+    ($("cs-open") as HTMLElement).dataset.href = calAppLink(calMonth || calToday.slice(0, 7));
+    $("cs-step1").hidden = true; $("cs-step2").hidden = false;
+    $("cs-later").textContent = "Done";
+  });
+  $("cs-subscribe").addEventListener("click", () => { csDlg.close(); subscribeCalendar(); });
+  $("cs-open").addEventListener("click", () => {
+    csDlg.close();
+    const href = ($("cs-open") as HTMLElement).dataset.href ?? "";
+    if (href.startsWith("calshow:")) location.href = href; else window.open(href, "_blank", "noopener");
+  });
 
   // Settings → About you → Google Calendar: link, pick colours, unlink
   interface GChoice { key: string; name: string; hex: string; count: number; samples: string[] }

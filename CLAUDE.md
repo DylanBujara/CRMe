@@ -22,8 +22,10 @@ app in a working, deployed-ready state.
 - **Emoji per person** (migration 0008: `contacts.emoji`, '' = show initials). Tapping the picture/name at the top of
   a chat (`#chat-title`) opens the picture picker `#emoji-dlg` ("Picture per person" script section, `openEmojiPicker`):
   an iPhone Contacts-style card from the top: big preview + name, round "Emoji" tile (an invisible text box
-  over it — tapping it opens the keyboard; nothing opens on its own) and "Initials" tile (monogram), plus "Recently used"
-  = emojis already on other people. The owner picks ANY standard emoji from the keyboard's 😀 key (no fixed list). "Initials" clears it; "Contact details ›" opens the person card. From the chat, Done saves at once (PUT
+  over it — tapping it opens the phone keyboard; nothing opens on its own) and "Initials" tile (monogram). NO "recently
+  used" row: every person should have a DIFFERENT emoji, so the tip warns "🐶 is already Sam's". On a computer
+  (`edIsPC` = fine pointer, no touch) "Emoji" opens CRMe's own emoji keyboard `#ed-kb` (`ED_CATS` category tabs,
+  emojis already used dimmed). On phones the owner picks ANY emoji from the keyboard's 😀 key. "Initials" clears it; "Contact details ›" opens the person card. From the chat, Done saves at once (PUT
   `{emoji}`). In the person card (add or edit) the "Picture" row (`#emoji-row`) opens the same picker and fills the
   hidden `#emoji-value` (name="emoji"), saved with the card. Server keeps one emoji only (`cleanEmoji` in db.ts).
   Emoji avatars (`avatarHTML`, orbit `<g>`) keep a thick ring + light tint in the person's GROUP colour, so the group
@@ -61,7 +63,9 @@ app in a working, deployed-ready state.
   `calendar_app` (apple | google | outlook, Settings → About you → Calendar) + "Add CRMe dates to my calendar" =
   subscribe to `/api/calendar/feed.ics?key=…` (PUBLIC route whitelisted in middleware, guarded by setting
   `calendar_key`, `/api/calendar/key` GET/POST rotate; webcal:// for Apple, Google `?cid=`, Outlook addfromweb).
-  Single events for Apple: `/api/calendar/event.ics`.
+  Single events for Apple: `/api/calendar/event.ics`. **First tap on "Calendar ›"** (until pref `calendar_setup_done`)
+  opens `#calsetup-dlg` instead: pick Google / Apple / Outlook (saves `calendar_app`), then "Link my Google Calendar"
+  (Google + configured + not linked), "Add CRMe's dates to my calendar" (`subscribeCalendar`), "Open my calendar ›".
   **Google Calendar link (per account, read-only)** — `src/lib/gcal.ts`, `/api/google` (GET status + colour choices,
   PUT `{filter}`, DELETE unlink), `/api/google/connect` → Google OAuth (scope calendar.readonly, offline) →
   `/api/google/callback` → back to `/?gcal=connected#gcal` (opens Settings → About you → Google Calendar). Tokens in

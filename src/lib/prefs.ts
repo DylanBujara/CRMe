@@ -43,6 +43,8 @@ export const DEFAULT_PREFS = {
   home_city: "",
   /** Calendar app the timeline links to: apple | google | outlook. */
   calendar_app: "apple",
+  /** Set once the owner has gone through the "which calendar?" setup (first tap on "Calendar ›"). */
+  calendar_setup_done: false,
 };
 
 export type Prefs = typeof DEFAULT_PREFS;
@@ -62,7 +64,7 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
   if (typeof p.accent === "string" && HEX.test(p.accent)) out.accent = p.accent.toLowerCase();
   if (typeof p.nudges_enabled === "boolean") out.nudges_enabled = p.nudges_enabled;
   if (["auto", "llama", "gpt_oss", "claude", "openai"].includes(p.ai_provider as string)) out.ai_provider = p.ai_provider;
-  for (const k of ["drive_am_on", "drive_pm_on"] as const) if (typeof p[k] === "boolean") out[k] = p[k];
+  for (const k of ["drive_am_on", "drive_pm_on", "calendar_setup_done"] as const) if (typeof p[k] === "boolean") out[k] = p[k];
   if (typeof p.week_availability === "string" && /^[012]{7}$/.test(p.week_availability)) out.week_availability = p.week_availability;
   if (typeof p.week_free === "string") {
     const days = parseWeekFree(p.week_free);
