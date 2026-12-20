@@ -155,7 +155,7 @@ import Layout from "../layouts/Layout.astro";
             <div class="week" id="s-week"><div class="wday"><span class="wname">Mon</span><div class="wbar" data-day="0" role="img" aria-label="Mon free time"></div><span class="wval" id="wv-0"></span></div><div class="wday"><span class="wname">Tue</span><div class="wbar" data-day="1" role="img" aria-label="Tue free time"></div><span class="wval" id="wv-1"></span></div><div class="wday"><span class="wname">Wed</span><div class="wbar" data-day="2" role="img" aria-label="Wed free time"></div><span class="wval" id="wv-2"></span></div><div class="wday"><span class="wname">Thu</span><div class="wbar" data-day="3" role="img" aria-label="Thu free time"></div><span class="wval" id="wv-3"></span></div><div class="wday"><span class="wname">Fri</span><div class="wbar" data-day="4" role="img" aria-label="Fri free time"></div><span class="wval" id="wv-4"></span></div><div class="wday"><span class="wname">Sat</span><div class="wbar" data-day="5" role="img" aria-label="Sat free time"></div><span class="wval" id="wv-5"></span></div><div class="wday"><span class="wname">Sun</span><div class="wbar" data-day="6" role="img" aria-label="Sun free time"></div><span class="wval" id="wv-6"></span></div><div class="wscale"><span>6am</span><span>noon</span><span>6pm</span><span>12am</span></div></div>
           </div>
         </div>
-        <p class="foot">CRMe uses this to suggest texts and calls at times that suit you (a call on your drive home, coffee on a free Saturday) and stays quiet on days with no free time. Drag your finger along a day to mark when you're free — you can mark several windows; drag over a green part to clear it.</p>
+        <p class="foot">CRMe uses this to suggest texts and calls at times that suit you (a call on your drive home, coffee on a free Saturday) and stays quiet on days with no free time. Press and slide along a day to mark when you're free (the bubble shows the time under your finger) — you can mark several windows; slide over a green part to clear it, or pull its end to stretch it. To scroll this page, drag on the day names.</p>
         </section>
         <section class="set-pane" data-pane="checkins" hidden>
         <h3>Check-ins</h3>
@@ -765,12 +765,20 @@ import Layout from "../layouts/Layout.astro";
   .week { display: grid; grid-template-columns: 34px 1fr; column-gap: 8px; row-gap: 0; }
   .wday { display: contents; }
   .wname { grid-column: 1; align-self: center; font-size: 15px; padding-top: 2px; }
-  .wbar { grid-column: 2; position: relative; height: 28px; margin-top: 6px; border-radius: 8px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  .wbar { grid-column: 2; position: relative; height: 34px; margin-top: 6px; border-radius: 9px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
     background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 6 - 1px), color-mix(in srgb, var(--muted) 30%, transparent) calc(100% / 6 - 1px) calc(100% / 6)), color-mix(in srgb, var(--muted) 14%, transparent); }
   .wbar i { position: absolute; top: 0; bottom: 0; border-radius: 8px; background: var(--green); box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 10%, transparent); pointer-events: none; }
-  .wbar i::before, .wbar i::after { content: ""; position: absolute; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: rgba(255,255,255,.85); }
+  .wbar i::before, .wbar i::after { content: ""; position: absolute; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: rgba(255,255,255,.85); }
   .wbar i::before { left: 4px; } .wbar i::after { right: 4px; }
   .wbar.painting { outline: 2px solid color-mix(in srgb, var(--green) 45%, transparent); outline-offset: 1px; }
+  /* Bubble above the finger while dragging a free-time bar */
+  .wtip { position: fixed; z-index: 60; pointer-events: none; display: grid; justify-items: center; gap: 1px; padding: 6px 12px 7px; border-radius: 12px;
+    background: var(--green); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.25); white-space: nowrap; }
+  .wtip[hidden] { display: none; }
+  .wtip b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .wtip span { font-size: 11.5px; font-weight: 600; opacity: .92; }
+  .wtip::after { content: ""; position: absolute; left: var(--caret, 50%); bottom: -6px; width: 12px; height: 12px; margin-left: -6px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+  .wtip.erase { background: #8e8e93; }
   .wval { grid-column: 2; font-size: 11.5px; font-weight: 600; color: var(--green); min-height: 15px; padding: 2px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wval.busy { color: var(--muted); font-weight: 500; }
   .wscale { grid-column: 2; position: relative; height: 14px; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
@@ -2173,47 +2181,77 @@ import Layout from "../layouts/Layout.astro";
     savePrefs({ week_free });
   }
   {
-    let day = -1, mode = true, last = -1, startX = 0, startY = 0, active = false, pid = -1;
-    const slotAt = (bar: HTMLElement, x: number) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(W_N - 1, Math.floor(((x - r.left) / r.width) * W_N))); };
-    const fill = (from: number, to: number) => { for (let i = Math.min(from, to); i <= Math.max(from, to); i++) weekSlots[day][i] = mode; };
+    // The bars own the finger (touch-action: none), so a drag never "pauses" while the browser decides whether to
+    // scroll. A bubble above the finger shows the exact time and the range being marked.
+    let day = -1, mode: boolean | null = null, anchor = -1, last = -1, startX = 0, active = false, pid = -1;
+    let before: boolean[] = [];
+    const tip = document.createElement("div");
+    tip.className = "wtip"; tip.hidden = true;
+    document.body.appendChild(tip);
+    const fracAt = (bar: HTMLElement, x: number) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / r.width)); };
+    const slotAt = (bar: HTMLElement, x: number) => Math.min(W_N - 1, Math.floor(fracAt(bar, x) * W_N));
+    const showTip = (bar: HTMLElement, x: number) => {
+      const r = bar.getBoundingClientRect();
+      const lo = Math.min(anchor, last), hi = Math.max(anchor, last) + 1;
+      // The big time = the edge you're moving (end when sliding right, start when sliding left)
+      const atFinger = W_START + (active ? (last >= anchor ? hi : lo) : anchor) * W_STEP;
+      const range = active ? `${mode ? "Free" : "Clear"} ${clock(W_START + lo * W_STEP)} – ${clock(W_START + hi * W_STEP)}` : "Drag to mark free time";
+      tip.innerHTML = `<b>${clock(atFinger)}</b><span>${range}</span>`;
+      tip.classList.toggle("erase", active && mode === false);
+      tip.hidden = false;
+      const w = tip.offsetWidth;
+      tip.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, x - w / 2))}px`;
+      tip.style.top = `${r.top - tip.offsetHeight - 10}px`;
+      tip.style.setProperty("--caret", `${Math.max(10, Math.min(w - 10, x - parseFloat(tip.style.left)))}px`);
+    };
     $("s-week").addEventListener("pointerdown", (e) => {
       const bar = (e.target as HTMLElement).closest<HTMLElement>(".wbar");
       if (!bar) return;
-      day = Number(bar.dataset.day); pid = e.pointerId; startX = e.clientX; startY = e.clientY; active = false;
-      last = slotAt(bar, e.clientX);
-      mode = !weekSlots[day][last];
+      e.preventDefault();
+      day = Number(bar.dataset.day); pid = e.pointerId; startX = e.clientX; active = false; mode = null;
+      anchor = last = slotAt(bar, e.clientX);
+      before = [...weekSlots[day]];
+      weekPainting = true; bar.classList.add("painting");
+      try { bar.setPointerCapture(pid); } catch {}
+      showTip(bar, e.clientX);
     });
     $("s-week").addEventListener("pointermove", (e) => {
       if (day < 0 || e.pointerId !== pid) return;
+      e.preventDefault();
       const bar = document.querySelector<HTMLElement>(`.wbar[data-day="${day}"]`)!;
-      if (!active) {
-        if (Math.abs(e.clientX - startX) < 6) return;
-        if (Math.abs(e.clientY - startY) > Math.abs(e.clientX - startX)) { day = -1; return; } // a vertical scroll, not a paint
-        // Grabbing the end of a green block and pulling outward stretches it (instead of erasing)
-        if (weekSlots[day][last]) {
-          const run = runsOf(weekSlots[day]).find(([a, b]) => last >= a && last < b)!;
-          const dx = e.clientX - startX;
-          if ((dx > 0 && last >= run[1] - 2) || (dx < 0 && last <= run[0] + 1)) mode = true;
-        }
-        active = true; weekPainting = true; bar.classList.add("painting");
-        try { bar.setPointerCapture(pid); } catch {}
-        fill(last, last);
-      }
       const i = slotAt(bar, e.clientX);
-      fill(last, i); last = i;
-      paintWeek();
+      if (i !== last) {
+        if (mode === null) {
+          // Start on empty = mark free. Start on green = clear it — unless you grabbed the end of a block and pull
+          // outward, which stretches it.
+          if (!before[anchor]) mode = true;
+          else {
+            const run = runsOf(before).find(([a, b]) => anchor >= a && anchor < b)!;
+            mode = (i > anchor && anchor >= run[1] - 2) || (i < anchor && anchor <= run[0] + 1);
+          }
+          active = true;
+        }
+        // Repaint from the starting point to the finger (moving back undoes what you passed over)
+        weekSlots[day] = [...before];
+        for (let k = Math.min(anchor, i); k <= Math.max(anchor, i); k++) weekSlots[day][k] = mode!;
+        last = i;
+        paintWeek();
+        if ("vibrate" in navigator) try { navigator.vibrate(4); } catch {}
+      }
+      showTip(bar, e.clientX);
     });
     const end = (e: PointerEvent) => {
       if (day < 0 || e.pointerId !== pid) return;
       const bar = document.querySelector<HTMLElement>(`.wbar[data-day="${day}"]`)!;
-      if (!active && e.type === "pointerup") {
+      if (!active && e.type === "pointerup" && Math.abs(e.clientX - startX) < 10) {
         // A tap: add (or remove) a 2-hour block starting at the tapped slot
-        const i = slotAt(bar, e.clientX);
+        const i = anchor;
         if (weekSlots[day][i]) { const run = runsOf(weekSlots[day]).find(([a, b]) => i >= a && i < b)!; for (let k = run[0]; k < run[1]; k++) weekSlots[day][k] = false; }
         else for (let k = i; k < Math.min(W_N, i + 4); k++) weekSlots[day][k] = true;
         paintWeek(); saveWeek();
       } else if (active) { saveWeek(); }
       bar.classList.remove("painting");
+      tip.hidden = true;
       day = -1; active = false; weekPainting = false;
     };
     $("s-week").addEventListener("pointerup", end);

@@ -156,7 +156,8 @@ app in a working, deployed-ready state.
   About you · Check-ins · Groups · Alerts (notifications) · Look (appearance) · Profile · Account. **About you** (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
   and "Your free time": one 6am→midnight bar per weekday (`#s-week` `.wbar`, 30-min slots) — drag to paint free
   windows (several per day), drag over green to erase, pull a block's end outward to stretch it, tap = add 2 h / remove
-  a block. Saved as pref `week_free` ("start-end,start-end|…" Mon→Sun, minutes after midnight; `parseWeekFree`,
+  a block. Bars are `touch-action: none` (the drag never stops while the browser decides to scroll; scroll the pane on
+  the day names) and a green bubble `.wtip` above the finger shows the edge time + "Free/Clear a – b". Saved as pref `week_free` ("start-end,start-end|…" Mon→Sun, minutes after midnight; `parseWeekFree`,
   `weekWindows`, `freeWindowsOn`, `windowsText` in prefs.ts); saving also rewrites `week_availability` (7 digits:
   0 = no free time, 1 = under 4 h, 2 = 4 h+) so `availabilityOn` keeps working. Empty `week_free` = derived from
   `week_availability`. Prefs `chat_*`, `drive_am_*`, `drive_pm_*` are times in minutes after midnight). Used by: suggested texts
