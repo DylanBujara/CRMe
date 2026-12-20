@@ -122,8 +122,8 @@ async function runForAccount(now: Date) {
     const first = who.name.split(/\s+/)[0];
     const days = daysSince(who.last_contacted_at ?? who.created_at, now) ?? 0;
     const result = await sendToAll({
-      title: `On the ${d.slot === "am" ? "morning" : "evening"} drive?`,
-      body: `Good time for a hands-free call with ${first} — ${days} days since you caught up. Just say “Hey Siri, call ${first}”.`,
+      title: `Call ${first}?`,
+      body: `${days} days since you caught up. Say “Hey Siri, call ${first}”.`,
       url: "/", tag: `drive-${date}-${d.slot}`,
     });
     console.log("Drive push", { who: who.id, ...result });
