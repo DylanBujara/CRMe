@@ -3,15 +3,17 @@ import {
   addMessage,
   datedNotes,
   daysUntilBirthday,
+  daysSince,
   deleteSetting,
   getSetting,
   listContacts,
   setSetting,
+  staleness,
   unreadBotMessagesSince,
 } from "./db";
 import { runDailyNudges, sendSampleCheckin } from "./nudges";
 import { type AiEngine, testEngine } from "./ai";
-import { availabilityOn, checkinHour, getPrefs, localNow } from "./prefs";
+import { availabilityOn, checkinMinute, driveMinutes, getPrefs, localNow } from "./prefs";
 import { countSubscriptions, sendToAll } from "./webpush";
 
 /**
@@ -39,15 +41,16 @@ async function timeSensitive(today: string, tomorrow: string, now: Date): Promis
 }
 
 /**
- * Runs every hour (cron in wrangler.jsonc). Two kinds of notification, each at most once a day:
- *  1. Check-ins — only when you're available (Settings → About you): at the start of your best time to chat
- *     (skipping your drive times), and never on days marked Busy.
+ * Runs every 15 minutes (cron in wrangler.jsonc). Kinds of notification, each at most once a day:
+ *  1. Check-ins — only when you're available (Settings → About you): at a different moment each day inside your free
+ *     windows / best time to chat (checkinMinute), never during a drive and never on days with no free time.
+ *  1b. Drive-time nudges — during each drive you set, a "hands-free call" suggestion for someone you're overdue with.
  *  2. Heads-ups — birthdays / dated plans happening today or tomorrow, at your "Time-sensitive reminders" hour
  *     (notify_hour), even on busy days or outside your free time, so you don't miss them.
  */
 export async function runScheduled(now = new Date()) {
   const prefs = await getPrefs();
-  const { date, hour } = localNow(prefs.timezone, now);
+  const { date, hour, minute } = localNow(prefs.timezone, now);
   const tomorrow = localNow(prefs.timezone, new Date(now.getTime() + 86_400_000)).date;
   const hasDevices = (await countSubscriptions()) > 0;
 
@@ -83,7 +86,30 @@ export async function runScheduled(now = new Date()) {
 
   // 2) Check-ins, only during your available time
   if (availabilityOn(prefs, date) === 0) return; // busy day
-  if (hour !== checkinHour(prefs)) return;
+
+  // 2b) On a drive: suggest a hands-free call with someone you're overdue with (never a text)
+  for (const d of driveMinutes(prefs, date)) {
+    const key = `last_drive_${d.slot}`;
+    if (minute < d.minute || minute > d.minute + 60 || (await getSetting(key)) === date) continue;
+    await setSetting(key, date);
+    if (!hasDevices) continue;
+    const who = (await listContacts())
+      .filter((c) => c.follow_up_goal && c.phone && (staleness(c, c.follow_up_goal, now) ?? 0) >= 1)
+      .map((c) => ({ c, late: (daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0) / c.follow_up_goal! }))
+      .sort((a, b) => b.late - a.late)[0]?.c;
+    if (!who) continue;
+    const first = who.name.split(/\s+/)[0];
+    const days = daysSince(who.last_contacted_at ?? who.created_at, now) ?? 0;
+    const result = await sendToAll({
+      title: `On the ${d.slot === "am" ? "morning" : "evening"} drive?`,
+      body: `Good time for a hands-free call with ${first} — ${days} days since you caught up. Just say “Hey Siri, call ${first}”.`,
+      url: "/", tag: `drive-${date}-${d.slot}`,
+    });
+    console.log("Drive push", { who: who.id, ...result });
+  }
+
+  const at = checkinMinute(prefs, date);
+  if (at === null || minute < at) return;
   if ((await getSetting("last_push_date")) === date) return;
   await setSetting("last_push_date", date);
 

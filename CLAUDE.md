@@ -69,7 +69,8 @@ app in a working, deployed-ready state.
   days since last contact, filling toward their follow-up goal, coloured green/yellow/red) that scrolls on its own; the group filter applies here too
   (`renderThreads`: only that group's people, incl. members with no messages yet; header shows "● Group"), with a search bar (people by
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
-  a general "CRMe" thread (`contact_id IS NULL`). **Swipe right on a row** ("Swipe right on a conversation" script section, `li[data-swipe]`, only rows with messages) past 72 px → blue "Read"/"Unread" action toggles it: POST `/api/threads/[key]` `{read}` (`markThreadRead` / `markThreadUnread` = newest message back to unread). Swipe left: nothing yet. Tapping a person on the circle or a row opens the chat screen.
+  a general "CRMe" thread (`contact_id IS NULL`). **Swipe right on a row** ("Swipe right on a conversation" script section, `li[data-swipe]`, only rows with messages) past 72 px → blue "Read"/"Unread" action toggles it: POST `/api/threads/[key]` `{read}` (`markThreadRead` / `markThreadUnread` = newest message back to unread). Swipe left: nothing yet. Rows of people past their follow-up goal (staleness ≥ 1) show a "Follow up" pill
+  (`.t-due`, yellow/orange/red) beside the name instead of the time. Tapping a person on the circle or a row opens the chat screen.
 - **AI bot** (`src/lib/ai.ts`): **Settings → AI** (pref `ai_provider`, pane `data-pane="ai"`, `renderAi`) picks the engine:
   `auto` (Claude if `ANTHROPIC_API_KEY` set, else Llama) · `llama` (free Workers AI `FREE_MODEL` Llama 3.3) ·
   `gpt_oss` (free Workers AI `GPT_OSS_MODEL` `@cf/openai/gpt-oss-120b` — the "free ChatGPT" option; there is NO free
@@ -185,8 +186,11 @@ app in a working, deployed-ready state.
   (Playwright screenshot of the SVG). Links use `?v=2` cache-busters (Layout.astro + manifest) — bump the number when
   the icon changes; iPhones only pick up a new icon after removing and re-adding the Home Screen app.
   **Hourly cron** (`triggers` in `wrangler.jsonc`) → `src/worker.ts` `scheduled` → `src/lib/scheduled.ts`, in the
-  owner's `timezone`, at most one of each per day: (1) **check-ins push** ONLY when available — at `checkinHour()`
-  (first hour of the "best time to chat" window not during a drive, prefs.ts), never on Busy days; it runs check-ins
+  owner's `timezone`, at most one of each per day: cron runs every 15 min. (1) **check-ins push** ONLY when available — at `checkinMinute()` (prefs.ts): a different
+  moment each day (seeded by the date) inside today's free windows + best time to chat, 8am–9:30pm, never during a
+  drive; never on days with no free time. (1b) **drive nudges**: in each enabled drive window (`driveMinutes`), once per
+  drive per day, a "hands-free call with <most overdue person with a phone>" push (never suggests texting). A web app
+  can't detect CarPlay/driving/walking, so drives and free windows from Settings stand in for that; it runs check-ins
   and summarizes new unread bot messages. (2) **Time-sensitive heads-up** at `notify_hour` (Settings →
   Notifications → "Time-sensitive reminders"), even on busy days: birthdays and dated notes happening today or
   tomorrow (`timeSensitive()`); skipped if there are none.

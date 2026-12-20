@@ -25,7 +25,7 @@
 	},
 	// Hourly job: daily check-ins + push notifications at the owner's chosen hour (src/lib/scheduled.ts)
 	"triggers": {
-		"crons": ["0 * * * *"]
+		"crons": ["*/15 * * * *"]
 	},
 	// Preview builds (non-main branches) do NOT inherit the settings above.
 	// They use a separate TEST database so previews can never touch the owner's real data.

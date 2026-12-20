@@ -161,10 +161,12 @@ export function localNow(timezone: string, now = new Date()) {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
+    minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
-  return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
+  const hour = Number(get("hour"));
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, hour, minute: hour * 60 + Number(get("minute")) };
 }
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -199,8 +201,44 @@ export function describeAvailability(p: Prefs, todayIso: string): string {
   return lines.filter(Boolean).join(" ");
 }
 
+/** A repeatable "random" number in [0, 1) for a text (same day → same pick, different days → different picks). */
+function seeded(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 100000) / 100000;
+}
+
 /**
- * The hour (0-23) to send the daily check-ins notification: the first full hour inside the owner's
+ * When today's check-in push goes out (minutes after midnight), so it feels natural instead of the same time every
+ * day: a different moment each day, picked inside the owner's free windows for today and their best time to chat
+ * (never during a drive, never before 8am or after 9:30pm). null = no good moment today.
+ */
+export function checkinMinute(p: Prefs, isoDate: string): number | null {
+  const drive = (m: number) => (p.drive_am_on && m >= p.drive_am_start && m < p.drive_am_end) || (p.drive_pm_on && m >= p.drive_pm_start && m < p.drive_pm_end);
+  const windows: Window[] = [...freeWindowsOn(p, isoDate), [p.chat_start, p.chat_end]];
+  const ok: number[] = [];
+  for (let m = 480; m <= 1290; m += 15) if (!drive(m) && windows.some(([a, b]) => m >= a && m < b)) ok.push(m);
+  if (!ok.length) return null;
+  return ok[Math.floor(seeded(`checkin:${isoDate}`) * ok.length)];
+}
+
+/**
+ * Drive-time nudges: a moment inside each drive window (morning / evening) when a hands-free call is a good idea.
+ * Varies by day, lands in the first two-thirds of the drive.
+ */
+export function driveMinutes(p: Prefs, isoDate: string): { slot: "am" | "pm"; minute: number }[] {
+  const out: { slot: "am" | "pm"; minute: number }[] = [];
+  for (const slot of ["am", "pm"] as const) {
+    if (!p[`drive_${slot}_on`]) continue;
+    const a = p[`drive_${slot}_start`], b = p[`drive_${slot}_end`];
+    const span = Math.max(0, Math.floor(((b - a) * 2) / 3 / 15));
+    out.push({ slot, minute: a + Math.floor(seeded(`drive:${slot}:${isoDate}`) * (span + 1)) * 15 });
+  }
+  return out;
+}
+
+/**
+ * (Old) The hour (0-23) to send the daily check-ins notification: the first full hour inside the owner's
  * best time to chat that isn't during one of their drives. Falls back to notify_hour if the window is odd.
  */
 export function checkinHour(p: Prefs): number {

@@ -458,6 +458,9 @@ import Layout from "../layouts/Layout.astro";
   .t-row { display: flex; gap: 8px; align-items: baseline; }
   .t-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .t-time { font-size: 13px; color: var(--muted); }
+  /* "Follow up" pill beside the name once someone is past their follow-up goal (yellow → orange → red) */
+  .t-due { flex: none; margin: 0 0 0 6px; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; color: var(--text);
+    background: color-mix(in srgb, var(--due) 28%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--due) 70%, transparent); white-space: nowrap; }
   .t-preview { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .t-unread .t-name { font-weight: 700; }
   .t-unread .t-preview { color: var(--text); }
@@ -1398,7 +1401,7 @@ import Layout from "../layouts/Layout.astro";
         <button data-thread="${t.contact_id ?? "general"}">
         <span class="dot ${t.unread ? "" : "off"}"></span>
         ${avatarHTML(c)}
-        <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "CRMe"}</span><span class="t-time">${t.last_at ? timeLabel(t.last_at) : ""}</span></span>
+        <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "CRMe"}</span>${c && (c.staleness ?? 0) >= 1 ? `<span class="t-due" style="--due:${staleColor(c)}">Follow up</span>` : `<span class="t-time">${t.last_at ? timeLabel(t.last_at) : ""}</span>`}</span>
         ${preview}</span>
         ${c ? daysBadge(c) : ""}
       </button></li>`;
