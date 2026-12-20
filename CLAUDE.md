@@ -92,11 +92,13 @@ app in a working, deployed-ready state.
   SpeechRecognition inside home-screen apps (the old mic silently did nothing there). **live** (Chrome/Android) =
   browser SpeechRecognition with interim words; on `service-not-allowed` it switches to record mode. Tap to start,
   tap again to stop; auto-stops after 2 minutes; the mic is released after each recording.
-- **Two clearly labelled boxes in each person's chat**: (1) green "TO: <NAME> · sends from your Messages app" cell
-  (`#suggest`, "To: <person> cell" script section) — write your own text OR take an AI idea ("✨ Suggest a text" /
-  "↻ Another idea", "Clear"; `sgDirty` = never overwrite what you typed); Send opens Messages (a web app can't send
-  SMS silently — the owner taps Send there), logs "📤 Texted …" and empties the box. Always shown (no ✕ anymore).
-  (2) blue "TO: CRMe · updates your notes about X · not sent to them" label (`#to-crme`) over the normal composer.
+- **Two matching message boxes in each person's chat** (`.compose-stack`, rows `.crow`): same shape, colour-coded via
+  `--c`. (1) GREEN `.crow.them` (`#suggest`, "To: <person> cell" script section): pill "To <first name>", placeholder
+  "Text via Messages", ✦ button `#sg-next` = suggest / another idea, green ↑ `#sg-send` (an `sms:` link — a web app
+  can't send SMS silently, the owner taps send in Messages); logs "📤 Texted …", empties the box, shows `#crow-hint`.
+  `sgDirty` = never overwrite what you typed. Phone box `#sg-extra` only when no number is saved. (2) BLUE
+  `.crow.crme` (`#composer`): pill "To CRMe" (`#to-crme`, hidden in the general CRMe thread), placeholder
+  "Update notes (not sent)", mic inside the field, blue ↑. NOTE: don't use a class named `empty` (global `.empty` pads).
   **Suggested texts** (`loadSuggestions` in index.astro): the green cell is pre-filled with a ready-to-send text written AS the owner TO that person, based on their notes/birthday
   (`writeTextSuggestions` in `src/lib/ai.ts`; templates if no AI). `src/lib/suggest.ts` caches 3 ideas per person in
   `settings` (key `suggest:<id>`) until a new note/update, a shift in writing style, or 3 days pass; "Another idea" cycles, then fetches fresh
