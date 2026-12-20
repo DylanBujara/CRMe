@@ -17,9 +17,13 @@ app in a working, deployed-ready state.
   `/api/contacts/[id]` `{follow_up_goal}` and moves them onto the circle (back to "—" moves them out). `goalOf()` in
   db.ts (30 if unset) feeds nudges/AI. Ring colour = `staleness(c, follow_up_goal)` vs their goal: green < goal ≤
   yellow < 1.5× ≤ orange < 2× ≤ red; grey = no goal. `groups.cadence_days` is NO LONGER USED.
-- **Emoji per person** (migration 0008: `contacts.emoji`, '' = show initials): chosen in the person sheet (add or edit)
-  — row of quick picks `#emoji-picks` ("Initials" = none) + a "＋" box `#emoji-input` to type any emoji with the keyboard;
-  the saved value is the hidden `#emoji-value` (name="emoji"). Server keeps one emoji only (`cleanEmoji` in db.ts).
+- **Emoji per person** (migration 0008: `contacts.emoji`, '' = show initials). Tapping the picture/name at the top of
+  a chat (`#chat-title`) opens the picture picker `#emoji-dlg` ("Picture per person" script section, `openEmojiPicker`):
+  a big preview with an invisible text box over it that is focused in the same tap, so the iPhone keyboard opens —
+  the owner picks ANY standard emoji from the keyboard's 😀 key (no custom list; iOS remembers the emoji keyboard).
+  "Use initials" clears it; "Contact details ›" opens the person card. From the chat, Done saves at once (PUT
+  `{emoji}`). In the person card (add or edit) the "Picture" row (`#emoji-row`) opens the same picker and fills the
+  hidden `#emoji-value` (name="emoji"), saved with the card. Server keeps one emoji only (`cleanEmoji` in db.ts).
   Emoji avatars (`avatarHTML`, orbit `<g>`) keep a thick ring + light tint in the person's GROUP colour, so the group
   stays visible; on the circle the outer ring is still the follow-up (green→red) colour.
 - **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never

@@ -291,6 +291,24 @@ import Layout from "../layouts/Layout.astro";
     </dialog>
 
     <!-- ───────── Person sheet (add / edit) ───────── -->
+    <!-- Picture picker: any emoji from the iPhone's own emoji keyboard (opened from the chat header or the person card) -->
+    <dialog id="emoji-dlg" class="emoji-dlg" aria-label="Choose a picture">
+      <div class="ed-head">
+        <button type="button" class="link" id="ed-cancel">Cancel</button>
+        <strong>Picture</strong>
+        <button type="button" class="link bold" id="ed-done">Done</button>
+      </div>
+      <label class="ed-stage">
+        <span class="ed-preview" id="ed-preview"></span>
+        <input id="ed-input" class="ed-input" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type an emoji" />
+      </label>
+      <p class="ed-tip">Tap the <b>😀</b> key on your keyboard and choose any emoji.</p>
+      <div class="ed-actions">
+        <button type="button" id="ed-initials">Use initials</button>
+        <button type="button" id="ed-details">Contact details ›</button>
+      </div>
+    </dialog>
+
     <dialog id="sheet">
       <form id="person-form" method="dialog">
         <header class="sheet-head">
@@ -319,12 +337,11 @@ import Layout from "../layouts/Layout.astro";
 
         <div class="fields" id="person-fields">
           <label>Name<input name="name" required placeholder="Marsha White" autocomplete="off" /></label>
-          <div class="emoji-row">
-            <span>Emoji</span>
-            <div class="emoji-picks" id="emoji-picks" role="group" aria-label="Pick an emoji"></div>
+          <button type="button" class="emoji-row" id="emoji-row">
+            <span>Picture</span>
+            <span class="er-val"><span id="emoji-row-text">Initials</span><span class="er-prev" id="emoji-row-prev"></span><span class="er-chev">›</span></span>
             <input type="hidden" name="emoji" id="emoji-value" />
-            <input id="emoji-input" class="emoji-input" inputmode="text" autocomplete="off" enterkeyhint="done" aria-label="Type any other emoji" title="Any other emoji: use your keyboard's emoji key" placeholder="＋" />
-          </div>
+          </button>
           <div class="chip-row"><span>Groups</span><div class="chips" id="person-groups" role="group" aria-label="Groups"></div></div>
           <label>Phone<input name="phone" type="tel" inputmode="tel" placeholder="+1 555 010 2000" autocomplete="off" /></label>
           <label>Email<input name="email" type="email" placeholder="name@example.com" autocomplete="off" /></label>
@@ -625,16 +642,23 @@ import Layout from "../layouts/Layout.astro";
   .chip-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; font-size: 15px; border-top: 1px solid var(--line); }
   .fields > label:first-child + .chip-row { border-top: 1px solid var(--line); }
   .chip-row > span { padding-top: 5px; }
-  /* Emoji per person (sheet) */
-  .emoji-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-size: 15px; border-top: 1px solid var(--line); }
-  .emoji-picks { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
-  .emoji-picks::-webkit-scrollbar { display: none; }
-  .emoji-picks button { flex: none; width: 34px; height: 34px; border-radius: 50%; font-size: 20px; display: grid; place-items: center; }
-  .emoji-picks button.on { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 0 0 0 2px var(--blue); }
-  .emoji-picks .none { font-size: 12px; color: var(--muted); width: auto; padding: 0 8px; border-radius: 14px; }
-  .fields .emoji-input { flex: none; width: 44px; height: 38px; padding: 0; text-align: center; font-size: 22px; border-radius: 50%;
-    background: color-mix(in srgb, var(--muted) 12%, transparent); }
+  /* Picture (emoji) per person */
+  .emoji-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; font-size: 15px; border-top: 1px solid var(--line); text-align: left; color: var(--text); }
+  .er-val { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .er-prev .t-avatar { width: 32px; height: 32px; flex-basis: 32px; font-size: 13px; }
+  .er-chev { font-size: 20px; color: var(--muted); opacity: .6; }
   .t-avatar.emoji { line-height: 1; }
+  dialog.emoji-dlg { border: 0; padding: 0 0 14px; width: min(400px, calc(100% - 24px)); margin: max(env(safe-area-inset-top), 24px) auto auto; border-radius: 16px; background: var(--bg); color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  dialog.emoji-dlg::backdrop { background: rgba(0,0,0,.35); }
+  .ed-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; }
+  .ed-stage { position: relative; display: grid; place-items: center; padding: 6px 0 4px; cursor: text; }
+  .ed-preview .t-avatar { width: 96px; height: 96px; flex-basis: 96px; font-size: 38px; }
+  /* The real text box sits invisibly over the big picture, so tapping the picture brings up the keyboard */
+  .ed-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; background: transparent; caret-color: transparent; }
+  .ed-tip { margin: 8px 20px 4px; text-align: center; font-size: 14px; color: var(--muted); }
+  .ed-actions { display: flex; justify-content: center; gap: 18px; margin-top: 8px; }
+  .ed-actions button { color: var(--blue); font-size: 15px; }
+  .ed-actions button[hidden] { display: none; }
   .chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 14px; font-size: 14px; border: 1.5px solid var(--line); color: var(--muted); }
   .chip i { width: 9px; height: 9px; border-radius: 50%; }
@@ -1523,38 +1547,68 @@ import Layout from "../layouts/Layout.astro";
         ? notes.map((n) => `<li><span class="n-text">${esc(n.content)}<span class="n-meta">${n.kind.replace("_", " ")} · ${new Date(n.created_at).toLocaleDateString()}${n.event_date ? ` · for ${n.event_date}` : ""}</span></span><button type="button" class="n-del" data-note="${n.id}" aria-label="Delete note">×</button></li>`).join("")
         : `<li class="empty">No notes yet — text CRMe about them!</li>`;
     }
-    renderEmojiPicks();
+    paintEmojiRow();
     ($("sheet") as HTMLDialogElement).showModal();
   }
 
-  // ── Emoji per person: quick picks, or type any emoji with the keyboard's 😀 key ──
-  const EMOJI_PICKS = ["😀", "😎", "🥰", "🤓", "👵", "👴", "👩", "👨", "👶", "❤️", "⭐", "🔥", "⚽", "🏀", "🎸", "🎮", "📚", "✈️", "🐶", "🐱", "🌸", "🍕", "☕", "💼"];
-  const emojiInput = $("emoji-input") as HTMLInputElement; // "＋" box: type any emoji
-  const emojiValue = $("emoji-value") as HTMLInputElement; // what gets saved
-  const firstEmoji = (t: string) => {
-    const segs = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(t.trim())].map((s) => s.segment);
-    return [...segs].reverse().find((g) => /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(g)) ?? "";
+  // ── Picture per person: any emoji from the phone's own emoji keyboard ──
+  // Opened from the chat header (saves straight away) or from the person card (fills its "Picture" row).
+  const emojiValue = $("emoji-value") as HTMLInputElement; // the card's saved value
+  const edInput = $("ed-input") as HTMLInputElement;
+  const lastEmoji = (t: string) => {
+    const segs = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(t.trim())].map((x) => x.segment);
+    return segs.reverse().find((g) => /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(g)) ?? "";
   };
-  function renderEmojiPicks() {
-    const cur = emojiValue.value;
-    const list = cur && !EMOJI_PICKS.includes(cur) ? [cur, ...EMOJI_PICKS] : EMOJI_PICKS;
-    $("emoji-picks").innerHTML = `<button type="button" class="none ${cur ? "" : "on"}" data-emoji="">Initials</button>` +
-      list.map((e) => `<button type="button" class="${e === cur ? "on" : ""}" data-emoji="${esc(e)}" aria-label="${esc(e)}">${esc(e)}</button>`).join("");
+  let edTarget: { contact: Contact | null; name: string; emoji: string; fromChat: boolean } | null = null;
+  function edPaint() {
+    if (!edTarget) return;
+    const base = edTarget.contact ?? ({ name: edTarget.name || "?", group_ids: selectedGroupIds() } as unknown as Contact);
+    $("ed-preview").innerHTML = avatarHTML({ ...base, emoji: edTarget.emoji } as Contact, 96);
+    $("ed-initials").hidden = !edTarget.emoji;
   }
-  $("emoji-picks").addEventListener("click", (e) => {
-    const b = (e.target as Element).closest<HTMLElement>("[data-emoji]");
-    if (!b) return;
-    emojiValue.value = b.dataset.emoji ?? "";
-    renderEmojiPicks();
+  function openEmojiPicker(target: NonNullable<typeof edTarget>) {
+    edTarget = target;
+    edInput.value = "";
+    $("ed-details").hidden = !target.fromChat;
+    edPaint();
+    ($("emoji-dlg") as HTMLDialogElement).showModal();
+    edInput.focus(); // same tap → the iPhone keyboard opens (it remembers the emoji keyboard after the first time)
+  }
+  function paintEmojiRow() {
+    const form = $("person-form") as HTMLFormElement;
+    const name = (form.elements.namedItem("name") as HTMLInputElement).value.trim();
+    const e = emojiValue.value;
+    $("emoji-row-text").textContent = e ? "" : "Initials";
+    $("emoji-row-prev").innerHTML = e ? avatarHTML({ name: name || "?", group_ids: selectedGroupIds(), emoji: e } as unknown as Contact, 32) : "";
+  }
+  edInput.addEventListener("input", () => {
+    const e = lastEmoji(edInput.value);
+    edInput.value = "";
+    if (!e || !edTarget) return;
+    edTarget.emoji = e;
+    edPaint();
   });
-  emojiInput.addEventListener("input", () => {
-    const typed = firstEmoji(emojiInput.value); // keep only the newest emoji typed
-    emojiInput.value = "";
-    if (!typed) return;
-    emojiValue.value = typed;
-    renderEmojiPicks();
-    emojiInput.blur();
-    ($("emoji-picks").firstElementChild?.nextElementSibling as HTMLElement | null)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  edInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("ed-done").click(); } });
+  $("ed-initials").addEventListener("click", () => { if (edTarget) { edTarget.emoji = ""; edPaint(); } });
+  $("ed-cancel").addEventListener("click", () => ($("emoji-dlg") as HTMLDialogElement).close());
+  $("ed-details").addEventListener("click", () => {
+    ($("emoji-dlg") as HTMLDialogElement).close();
+    if (edTarget?.contact) openSheet(edTarget.contact.id);
+  });
+  $("ed-done").addEventListener("click", async () => {
+    ($("emoji-dlg") as HTMLDialogElement).close();
+    const t = edTarget;
+    if (!t) return;
+    if (!t.fromChat) { emojiValue.value = t.emoji; paintEmojiRow(); return; }
+    if (!t.contact || t.emoji === (t.contact.emoji || "")) return;
+    await api(`/api/contacts/${t.contact.id}`, { method: "PUT", body: JSON.stringify({ emoji: t.emoji }) });
+    await refresh();
+    if (currentThread === t.contact.id) openThread(t.contact.id, true);
+  });
+  $("emoji-row").addEventListener("click", () => {
+    const form = $("person-form") as HTMLFormElement;
+    const contact = editingId ? state.contacts.find((c) => c.id === editingId) ?? null : null;
+    openEmojiPicker({ contact, name: (form.elements.namedItem("name") as HTMLInputElement).value.trim(), emoji: emojiValue.value, fromChat: false });
   });
 
   // ───────── Import from the phone's contacts ─────────
@@ -2535,7 +2589,12 @@ import Layout from "../layouts/Layout.astro";
     });
   }
   $("add-btn").addEventListener("click", () => openSheet(null));
-  $("chat-title").addEventListener("click", () => { if (typeof currentThread === "number") openSheet(currentThread); });
+  // Tap their picture/name at the top of the chat → change their picture (any iPhone emoji); "Contact details" is one tap away.
+  $("chat-title").addEventListener("click", () => {
+    if (typeof currentThread !== "number") return;
+    const c = state.contacts.find((x) => x.id === currentThread);
+    if (c) openEmojiPicker({ contact: c, name: c.name, emoji: c.emoji || "", fromChat: true });
+  });
   $("chat-back").addEventListener("click", () => history.back());
   window.addEventListener("popstate", () => {
     if (contactsOpen) closeContacts();
