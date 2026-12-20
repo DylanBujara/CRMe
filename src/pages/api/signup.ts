@@ -41,5 +41,6 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     await savePrefs(validate(patch));
   });
   cookies.set(AUTH_COOKIE, await newSession(user.id, request.headers.get("user-agent") ?? ""), cookieOptions);
-  return redirect("/");
+  // Brand-new account: the welcome tour first, then the app opens with the interactive tutorial
+  return redirect("/welcome?tour=1&then=app");
 };

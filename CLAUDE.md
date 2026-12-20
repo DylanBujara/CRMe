@@ -203,6 +203,14 @@ app in a working, deployed-ready state.
   tomorrow (`timeSensitive()`); skipped if there are none.
   The worker entry is `src/worker.ts` (wraps Astro's `handle`), not the adapter default.
   To test locally: `node scripts/dev-local.mjs --test-scheduled`, then GET `/cdn-cgi/handler/scheduled`.
+- **First-use tutorial** (once per ACCOUNT, user setting `tutorial_done`, `/api/state` → `tutorialDone`, POST
+  `/api/tutorial` marks it): sign-up redirects to `/welcome?tour=1&then=app` (tour starts by itself, ends in the app);
+  an account that hasn't done the tutorial and whose device hasn't seen the tour is sent there too. Then
+  "First-use tutorial" script section in index.astro: `#tut` dims everything except a highlighted spot (`.tut-hole`;
+  four `.tut-block`s block taps elsewhere, `.tut-cover` blocks the spot on explain-only steps). Steps (`TUT`): circle,
+  colours, tap a group, tap Me → CRMe chat, the composer, back, Settings, Done, tap + → the sheet shows `#tut-final`
+  ("Last step: add your first person" — From my contacts = contact picker, or on iPhone highlights the import box;
+  Type it in = focus Name). Skip ends it. Admin accounts were marked done when it shipped.
 - **First-time welcome** (`src/pages/welcome.astro`): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device
   (localStorage `crme_intro_done`; `/welcome?tour=1` replays it). `/login` sends first-time visitors there.
 - **Accounts (multi-user pilot, migration 0011)** — `src/lib/auth.ts`, `src/lib/user.ts`, `src/middleware.ts`:

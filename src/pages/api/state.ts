@@ -31,7 +31,9 @@ export const GET: APIRoute = async () => {
     upcomingEvents(today),
   ]);
   const homeCity = (await getSetting("home_city")) ?? "";
+  const tutorialDone = !!(await getSetting("tutorial_done"));
   return json({
+    tutorialDone, // first-use tutorial seen (once per account)
     homeCity, // the owner's city (Settings → About you); new people default to it
     aiEnabled: hasAI(),
     aiProvider: await aiProvider(),

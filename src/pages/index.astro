@@ -294,6 +294,23 @@ import Layout from "../layouts/Layout.astro";
 
     <div class="toast" id="toast" role="status"></div>
 
+    <!-- First-use tutorial (once per account): dims the app except one spot you tap to follow along -->
+    <div class="tut" id="tut" hidden>
+      <div class="tut-block" id="tut-b0"></div><div class="tut-block" id="tut-b1"></div><div class="tut-block" id="tut-b2"></div><div class="tut-block" id="tut-b3"></div>
+      <div class="tut-block tut-cover" id="tut-cover"></div>
+      <div class="tut-hole" id="tut-hole"></div>
+      <div class="tut-card" id="tut-card" role="dialog" aria-live="polite" aria-labelledby="tut-title">
+        <div class="tut-step" id="tut-step"></div>
+        <h3 id="tut-title"></h3>
+        <p id="tut-text"></p>
+        <div class="tut-acts">
+          <button type="button" class="tut-skip" id="tut-skip">Skip tutorial</button>
+          <span class="tut-tap" id="tut-tap"></span>
+          <button type="button" class="tut-next" id="tut-next">Next</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ───────── iPhone: "Add to CRMe" in the Contacts share menu (via an Apple Shortcut) ───────── -->
     <dialog id="share-dialog" class="small-dialog share-dialog">
       <header class="sheet-head">
@@ -385,6 +402,15 @@ import Layout from "../layouts/Layout.astro";
           <button type="submit" class="link bold" id="sheet-save">Save</button>
         </header>
         <!-- Add mode: bring people in from the phone's contacts -->
+        <!-- Last tutorial step (first time only): add your first person -->
+        <div class="tut-final" id="tut-final" hidden>
+          <strong>Last step: add your first person</strong>
+          <p>Bring someone in from your phone's contacts, or type their name, two hobbies and a group yourself.</p>
+          <div class="tut-final-acts">
+            <button type="button" id="tut-from-contacts">From my contacts</button>
+            <button type="button" id="tut-manual">Type it in</button>
+          </div>
+        </div>
         <div class="import-box" id="import-box">
           <button type="button" class="import-btn" id="share-setup-btn" hidden>
             <span class="ib-icon">📲</span><span><strong>Add from the Contacts app</strong><small>Contacts → Share Contact → Add to CRMe. Tap to set up.</small></span>
@@ -953,6 +979,35 @@ import Layout from "../layouts/Layout.astro";
   .ct-acts { display: flex; gap: 6px; flex: none; }
   .ct-acts a { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
   .ct-empty { padding: 30px 10px; text-align: center; color: var(--muted); font-size: 14px; }
+  /* First-use tutorial */
+  .tut { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
+  .tut[hidden] { display: none; }
+  .tut-block { position: fixed; pointer-events: auto; background: transparent; touch-action: none; }
+  .tut-cover[hidden] { display: none; }
+  .tut-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .55); pointer-events: none;
+    transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease; }
+  .tut-hole::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2.5px solid #fff; animation: tut-pulse 1.6s ease-in-out infinite; }
+  @keyframes tut-pulse { 0%, 100% { opacity: .95; transform: scale(1); } 50% { opacity: .35; transform: scale(1.04); } }
+  .tut-card { position: fixed; pointer-events: auto; width: min(340px, calc(100vw - 24px)); background: var(--panel); color: var(--text);
+    border-radius: 16px; padding: 14px 16px 12px; box-shadow: 0 12px 34px rgba(0, 0, 0, .3); transition: top .25s ease, left .25s ease; }
+  .tut-step { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .tut-card h3 { margin: 0 0 4px; font-size: 18px; }
+  .tut-card p { margin: 0 0 12px; font-size: 15px; line-height: 1.4; }
+  .tut-acts { display: flex; align-items: center; gap: 10px; }
+  .tut-skip { color: var(--muted); font-size: 14px; padding: 8px 0; margin-right: auto; }
+  .tut-tap { font-size: 14px; font-weight: 600; color: var(--blue); }
+  .tut-next { background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; padding: 9px 18px; border-radius: 10px; }
+  .tut-next[hidden], .tut-tap:empty { display: none; }
+  .tut-final { margin: 12px 16px 4px; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--blue) 12%, var(--panel)); border: 1.5px solid var(--blue); }
+  .tut-final[hidden] { display: none; }
+  .tut-final strong { display: block; font-size: 16px; margin-bottom: 3px; }
+  .tut-final p { margin: 0 0 10px; font-size: 14px; color: var(--muted); line-height: 1.35; }
+  .tut-final-acts { display: flex; gap: 8px; }
+  .tut-final-acts button { flex: 1; padding: 10px 8px; border-radius: 10px; font-weight: 600; font-size: 15px; background: var(--blue); color: #fff; }
+  .tut-final-acts button + button { background: var(--bg); color: var(--blue); }
+  .import-box.tut-glow { animation: tut-glow 1.2s ease-in-out 3; border-radius: 14px; }
+  @keyframes tut-glow { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 45%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .tut-hole, .tut-card { transition: none; } .tut-hole::after, .import-box.tut-glow { animation: none; } }
 </style>
 
 <script>
@@ -975,7 +1030,7 @@ import Layout from "../layouts/Layout.astro";
   const STALE_COLOR = ["var(--green)", "var(--yellow)", "var(--orange)", "var(--red)"];
   const staleColor = (c: Contact) => (c.staleness === null ? "var(--muted)" : STALE_COLOR[c.staleness]);
 
-  let state: { aiEnabled: boolean; contacts: Contact[]; threads: Thread[]; groups: Group[]; homeCity?: string } = { aiEnabled: false, contacts: [], threads: [], groups: [] };
+  let state: { aiEnabled: boolean; contacts: Contact[]; threads: Thread[]; groups: Group[]; homeCity?: string; tutorialDone?: boolean } = { aiEnabled: false, contacts: [], threads: [], groups: [] };
   const groupById = (id: number) => state.groups.find((g) => g.id === id);
   /** A person's colour: the group being filtered, else their first group, else grey. */
   function colorOf(c: Contact) {
@@ -1345,7 +1400,7 @@ import Layout from "../layouts/Layout.astro";
     const spins = () => { try { return Number(localStorage.getItem("crme_spins") || 0); } catch { return 0; } };
     let shown = 0, timer = 0, hideTimer = 0;
     const busy = () =>
-      document.hidden || !!document.querySelector(".chat.open, .settings.open, .contacts.open, dialog[open]") ||
+      document.hidden || !!document.querySelector(".chat.open, .settings.open, .contacts.open, dialog[open], #tut:not([hidden])") ||
       !$("slot-card").hidden || orbitPeople.length < 2 || slotSpin || Math.abs(velocity) > 0.00003;
     const hideHint = () => {
       if (hint.hidden) return;
@@ -3226,8 +3281,112 @@ import Layout from "../layouts/Layout.astro";
     send(text);
   });
 
+  // ───────── First-use tutorial (once per account) ─────────
+  // Dims everything except one spot. "Next" steps explain; "tap" steps wait until you really tap that spot
+  // (the four blockers around the hole stop taps anywhere else). Ends inside the + sheet: add your first person.
+  interface TutStep { el: () => Element | null; title: string; text: string; tap?: string; done?: () => boolean }
+  let tutI = -1, tutTapped = false, tutRaf = 0;
+  const isOpen = (id: string) => $(id).classList.contains("open");
+  const TUT: TutStep[] = [
+    { el: () => $("orbit"), title: "This is your circle", text: "You're “Me” in the middle. The people you add orbit around you — the closer they sit, the more recently you've been in touch." },
+    { el: () => $("orbit"), title: "Colours show who's due", text: "Each person's ring goes green → yellow → orange → red as a catch-up comes due. Drag the circle to spin it and CRMe picks someone for you to reach out to." },
+    { el: () => $("gfilter"), title: "Your groups", text: "Family, Inner circle and Friends to start — rename them or add more any time. Tap a group to filter your circle.", tap: "Tap a group", done: () => tutTapped },
+    { el: () => document.querySelector('#orbit [data-thread="general"]'), title: "Talk to CRMe", text: "This is your chat with CRMe. Tap “Me” to open it.", tap: "Tap Me", done: () => isOpen("chat") },
+    { el: () => $("composer"), title: "Just tell it the news", text: "Type or speak updates like “Sam got a new job and moves in May.” CRMe saves notes, birthdays and reminders, and checks in with you later. In each person's own chat, a green box suggests a text to send them." },
+    { el: () => $("chat-back"), title: "Back to your circle", text: "Tap back to return home.", tap: "Tap back", done: () => !isOpen("chat") },
+    { el: () => $("settings-btn"), title: "Make it yours", text: "Settings is where you set your free time, so check-ins arrive when you're actually free.", tap: "Tap Settings", done: () => isOpen("settings") },
+    { el: () => $("settings-done"), title: "Look around any time", text: "About you, check-ins, groups, alerts and more live here. Tap Done for now.", tap: "Tap Done", done: () => !isOpen("settings") },
+    { el: () => $("add-btn"), title: "Add your first person", text: "Tap + to add someone to your circle.", tap: "Tap +", done: () => ($("sheet") as HTMLDialogElement).open },
+  ];
+  function tutPlace() {
+    const step = TUT[tutI];
+    const el = step?.el();
+    if (!step || !el) return;
+    const r = el.getBoundingClientRect(), pad = 6, vw = innerWidth, vh = innerHeight;
+    const x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad);
+    const w = Math.min(vw - 8, r.right + pad) - x, h = Math.min(vh - 8, r.bottom + pad) - y;
+    Object.assign($("tut-hole").style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+    // Four blockers around the hole: only the highlighted spot can be tapped
+    const b = [[0, 0, vw, y], [0, y + h, vw, vh - y - h], [0, y, x, h], [x + w, y, vw - x - w, h]];
+    b.forEach(([l, t, bw, bh], i) => Object.assign($(`tut-b${i}`).style, { left: `${l}px`, top: `${t}px`, width: `${Math.max(0, bw)}px`, height: `${Math.max(0, bh)}px` }));
+    Object.assign($("tut-cover").style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+    // Card below the spot if it's in the top half, else above it
+    const card = $("tut-card"), ch = card.offsetHeight, cw = card.offsetWidth;
+    const top = r.top + r.height / 2 < vh / 2 ? Math.min(vh - ch - 12, y + h + 12) : Math.max(12, y - ch - 12);
+    const left = Math.min(vw - cw - 12, Math.max(12, r.left + r.width / 2 - cw / 2));
+    Object.assign(card.style, { top: `${Math.max(12, top)}px`, left: `${left}px` });
+  }
+  function tutShow(i: number) {
+    tutI = i; tutTapped = false;
+    const s = TUT[i];
+    $("tut-step").textContent = `${i + 1} of ${TUT.length + 1}`;
+    $("tut-title").textContent = s.title;
+    $("tut-text").textContent = s.text;
+    $("tut-tap").textContent = s.tap ?? "";
+    $("tut-next").hidden = !!s.tap;
+    $("tut-cover").hidden = !!s.tap; // explanation steps: the spot itself can't be used yet
+    tutPlace();
+  }
+  function tutLoop() {
+    if ($("tut").hidden) return;
+    const s = TUT[tutI];
+    if (s?.done?.()) {
+      const next = tutI + 1;
+      if (next >= TUT.length) return tutFinal();
+      tutI = -2; // pause while the screen settles, then show the next step
+      setTimeout(() => tutShow(next), 350);
+    } else if (tutI >= 0) tutPlace();
+    tutRaf = requestAnimationFrame(tutLoop);
+  }
+  function tutStart() {
+    $("tut").hidden = false;
+    tutShow(0);
+    tutRaf = requestAnimationFrame(tutLoop);
+  }
+  function tutEnd() {
+    cancelAnimationFrame(tutRaf);
+    $("tut").hidden = true;
+    state.tutorialDone = true;
+    api("/api/tutorial", { method: "POST" }).catch(() => {});
+    if (filter !== "all") setFilter("all"); // back to everyone after trying the filter
+  }
+  function tutFinal() {
+    tutEnd();
+    $("tut-final").hidden = false;
+  }
+  $("tut-next").addEventListener("click", () => (tutI + 1 < TUT.length ? tutShow(tutI + 1) : tutFinal()));
+  $("tut-skip").addEventListener("click", tutEnd);
+  // A real tap inside the highlighted spot (used by the group step)
+  document.addEventListener("pointerup", (e) => {
+    if ($("tut").hidden || tutI < 0) return;
+    const r = TUT[tutI].el()?.getBoundingClientRect();
+    if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) tutTapped = true;
+  }, true);
+  $("tut-from-contacts").addEventListener("click", () => {
+    $("tut-final").hidden = true;
+    if (hasPicker) { $("pick-contacts").click(); return; }
+    // iPhone: no contact picker in web apps — point at the two ways in (Contacts app Shortcut, or a contact card)
+    const box = $("import-box");
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+    box.classList.remove("tut-glow"); void box.offsetWidth; box.classList.add("tut-glow");
+  });
+  $("tut-manual").addEventListener("click", () => {
+    $("tut-final").hidden = true;
+    (($("person-form") as HTMLFormElement).elements.namedItem("name") as HTMLInputElement).focus();
+  });
+  $("sheet").addEventListener("close", () => { $("tut-final").hidden = true; });
+
   // Start: load, then let the bot create today's check-ins (once per day).
   refresh().then(() => {
+    if (!state.tutorialDone) {
+      // New account: the welcome tour first (if this device hasn't seen it), then the tutorial
+      let seenTour = false;
+      try { seenTour = !!localStorage.getItem("crme_intro_done"); } catch {}
+      if (!seenTour) { location.replace("/welcome?tour=1&then=app"); return; }
+      setFilter("all");
+      setTimeout(tutStart, 400);
+      return;
+    }
     // Ask for the owner's city once (per session) if it isn't set yet
     let asked = false;
     try { asked = sessionStorage.getItem("crme_city_asked") === "1"; } catch {}

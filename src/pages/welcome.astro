@@ -337,9 +337,11 @@ import Layout from "../layouts/Layout.astro";
   let current = 0;
   let timers: number[] = [];
 
+  // Right after sign-up (?then=app) the tour starts by itself and ends in the app, where the tutorial takes over.
+  const toApp = new URLSearchParams(location.search).get("then") === "app";
   function finish() {
     try { localStorage.setItem("crme_intro_done", "1"); } catch {}
-    location.href = "/login?from=welcome" + (location.search.includes("join") ? "&join=1" : "");
+    location.href = toApp ? "/" : "/login?from=welcome" + (location.search.includes("join") ? "&join=1" : "");
   }
 
   function fitPhone() {
@@ -383,12 +385,14 @@ import Layout from "../layouts/Layout.astro";
     playSlide();
   }
 
-  $("start").addEventListener("click", () => {
+  function startTour() {
     $("landing").hidden = true;
     $("tour").hidden = false;
     fitPhone();
     show(0);
-  });
+  }
+  $("start").addEventListener("click", startTour);
+  if (toApp) startTour();
   $("next").addEventListener("click", () => (current < SLIDES.length - 1 ? show(current + 1) : finish()));
   $("back").addEventListener("click", () => show(current - 1));
   $("skip").addEventListener("click", finish);
