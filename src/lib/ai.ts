@@ -97,6 +97,9 @@ Data rules:
 - Use the exact contact name from the known contacts list when possible.
 - kind is one of: update, work, plan, interest, life_event, note.
 - event_date: ONLY for something happening on a specific day (a trip, wedding, interview, party, game, move, surgery…): its ISO date YYYY-MM-DD, worked out from today's date ("tomorrow", "Tuesday", "next weekend" → the actual date; a trip's START date). For general news or feelings ("stressed with work", "likes hiking", "started a job months ago") use null — never just today's date. CRMe uses these dates to ask the user "how did it go?" afterwards.
+- with_user: true ONLY when the note is a plan for the USER to physically be with this person (meeting up, dinner or
+  drinks together, watching the game together, they're visiting/staying with the user, a party both attend). false for the
+  person's own plans without the user ("flying to Florida", "his wedding", "job interview"), calls/texts, and plain news.
 - birthday format: "MM-DD" or "YYYY-MM-DD", or null when not mentioned.
 - caught_up_with: names of people the user has clearly been in touch with / heard news from in this message.
 - Leave arrays empty when nothing applies.`;
@@ -114,12 +117,13 @@ const CHAT_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["contact_name", "kind", "content", "event_date"],
+        required: ["contact_name", "kind", "content", "event_date", "with_user"],
         properties: {
           contact_name: { type: "string" },
           kind: { type: "string", enum: ["update", "work", "plan", "interest", "life_event", "note"] },
           content: { type: "string" },
           event_date: nullableString,
+          with_user: { type: "boolean", description: "Will the user physically be with this person for it?" },
         },
       },
     },
@@ -156,7 +160,7 @@ const CHAT_SCHEMA = {
 
 export interface ChatResult {
   reply: string;
-  notes: { contact_name: string; kind: string; content: string; event_date: string | null }[];
+  notes: { contact_name: string; kind: string; content: string; event_date: string | null; with_user?: boolean }[];
   contact_updates: { contact_name: string; birthday: string | null; add_interests: string[]; relationship: string | null }[];
   caught_up_with: string[];
   reminders: { contact_name: string; text: string; date: string }[];
@@ -547,4 +551,28 @@ url: the result's URL.`;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(r.date ?? "") ? r.date : "";
   if (date && date < today) return null;
   return { headline: String(r.headline).slice(0, 80), date, what: String(r.what ?? "").slice(0, 300), url: String(r.url ?? "").slice(0, 300) };
+}
+
+const IN_PERSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["together"],
+  properties: { together: { type: "array", items: { type: "integer" } } },
+} as const;
+
+/**
+ * Which of these dated notes are plans for the user to PHYSICALLY be with that person (for the month timeline)?
+ * Returns the ids that are; the rest are not.
+ */
+export async function classifyInPerson(notes: { id: number; name: string; content: string; date: string }[]): Promise<Set<number>> {
+  if (!notes.length) return new Set();
+  const system = `Each line is a note the user saved about someone in their life: [id] date · person · note.
+Return in "together" the ids of notes that describe the USER physically being with that person (meeting up, a meal or
+drinks together, hanging out, watching a game together, the person visiting or coming home to see the user, a party or
+event the user attends with them, "attended by user"). NOT: the person's own plans or trips without the user, things
+that happened to them, work news, calls, texts, video chats, gifts to buy. When unsure, leave it out.`;
+  const list = notes.map((n) => `[${n.id}] ${n.date} · ${n.name} · ${n.content.replace(/\s+/g, " ").slice(0, 200)}`).join("\n");
+  const r = await askJSON<{ together: number[] }>(system, [{ role: "user", content: list }], IN_PERSON_SCHEMA);
+  const ids = new Set(notes.map((n) => n.id));
+  return new Set((r?.together ?? []).map(Number).filter((id) => ids.has(id)));
 }

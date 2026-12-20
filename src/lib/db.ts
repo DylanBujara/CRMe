@@ -252,11 +252,21 @@ export function isoDate(v: unknown): string | null {
 /** SQL filter: only notes whose event_date is a real date (older rows may hold junk text like ":null"). */
 const REAL_DATE = "n.event_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'";
 
-export async function addNote(contactId: number, kind: string, content: string, eventDate: string | null) {
+export async function addNote(contactId: number, kind: string, content: string, eventDate: string | null, inPerson: boolean | null = null) {
+  const date = isoDate(eventDate);
   await db()
-    .prepare("INSERT INTO notes (contact_id, kind, content, event_date) VALUES (?, ?, ?, ?)")
-    .bind(contactId, kind, content, isoDate(eventDate))
+    .prepare("INSERT INTO notes (contact_id, kind, content, event_date, in_person) VALUES (?, ?, ?, ?, ?)")
+    .bind(contactId, kind, content, date, date && inPerson !== null ? (inPerson ? 1 : 0) : null)
     .run();
+}
+
+/** Save whether dated notes are plans to physically see the person (month timeline). */
+export async function setInPerson(yes: number[], no: number[]) {
+  const stmts = [
+    ...yes.map((id) => db().prepare("UPDATE notes SET in_person = 1 WHERE id = ?").bind(id)),
+    ...no.map((id) => db().prepare("UPDATE notes SET in_person = 0 WHERE id = ?").bind(id)),
+  ];
+  if (stmts.length) await db().batch(stmts);
 }
 
 /** Notes dated between two days (inclusive), with the person's name — events to ask about and reminders. */

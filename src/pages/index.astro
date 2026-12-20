@@ -2283,7 +2283,7 @@ import Layout from "../layouts/Layout.astro";
       }
     }
     $("ml-track").innerHTML = html;
-    $("ml-track").setAttribute("aria-label", `${$("ml-title").textContent}: ${calItems.filter((i) => i.type !== "due").length} things planned`);
+    $("ml-track").setAttribute("aria-label", `${$("ml-title").textContent}: ${calItems.filter((i) => i.type !== "due").length} plans to see people`);
   }
   $("ml-prev").addEventListener("click", () => loadMonth(calShift(calMonth, -1)));
   $("ml-next").addEventListener("click", () => loadMonth(calShift(calMonth, 1)));
@@ -2294,7 +2294,7 @@ import Layout from "../layouts/Layout.astro";
     const track = $("ml-track");
     let pid = -1, cur = -1;
     const dayAt = (x: number) => { const r = track.getBoundingClientRect(); const N = calDays(calMonth); return Math.max(1, Math.min(N, Math.floor(((x - r.left) / r.width) * N) + 1)); };
-    const label = (it: CalItem) => it.type === "birthday" ? "🎂 Birthday" : it.type === "reminder" ? "⏰ Reminder" : it.type === "due" ? "Follow-up goal due" : it.type === "overdue" ? "Overdue to catch up" : "Plan";
+    const label = (it: CalItem) => it.type === "birthday" ? "🎂 Birthday" : it.type === "reminder" ? "⏰ Reminder" : it.type === "due" ? "Follow-up goal due" : it.type === "overdue" ? "Overdue to catch up" : "";
     function show(d: number, open: boolean) {
       cur = d;
       const N = calDays(calMonth);
@@ -2309,9 +2309,9 @@ import Layout from "../layouts/Layout.astro";
         const name = c ? c.name : "Someone";
         const title = it.type === "birthday" ? `🎂 ${name}'s birthday` : it.type === "due" || it.type === "overdue" ? `Catch up with ${name}` : `${name.split(/\s+/)[0]}: ${it.text}`;
         const add = open && it.type !== "overdue" ? `<a class="mt-add" href="${esc(addToCalendarLink(it, title))}" target="_blank" rel="noopener" data-add>＋ Calendar</a>` : "";
-        return `<div class="mt-row"><button type="button" class="mt-row" style="border:0;padding:0" data-open="${it.contact_id}">${avatarHTML(c ?? null, 28)}<span class="mt-txt"><b>${esc(name)}</b><span>${esc(label(it))}${it.type === "event" || it.type === "reminder" ? ` · ${esc(it.text)}` : ""}</span></span></button>${add}</div>`;
+        return `<div class="mt-row"><button type="button" class="mt-row" style="border:0;padding:0" data-open="${it.contact_id}">${avatarHTML(c ?? null, 28)}<span class="mt-txt"><b>${esc(name)}</b><span>${esc(label(it))}${it.type === "event" || it.type === "reminder" ? ` ${esc(it.text)}` : ""}</span></span></button>${add}</div>`;
       }).join("");
-      tip.innerHTML = `<h5>${esc(when)}<small>${rel}</small></h5>${rows || `<div class="mt-none">Nothing planned${diff >= 0 ? " — a good day to reach out to someone." : "."}</div>`}${open && its.length ? `<div class="mt-hint">Tap a person to open their chat.</div>` : ""}`;
+      tip.innerHTML = `<h5>${esc(when)}<small>${rel}</small></h5>${rows || `<div class="mt-none">No plans to see anyone${diff >= 0 ? " — a good day to make some." : "."}</div>`}${open && its.length ? `<div class="mt-hint">Tap a person to open their chat.</div>` : ""}`;
       tip.classList.toggle("open", open);
       tip.hidden = false;
       // Position above the line, near the finger

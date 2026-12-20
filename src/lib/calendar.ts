@@ -5,7 +5,8 @@
  *   • feedICS(): the same dates as an .ics calendar the owner subscribes to in Apple / Google / Outlook Calendar
  *     (public route /api/calendar/feed.ics, guarded by the private `calendar_key` setting).
  */
-import { db, getSetting, setSetting, goalOf, listContacts, type Contact } from "./db";
+import { db, getSetting, setSetting, goalOf, listContacts, setInPerson, type Contact } from "./db";
+import { classifyInPerson, hasAI } from "./ai";
 
 export interface CalItem {
   date: string; // YYYY-MM-DD
@@ -21,12 +22,12 @@ const lastDay = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number
 async function datedNotes(from: string, to: string) {
   const { results } = await db()
     .prepare(
-      `SELECT id, contact_id, kind, content, event_date FROM notes
+      `SELECT id, contact_id, kind, content, event_date, in_person FROM notes
        WHERE event_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND event_date BETWEEN ? AND ?
        ORDER BY event_date, id LIMIT 400`,
     )
     .bind(from, to)
-    .all<{ id: number; contact_id: number; kind: string; content: string; event_date: string }>();
+    .all<{ id: number; contact_id: number; kind: string; content: string; event_date: string; in_person: number | null }>();
   return results;
 }
 
@@ -42,8 +43,38 @@ function dueDate(c: Contact): string | null {
   return addDays(from, goalOf(c));
 }
 
-/** Everything for one month ("YYYY-MM") of the timeline. Overdue follow-ups are gathered on today. */
-export async function monthItems(ym: string, today: string): Promise<CalItem[]> {
+/** Without AI: only notes that clearly say you'll be together. */
+const TOGETHER = /\b(meet(ing)?( up)?|meetup|hang(ing)? out|hangout|with (me|us)|together|the user|see (me|us)|join(ing)? (me|us)|come over|coming over|my (place|house))\b/i;
+/** …and words that mean it's NOT in person. */
+const REMOTE = /\b(call(ing)?|phone|facetime|zoom|teams|text(ing)?|e-?mail|message|dm|video ?chat|voice ?note|online)\b/i;
+const clearlyTogether = (n: { kind: string; content: string }) => n.kind !== "reminder" && TOGETHER.test(n.content) && !REMOTE.test(n.content);
+
+/**
+ * One month ("YYYY-MM") of the home-screen timeline: ONLY plans to see people in person (owner's request, Dec 2026).
+ * Birthdays, reminders, calls and follow-up goals stay out of it (they're still in the calendar feed).
+ */
+export async function monthItems(ym: string, _today: string): Promise<CalItem[]> {
+  const from = `${ym}-01`, to = `${ym}-${String(lastDay(ym)).padStart(2, "0")}`;
+  const notes = (await datedNotes(from, to)).filter((n) => n.kind !== "reminder");
+  // Notes not checked yet: ask the AI once (saved in notes.in_person), a batch at a time
+  const unknown = notes.filter((n) => n.in_person === null);
+  if (unknown.length && hasAI()) {
+    try {
+      const names = new Map((await listContacts()).map((c) => [c.id, c.name]));
+      const batch = unknown.slice(0, 40);
+      const yes = await classifyInPerson(batch.map((n) => ({ id: n.id, name: names.get(n.contact_id) ?? "", content: n.content, date: n.event_date })));
+      await setInPerson([...yes], batch.filter((n) => !yes.has(n.id)).map((n) => n.id));
+      for (const n of batch) n.in_person = yes.has(n.id) ? 1 : 0;
+    } catch (err) {
+      console.error("classifyInPerson failed", err);
+    }
+  }
+  return notes.filter((n) => (n.in_person === null ? clearlyTogether(n) : n.in_person === 1))
+    .map((n): CalItem => ({ date: n.event_date, type: "event", contact_id: n.contact_id, text: n.content }));
+}
+
+/** (Old, all kinds) Everything for one month, incl. birthdays and follow-up goals. Not used by the timeline any more. */
+export async function allMonthItems(ym: string, today: string): Promise<CalItem[]> {
   const from = `${ym}-01`, to = `${ym}-${String(lastDay(ym)).padStart(2, "0")}`;
   const [notes, contacts] = await Promise.all([datedNotes(from, to), listContacts()]);
   const items: CalItem[] = notes.map((n) => ({

@@ -104,7 +104,7 @@ export const POST: APIRoute = async ({ request }) => {
   for (const n of result.notes) {
     const c = await resolve(n.contact_name);
     if (!c) continue;
-    await addNote(c.id, n.kind, n.content, n.event_date);
+    await addNote(c.id, n.kind, n.content, n.event_date, typeof n.with_user === "boolean" ? n.with_user : null);
     touched.add(c.id);
     noteCount++;
   }
