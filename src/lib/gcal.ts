@@ -10,7 +10,8 @@
  * Needs the app owner's GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (Cloudflare secrets).
  */
 import { env } from "cloudflare:workers";
-import { deleteSetting, getSetting, listContacts, setSetting, type Contact } from "./db";
+import { uid, type User } from "./user";
+import { db, deleteSetting, getGlobal, getSetting, listContacts, setGlobal, setSetting, type Contact } from "./db";
 
 const API = "https://www.googleapis.com/calendar/v3";
 const SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
@@ -56,7 +57,9 @@ function randomState() {
 /** The Google sign-in page for this account (remembers a one-time "state" to check on the way back). */
 export async function authUrl(origin: string): Promise<string> {
   const state = randomState();
-  await setSetting("gcal:state", `${state}|${Date.now()}`);
+  // Kept in the shared table so Google's return trip works even without the login cookie (on iPhone it comes back in
+  // a separate browser sheet that isn't signed in). The random state is the only key; it's used once.
+  await setGlobal(`gcal_state:${state}`, `${uid()}|${Date.now()}`);
   const q = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID!,
     redirect_uri: redirectUri(origin),
@@ -84,12 +87,20 @@ async function saveAccess(token: string, expiresIn = 3600) {
   await setSetting("gcal:access", `${token}|${Date.now() + (expiresIn - 120) * 1000}`);
 }
 
-/** Back from Google: check the state, swap the code for tokens. Returns an error message, or "" when connected. */
-export async function finishAuth(code: string, state: string, origin: string): Promise<string> {
-  const saved = (await getSetting("gcal:state")) ?? "";
-  await deleteSetting("gcal:state");
-  const [want, at] = saved.split("|");
-  if (!want || want !== state || Date.now() - Number(at) > 15 * 60_000) return "That sign-in link expired — please try again.";
+/** Which account started this sign-in (null if the link is unknown, used or older than 15 minutes). */
+export async function userForState(state: string): Promise<User | null> {
+  if (!/^[A-Za-z0-9]{10,40}$/.test(state)) return null;
+  const key = `gcal_state:${state}`;
+  const saved = await getGlobal(key);
+  if (!saved) return null;
+  await db().prepare("DELETE FROM settings WHERE key = ?").bind(key).run();
+  const [id, at] = saved.split("|").map(Number);
+  if (!id || Date.now() - at > 15 * 60_000) return null;
+  return db().prepare("SELECT id, email, name, is_admin FROM users WHERE id = ? AND disabled = 0").bind(id).first<User>();
+}
+
+/** Back from Google (run as the account from userForState): swap the code for tokens. "" = linked, else a message. */
+export async function finishAuth(code: string, origin: string): Promise<string> {
   const t = await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: redirectUri(origin) });
   if (!t.ok || !t.access_token) return "Google didn't accept the sign-in — please try again.";
   if (t.refresh_token) await setSetting("gcal:refresh", t.refresh_token);
@@ -110,7 +121,7 @@ export async function disconnect() {
   if (refresh) {
     try { await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(refresh)}`, { method: "POST" }); } catch {}
   }
-  for (const k of ["gcal:refresh", "gcal:access", "gcal:account", "gcal:cache", "gcal:state"]) await deleteSetting(k);
+  for (const k of ["gcal:refresh", "gcal:access", "gcal:account", "gcal:cache"]) await deleteSetting(k);
 }
 
 class GoogleGone extends Error {}

@@ -14,6 +14,7 @@ export const GET: APIRoute = async ({ url }) => {
   const configured = gcalConfigured();
   const base = { configured, isAdmin: !!currentUser().is_admin, redirectUri: redirectUri(url.origin) };
   if (!configured || !(await isConnected())) return json({ ...base, connected: false, account: "", filter: [], choices: [] });
+  if (url.searchParams.get("quick")) return json({ ...base, connected: true, account: "", filter: await getFilter(), choices: [] });
   const prefs = await getPrefs();
   try {
     const { choices, account } = await colourChoices(localNow(prefs.timezone).date, prefs.timezone);

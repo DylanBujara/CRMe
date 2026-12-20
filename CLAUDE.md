@@ -65,7 +65,15 @@ app in a working, deployed-ready state.
   `calendar_key`, `/api/calendar/key` GET/POST rotate; webcal:// for Apple, Google `?cid=`, Outlook addfromweb).
   Single events for Apple: `/api/calendar/event.ics`. **First tap on "Calendar ›"** (until pref `calendar_setup_done`)
   opens `#calsetup-dlg` instead: pick Google / Apple / Outlook (saves `calendar_app`), then "Link my Google Calendar"
-  (Google + configured + not linked), "Add CRMe's dates to my calendar" (`subscribeCalendar`), "Open my calendar ›".
+  "Add CRMe's dates to my calendar" (`subscribeCalendar`), "Open my calendar ›". Choosing Google (keys set, not
+  linked) — or tapping "Calendar ›" later as a Google user who isn't linked — opens the **link wizard** `#gwiz`
+  ("Link Google Calendar wizard" script section): link (fetches `/api/google/connect?json=1` first, then opens Google
+  in the SAME tap with window.open) → wait (polls `/api/google?quick=1` every 2 s + on return to the app + postMessage
+  from the callback page) → pick ONE event colour (`GW_COLOURS`, recommends an unused one, live example) → "How to use
+  it" 3 steps. Settings → Google Calendar's "Link" / "My CRMe colour & how it works" open it too.
+  The callback is PUBLIC (middleware): iPhone home-screen apps open Google in a sheet WITHOUT the login cookie, so the
+  account comes from the one-time state (global setting `gcal_state:<state>` = user id, `userForState`, 15 min) and it
+  shows a small "✅ Linked — back to CRMe" page.
   **Google Calendar link (per account, read-only)** — `src/lib/gcal.ts`, `/api/google` (GET status + colour choices,
   PUT `{filter}`, DELETE unlink), `/api/google/connect` → Google OAuth (scope calendar.readonly, offline) →
   `/api/google/callback` → back to `/?gcal=connected#gcal` (opens Settings → About you → Google Calendar). Tokens in

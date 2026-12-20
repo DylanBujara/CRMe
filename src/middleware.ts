@@ -14,6 +14,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // The iPhone "Add to CRMe" Shortcut and calendar apps can't log in; those routes find the account from their own
   // private key (each account has its own) and set it themselves.
   if (pathname === "/api/share/contact" || pathname === "/api/calendar/feed.ics") return next();
+  // Google's return trip after linking a calendar: finds the account from its one-time sign-in code.
+  if (pathname === "/api/google/callback") return next();
 
   // Not logged in → /login (which sends first-time visitors to the /welcome tour).
   const user = await userForToken(context.cookies.get(AUTH_COOKIE)?.value);
