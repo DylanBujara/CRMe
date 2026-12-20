@@ -383,8 +383,8 @@ export async function unreadBotMessagesSince(sinceIso: string) {
 /** All settings rows whose key starts with `prefix` (e.g. cached summaries "summary:<id>"). */
 export async function getSettingsByPrefix(prefix: string): Promise<Map<string, string>> {
   const { results } = await db()
-    .prepare("SELECT key, value FROM settings WHERE key LIKE ?")
-    .bind(`${prefix.replace(/[%_]/g, "")}%`)
+    .prepare("SELECT key, value FROM settings WHERE key LIKE ? ESCAPE '\\'")
+    .bind(`${prefix.replace(/[\\%_]/g, (m) => `\\${m}`)}%`)
     .all<{ key: string; value: string }>();
   return new Map(results.map((r) => [r.key, r.value]));
 }

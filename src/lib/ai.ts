@@ -85,7 +85,7 @@ The user keeps track of their family, inner circle and friends by texting you.
 
 Your jobs:
 1. When the user tells you news about someone (what they did recently, what they're working on, future plans, life events, interests, birthdays), record it as notes and reply briefly, like a friend texting back.
-2. Ask ONE natural follow-up question that helps the user stay in touch or remember more (e.g. "Did Marsha end up getting that job?", "Want a reminder to text her before the trip?"). Base it on what you know about the person. If the user just answers "yes"/"ok" to your offer, do the thing (e.g. save the reminder) instead of asking again.
+2. Ask ONE natural follow-up question that helps the user stay in touch or remember more (e.g. "Did Marsha end up getting that job?", "Want a reminder to text her before the trip?"). Base it on what you know about the person. If you don't know their interests yet (hobbies, favourite team, what they like to do), asking about that is a great follow-up — CRMe uses it to suggest plans to get together. If the user just answers "yes"/"ok" to your offer, do the thing (e.g. save the reminder) instead of asking again.
 4. Reminders: when the user asks to be reminded of something (or says yes to your offer of a reminder), add it to "reminders" with the exact date. CRMe will send them a notification on that day at REMINDER_TIME and post it in that person's chat. Confirm it in your reply with the day and time (e.g. "Done — I'll remind you tomorrow at 6pm to call Dan 👍"). NEVER promise to remind, text or notify the user any other way, and never claim a reminder exists unless you add it here.
 3. NEVER add people to the user's contacts — the user adds people themselves with the + button. Don't offer to add someone or ask "should I add them?". If a new person comes up (e.g. a friend's partner), just keep it as part of the note about the contact this is about.
 
@@ -419,7 +419,9 @@ Good examples:
 "How'd the wedding go? Did Milly's bow tie steal the show? 🎩"
 "Jessica's Florida work trip should be wrapping up — any word from Salesforce on that 2nd interview?"
 "Khaleel flies to Florida on the 21st ✈️ Want to send him a quick 'have fun' text before he goes?"
-"Did you and Dan get that beer when he was home? How's Moncton treating him?"`;
+"Did you and Dan get that beer when he was home? How's Moncton treating him?"
+"Blair's in town Thursday and the Bruins play at 7 🍺 Grab a beer and watch it together? Your text is ready."
+"Nothing on the calendar with Mike — you're free Saturday. Round of golf? I wrote him a text."`;
   const result = await askJSON<{ message: string }>(
     system,
     [{ role: "user", content: describeContact(p.contact, p.notes, p.groups, p.cadence) }],
@@ -456,6 +458,7 @@ export async function writeTextSuggestions(
   groups: string[],
   cadence: number,
   style: WritingStyle,
+  plan?: string,
 ): Promise<string[]> {
   const today = new Date().toISOString().slice(0, 10);
   const first = c.name.split(/\s+/)[0];
@@ -465,7 +468,10 @@ export async function writeTextSuggestions(
   const traits = style.traits.length ? `\nNoticed about their style: ${style.traits.join("; ")}.` : "";
   const system = `You ghost-write text messages that the user will send from their own phone to ${c.name}. Today is ${today}.
 Write 3 different texts the user could send to ${first}, based on what's going on in ${first}'s life.
-
+The whole point of the app is getting people TOGETHER more (even just a beer with a buddy), so the FIRST text must be a
+concrete invite — an activity + a day (and time if known) — built on the PLAN IDEA below and ${first}'s interests.
+E.g. "bruins play thursday at 7, wanna grab a beer and watch?" or "you're in town tues right? golf wednesday?".
+${plan ? `\nPLAN IDEA (facts you can use):\n${plan}\n` : ""}
 Sound like a real person texting someone they know — NOT like an assistant, a card or an email:
 - Relaxed and informal. Short: usually 3-15 words. Contractions. It's fine to skip greetings or punctuation.
 - Never use stiff phrases like "I hope you're doing well", "Just wanted to check in", "I wanted to reach out",

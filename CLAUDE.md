@@ -75,6 +75,17 @@ app in a working, deployed-ready state.
   latest note if AI fails. **Sample**: Settings → Notifications → "Send me a sample check-in" (`/api/push/sample`,
   `sendSampleCheckin`), or set the `send_sample_push` setting to any value in the prod DB and the next hourly run sends
   one and deletes the flag (use this when the owner asks you to "send me a test check-in").
+- **Plan ideas** (the app's main goal: get people together): `src/lib/plans.ts` `planIdea(contact, notes, prefs, today)`
+  picks the best reason to meet in the next ~10 days → `{headline, context, kind, key}`: a VISIT (dated note matching
+  "in town / coming home / visiting…") + a game during it (`visit+game`), a visit alone, their TEAM'S GAME
+  (`src/lib/sports.ts`: teams found in interests/notes via ESPN's free public API `site.api.espn.com` — NHL/NBA/NFL/MLB/
+  MLS; team lists cached 14 days `espn_teams:*`, schedules 12 h `espn_sched:*`; everyday-word team names need a sport
+  word), another upcoming event, else `casual` = `activityFor()` (beer/coffee/golf… from interests) on the next Free day
+  (Settings → About you). Shown as: the "PLAN IDEA" line above the green box (`#sg-plan`; tap = put the invite in the
+  box) — `/api/suggest/[id]` returns `{texts, idea}` and the AI's FIRST suggested text is the invite; the slot-machine
+  card; and check-ins: `pickPeople` kind `plan` (score 850, after birthdays/"how did it go"; max `PLANS_PER_WEEK` = 3,
+  each idea once via `asked_plan:<key>`), regular check-ins carry the casual idea too. The chat AI asks about interests
+  when unknown. (Fixed Dec 2026: `getSettingsByPrefix` now escapes `_`, so `asked_note:` really works.)
 - **Reminders**: the chat AI returns `reminders` ({contact_name, text, date}); saved as notes with kind `reminder`
   + event_date. At `notify_hour` on that day the heads-up push includes "⏰ …" and a "⏰ Reminder: …" message is
   posted in that person's chat. The prompt forbids promising reminders any other way. `isoDate()` in db.ts rejects

@@ -74,6 +74,8 @@ import Layout from "../layouts/Layout.astro";
           </label>
           <p class="sg-note" id="sg-note" hidden></p>
         </div>
+        <!-- Plan idea for this person (visit / their team plays / a low-key hangout on a free day); tap = use the invite -->
+        <button type="button" class="plan-line" id="sg-plan" hidden><b>Plan idea</b><span id="sg-plan-text"></span></button>
         <div class="crow them" id="suggest" hidden>
           <div class="crow-field">
             <span class="crow-to">To <b id="sg-to">them</b></span>
@@ -481,6 +483,11 @@ import Layout from "../layouts/Layout.astro";
   .crow-send:disabled, .crow.is-empty .crow-send { opacity: .35; pointer-events: none; }
   .crow.loading .crow-icon svg { animation: sgspin 1.1s linear infinite; }
   @keyframes sgspin { to { transform: rotate(360deg); } }
+  .plan-line { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 12px; border-radius: 14px; text-align: left; font-size: 13.5px; line-height: 1.3;
+    color: var(--text); background: color-mix(in srgb, var(--green) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--green) 35%, transparent); }
+  .plan-line[hidden] { display: none; }
+  .plan-line b { flex: none; color: var(--green); font-size: 11.5px; text-transform: uppercase; letter-spacing: .3px; }
+  .plan-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .crow-hint { margin: -2px 4px 0; font-size: 11.5px; color: var(--muted); text-align: center; }
   .crow-hint[hidden] { display: none; }
 
@@ -1088,6 +1095,11 @@ import Layout from "../layouts/Layout.astro";
     (card.querySelector(".sc-close") as HTMLElement).onclick = hideSlotCard;
     (card.querySelector(".sc-again") as HTMLElement).onclick = () => slotGo();
     (card.querySelector(".sc-go") as HTMLElement).onclick = () => { hideSlotCard(); openThread(id); };
+    // Swap the summary for a concrete plan idea when one comes back (visit / game / low-key hangout)
+    api<{ idea: { headline: string } | null }>(`/api/suggest/${id}`).then(({ idea }) => {
+      const sub = card.querySelector(".sc-sub");
+      if (idea && sub && !card.hidden) sub.textContent = noEmoji(idea.headline);
+    }).catch(() => {});
     if ("vibrate" in navigator) try { navigator.vibrate(30); } catch {}
   }
   /** Start a fresh slot-machine spin in a random direction and strength. */
@@ -2252,7 +2264,8 @@ import Layout from "../layouts/Layout.astro";
   }
   async function loadSuggestions(c: Contact | null, fresh = false) {
     const box = $("suggest");
-    if (!c) { sgContact = null; box.hidden = true; $("sg-extra").hidden = true; return; }
+    if (!c) { sgContact = null; box.hidden = true; $("sg-extra").hidden = true; $("sg-plan").hidden = true; return; }
+    if (sgContact?.id !== c.id) $("sg-plan").hidden = true;
     const first = c.name.split(/\s+/)[0];
     if (sgContact?.id !== c.id) { sgDirty = false; sgBox().value = ""; sgTexts = []; } // new person: fresh box
     sgContact = c;
@@ -2269,8 +2282,10 @@ import Layout from "../layouts/Layout.astro";
     if (sgDirty && !fresh) { sgBox().placeholder = `Text via Messages`; return; }
     box.classList.add("loading");
     try {
-      const { texts } = await api<{ texts: string[] }>(`/api/suggest/${c.id}${fresh ? "?fresh=1" : ""}`);
+      const { texts, idea } = await api<{ texts: string[]; idea: { headline: string; kind: string } | null }>(`/api/suggest/${c.id}${fresh ? "?fresh=1" : ""}`);
       if (sgContact?.id !== c.id) return; // switched chats meanwhile
+      $("sg-plan").hidden = !idea;
+      $("sg-plan-text").textContent = idea?.headline ?? "";
       sgTexts = texts;
       sgIndex = 0;
       if (fresh || !sgDirty) { sgDirty = false; showSuggestion(); }
@@ -2283,6 +2298,12 @@ import Layout from "../layouts/Layout.astro";
   }
   sgBox().addEventListener("input", () => { sgDirty = true; updateSendLink(); });
   $("sg-phone").addEventListener("input", updateSendLink);
+  // Tap the plan idea → put its invite (the first suggestion) in the box
+  $("sg-plan").addEventListener("click", () => {
+    if (!sgTexts.length) return;
+    sgDirty = false; sgIndex = 0; showSuggestion();
+    sgBox().focus();
+  });
   $("sg-next").addEventListener("click", () => {
     sgDirty = false;
     if (sgTexts.length && !sgBox().value.trim()) showSuggestion(); // empty box: bring back the current idea

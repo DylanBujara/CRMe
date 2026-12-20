@@ -7,5 +7,6 @@ import { json } from "../../../lib/http";
 export const GET: APIRoute = async ({ params, url }) => {
   const contact = await getContact(Number(params.id));
   if (!contact) return json({ error: "Not found" }, 404);
-  return json({ texts: await getSuggestions(contact, url.searchParams.get("fresh") === "1") });
+  const { texts, idea } = await getSuggestions(contact, url.searchParams.get("fresh") === "1");
+  return json({ texts, idea: idea ? { headline: idea.headline, kind: idea.kind } : null });
 };

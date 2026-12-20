@@ -20,6 +20,10 @@ import {
 import { hasAI, writeNudge } from "./ai";
 import { sendToAll } from "./webpush";
 import { availabilityOn, getPrefs, localNow, type Prefs } from "./prefs";
+import { planIdea, type PlanIdea } from "./plans";
+
+/** At most this many "let's make a plan" check-ins a week (visits / their team playing), so it stays useful, not naggy. */
+const PLANS_PER_WEEK = 3;
 
 /** Check-ins a week for people who aren't in any group (they're only asked about once overdue). */
 const UNGROUPED_PER_WEEK = 1;
@@ -45,8 +49,9 @@ type Chosen = {
   contact: Contact;
   score: number;
   reason: string;
-  kind: "birthday" | "after" | "before" | "regular";
+  kind: "birthday" | "after" | "before" | "plan" | "regular";
   noteId?: number;
+  plan?: PlanIdea;
   event?: { content: string; when: string };
 };
 
@@ -56,7 +61,10 @@ type Chosen = {
  *  2. "How did it go?" — something dated (trip, wedding, interview…) happened in the last few days and you haven't
  *     logged an update since.
  *  3. Heads-up — something dated is coming up in the next 2 days (wish them luck / have fun).
- *  4. Otherwise each group's weekly number of check-ins, filled with the members you're most overdue with.
+ *  4. Plan idea — they're in town soon and/or their team plays (real schedules): nudge the user to make a plan
+ *     (at most PLANS_PER_WEEK a week, each idea once).
+ *  5. Otherwise each group's weekly number of check-ins, filled with the members you're most overdue with; each of
+ *     these also carries a low-key hangout idea (beer, coffee, golf…) that fits the person's interests.
  * Each event is asked about once; nobody is asked about twice within 3 days; at most `nudges_per_day` per run.
  */
 async function pickPeople(
@@ -68,11 +76,15 @@ async function pickPeople(
   opts: { ignoreQuotas?: boolean; max?: number } = {},
 ): Promise<Chosen[]> {
   const now = new Date();
-  const [recent, events, asked] = await Promise.all([
+  const [recent, events, asked, askedPlans] = await Promise.all([
     recentCheckins(new Date(now.getTime() - WEEK_MS).toISOString()),
     datedNotes(addDays(today, -EVENT_LOOKBACK_DAYS), addDays(today, EVENT_LOOKAHEAD_DAYS)),
     getSettingsByPrefix("asked_note:"),
+    getSettingsByPrefix("asked_plan:"),
   ]);
+  // Plan check-ins already sent in the last 7 days
+  const weekAgo = addDays(today, -6);
+  let plansLeft = PLANS_PER_WEEK - [...askedPlans.values()].filter((d) => d >= weekAgo).length;
   const recentByContact = new Map<number, number>(); // contact → newest check-in time
   for (const r of recent) recentByContact.set(r.contact_id, Math.max(recentByContact.get(r.contact_id) ?? 0, Date.parse(r.created_at)));
 
@@ -110,9 +122,18 @@ async function pickPeople(
       const w = when(soon.event_date, today);
       scored.push({ contact: c, score: 800, kind: "before", noteId: soon.id, event: { content: soon.content, when: w },
         reason: `Coming up ${w} (${soon.event_date}): "${soon.content}". Suggest the user reach out before it (good luck / have fun / safe travels).` });
-    } else if (ids.length || since >= goal) {
-      const reason = since >= goal ? `no update logged in ${since} days (their follow-up goal: every ${goal} days)` : `regular check-in (last update ${since} days ago)`;
-      scored.push({ contact: c, score: since / goal, kind: "regular", reason });
+    } else {
+      // A real reason to get together soon (they're visiting / their team plays) beats a plain check-in
+      const notes = await listNotes(c.id, 25);
+      const idea = await planIdea(c, notes, prefs, today).catch(() => null);
+      if (idea && idea.kind !== "casual" && idea.kind !== "event" && !askedPlans.has(`asked_plan:${idea.key}`) && plansLeft > 0) {
+        scored.push({ contact: c, score: 850 + Math.min(40, since / goal), kind: "plan", plan: idea,
+          reason: `MAKE A PLAN: ${idea.context}\nNudge the user to invite ${c.name.split(/\s+/)[0]} — lead with the plan (who, what, when), e.g. "${idea.headline}". End by offering the ready-made text in the chat.` });
+      } else if (ids.length || since >= goal) {
+        const base = since >= goal ? `no update logged in ${since} days (their follow-up goal: every ${goal} days)` : `regular check-in (last update ${since} days ago)`;
+        const hangout = idea?.kind === "casual" ? ` Push for real connection, not just news: suggest ${idea.context.replace(/^Nothing special is coming up, so suggest a simple, low-key way to get together: /, "")}` : "";
+        scored.push({ contact: c, score: since / goal, kind: "regular", plan: idea ?? undefined, reason: base + hangout });
+      }
     }
   }
   scored.sort((a, b) => b.score - a.score);
@@ -124,6 +145,7 @@ async function pickPeople(
     const last = (await listMessages(s.contact.id, 1))[0];
     if (last?.role === "assistant" && daysSince(last.created_at, now)! < 3) continue; // unanswered question waiting
     const ids = memberships.get(s.contact.id) ?? [];
+    if (s.kind === "plan") { if (plansLeft <= 0) continue; plansLeft--; }
     if (s.kind === "regular" && !opts.ignoreQuotas) {
       // Needs room in at least one of their groups' weekly numbers
       const open = ids.length ? ids.some((id) => (remaining.get(id) ?? 0) > 0) : ungroupedLeft > 0;
@@ -148,6 +170,7 @@ function templateNudge(p: Chosen, notes: Note[]) {
   }
   if (p.kind === "after" && p.event) return `${n}: “${trim(p.event.content)}” was ${p.event.when}. How did it go?`;
   if (p.kind === "before" && p.event) return `Heads-up: ${n} — “${trim(p.event.content)}” ${p.event.when}. Send a quick text before?`;
+  if (p.plan && (p.kind === "plan" || p.plan.kind === "casual")) return `${trim(p.plan.headline)} — your invite to ${n} is ready in the chat.`;
   const latest = notes.find((x) => x.kind !== "reminder");
   if (latest) return `Last thing you told me about ${n}: “${trim(latest.content)}”. Any news since?`;
   return `What's ${n} working on these days? Tell me one thing and I'll remember it.`;
@@ -178,6 +201,7 @@ async function createCheckins(picked: Chosen[], groups: Group[], memberships: Ma
     if (!message) message = templateNudge(p, notes);
     await addMessage(p.contact.id, "assistant", message, false, "checkin");
     if (p.noteId) await setSetting(`asked_note:${p.noteId}`, today); // ask about each event only once
+    if (p.kind === "plan" && p.plan) await setSetting(`asked_plan:${p.plan.key}`, today); // each plan idea once
     out.push({ contact: p.contact, message });
   }
   return out;

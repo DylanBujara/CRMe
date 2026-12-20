@@ -12,6 +12,7 @@ import {
 } from "./db";
 import { hasAI, writeTextSuggestions, type WritingStyle } from "./ai";
 import { describeAvailability, getPrefs, localNow } from "./prefs";
+import { planIdea, type PlanIdea } from "./plans";
 
 const SENT_PREFIX = /^📤 Texted [^:]+: “([\s\S]*)”$/;
 const EMOJI = /\p{Extended_Pictographic}/u;
@@ -50,10 +51,30 @@ export async function learnWritingStyle(): Promise<WritingStyle & { version: num
   return { samples, traits, version: Math.floor(results.length ? results[0].id / 5 : 0) };
 }
 
+/** A ready-to-send invite for a plan idea, used when the AI isn't available. */
+function planTemplate(c: Contact, idea: PlanIdea): string | null {
+  const first = c.name.split(/\s+/)[0];
+  const m = idea.headline;
+  if (idea.kind === "visit+game") {
+    const g = m.split(" · ")[1] ?? "";
+    return `you're in town ${m.match(/in town (\S+)/)?.[1] ?? "soon"} right? ${g.toLowerCase()}, wanna grab a beer and watch?`;
+  }
+  if (idea.kind === "visit") return `${first}! you're in town ${m.match(/in town (\S+)/)?.[1] ?? "soon"} right? let's get together`;
+  if (idea.kind === "game") return `${m.replace(/ — watch it with .*$/, "").toLowerCase()}, wanna watch it together?`;
+  if (idea.kind === "casual") {
+    const what = m.match(/— (.+) with /)?.[1] ?? "a beer";
+    const when = m.match(/^Free (.+?) —/)?.[1] ?? "this week";
+    return `${first} you free ${when}? ${what}?`;
+  }
+  return null;
+}
+
 /** Casual fallback suggestions when the AI isn't available (also follows the owner's lowercase habit). */
-function templates(c: Contact, notes: Note[], style: WritingStyle): string[] {
+function templates(c: Contact, notes: Note[], style: WritingStyle, idea: PlanIdea | null): string[] {
   const first = c.name.split(/\s+/)[0];
   const out: string[] = [];
+  const invite = idea ? planTemplate(c, idea) : null;
+  if (invite) out.push(invite);
   const bday = daysUntilBirthday(c.birthday);
   if (bday === 0) out.push(`happy birthday ${first}!! 🎂`);
   else if (bday !== null && bday <= 7) out.push(`hey ${first}, birthday's coming up! any plans?`);
@@ -67,15 +88,17 @@ function templates(c: Contact, notes: Note[], style: WritingStyle): string[] {
  * Suggested texts for a person, cached in the settings table (key `suggest:<id>`) until something changes
  * (a new note or update about them, the owner's writing style shifts, or 3 days pass).
  */
-export async function getSuggestions(c: Contact, fresh = false): Promise<string[]> {
+export async function getSuggestions(c: Contact, fresh = false): Promise<{ texts: string[]; idea: PlanIdea | null }> {
   const [notes, style, prefs] = await Promise.all([listNotes(c.id, 20), learnWritingStyle(), getPrefs()]);
+  const today = localNow(prefs.timezone).date;
+  const idea = await planIdea(c, notes, prefs, today).catch((err) => { console.error("planIdea failed", err); return null; });
   const schedule = [prefs.week_availability, prefs.chat_start, prefs.chat_end, prefs.drive_am_on, prefs.drive_pm_on].join(",");
-  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|style${style.version}|${schedule}`;
+  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|${c.interests}|style${style.version}|${schedule}|${idea?.key ?? ""}`;
   const key = `suggest:${c.id}`;
   if (!fresh) {
     try {
       const cached = JSON.parse((await getSetting(key)) ?? "null") as { sig: string; at: number; texts: string[] } | null;
-      if (cached && cached.sig === sig && Date.now() - cached.at < 3 * 86_400_000 && cached.texts.length) return cached.texts;
+      if (cached && cached.sig === sig && Date.now() - cached.at < 2 * 86_400_000 && cached.texts.length) return { texts: cached.texts, idea };
     } catch {}
   }
   let texts: string[] = [];
@@ -87,13 +110,14 @@ export async function getSuggestions(c: Contact, fresh = false): Promise<string[
         notes,
         groups.filter((g) => ids.includes(g.id)).map((g) => g.name),
         goalOf(c),
-        { ...style, availability: describeAvailability(prefs, localNow(prefs.timezone).date) },
+        { ...style, availability: describeAvailability(prefs, today) },
+        idea?.context,
       );
     } catch (err) {
       console.error("Text suggestions failed, using templates", err);
     }
   }
-  if (!texts.length) texts = templates(c, notes, style);
+  if (!texts.length) texts = templates(c, notes, style, idea);
   await setSetting(key, JSON.stringify({ sig, at: Date.now(), texts }));
-  return texts;
+  return { texts, idea };
 }
