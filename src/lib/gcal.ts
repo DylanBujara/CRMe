@@ -11,6 +11,7 @@
  */
 import { env } from "cloudflare:workers";
 import { uid, type User } from "./user";
+import { personMatcher } from "./calmatch";
 import { db, deleteSetting, getGlobal, getSetting, listContacts, setGlobal, setSetting, type Contact } from "./db";
 
 const API = "https://www.googleapis.com/calendar/v3";
@@ -165,7 +166,8 @@ export interface GEvent {
   title: string;
   color: string; // hex
   key: string; // colour key the person filters on
-  contact_id: number; // 0 = nobody matched
+  contact_id: number; // 0 = nobody matched (those never reach the month line)
+  source: "google" | "link";
 }
 
 interface RawEvent {
@@ -177,37 +179,15 @@ const fmtTime = (iso: string, tz: string) =>
   new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }).toLowerCase().replace(":00", "");
 const localDate = (iso: string, tz: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: tz });
 
-/** Who an event is with: a full name, a guest's email/name, or a first name that only one person has. */
-function matcher(contacts: Contact[]) {
-  const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const firstCount = new Map<string, number>();
-  for (const c of contacts) { const f = norm(c.name.split(/\s+/)[0] ?? ""); firstCount.set(f, (firstCount.get(f) ?? 0) + 1); }
-  const word = (hay: string, needle: string) => needle.length > 1 && new RegExp(`(^|[^\\p{L}])${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "u").test(hay);
-  return (e: RawEvent): number => {
-    const title = norm(e.summary ?? "");
-    const guests = (e.attendees ?? []).filter((a) => !a.self);
-    for (const c of contacts) {
-      if (c.email && guests.some((g) => g.email?.toLowerCase() === c.email!.toLowerCase())) return c.id;
-      const full = norm(c.name.trim());
-      if (full.includes(" ") && (word(title, full) || guests.some((g) => norm(g.displayName ?? "") === full))) return c.id;
-    }
-    for (const c of contacts) {
-      const f = norm(c.name.split(/\s+/)[0] ?? "");
-      if (f.length >= 3 && firstCount.get(f) === 1 && word(title, f)) return c.id;
-    }
-    return 0;
-  };
-}
-
 /** All events between two dates (inclusive), from every visible calendar, with their colour key. Cached 10 min. */
 async function rawEvents(from: string, to: string, tz: string): Promise<GEvent[]> {
-  const cacheKey = `${from}|${to}`;
+  const cacheKey = `v2|${from}|${to}`;
   try {
     const c = JSON.parse((await getSetting("gcal:cache")) ?? "null") as { k: string; at: number; ev: GEvent[] } | null;
     if (c && c.k === cacheKey && Date.now() - c.at < 10 * 60_000) return c.ev;
   } catch {}
   const [cals, contacts] = await Promise.all([calendarList(), listContacts()]);
-  const who = matcher(contacts);
+  const who = personMatcher(contacts);
   const timeMin = new Date(Date.parse(`${from}T00:00:00Z`) - 86_400_000).toISOString();
   const timeMax = new Date(Date.parse(`${to}T23:59:59Z`) + 86_400_000).toISOString();
   const out: GEvent[] = [];
@@ -223,7 +203,7 @@ async function rawEvents(from: string, to: string, tz: string): Promise<GEvent[]
         const ev = e.colorId && EVENT_COLORS[e.colorId];
         out.push({
           id: e.id, date, time: allDay ? "" : fmtTime(e.start.dateTime!, tz), title: (e.summary ?? "(No title)").slice(0, 140),
-          color: ev ? ev.hex : cal.backgroundColor, key: ev ? `e:${e.colorId}` : `c:${cal.id}`, contact_id: who(e),
+          color: ev ? ev.hex : cal.backgroundColor, key: ev ? `e:${e.colorId}` : `c:${cal.id}`, contact_id: who(e.summary ?? "", e.attendees), source: "google",
         });
       }
     } catch (err) {
@@ -245,12 +225,12 @@ export async function setFilter(keys: string[]) {
   await setSetting("gcal_filter", JSON.stringify(clean));
 }
 
-/** Events for the month line, only in the picked colours. Never throws (an empty list if Google is unreachable). */
+/** Events for the month line: only in the picked colours AND only plans with someone in CRMe. Never throws. */
 export async function monthEvents(from: string, to: string, tz: string): Promise<GEvent[]> {
   if (!gcalConfigured() || !(await isConnected())) return [];
   try {
     const [evs, filter] = await Promise.all([rawEvents(from, to, tz), getFilter()]);
-    return filter.length ? evs.filter((e) => filter.includes(e.key)) : evs;
+    return evs.filter((e) => e.contact_id && (!filter.length || filter.includes(e.key)));
   } catch (err) {
     console.error("gcal month failed", err);
     return [];

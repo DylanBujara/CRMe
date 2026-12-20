@@ -74,6 +74,16 @@ app in a working, deployed-ready state.
   The callback is PUBLIC (middleware): iPhone home-screen apps open Google in a sheet WITHOUT the login cookie, so the
   account comes from the one-time state (global setting `gcal_state:<state>` = user id, `userForState`, 15 min) and it
   shows a small "✅ Linked — back to CRMe" page.
+  **ONLY PLANS WITH PEOPLE come in** (owner's rule: physical plans — "run with Pat", "beer with Dan", "hockey with
+  Dad"): `personMatcher` in `src/lib/calmatch.ts` (guest email, full name, unique first name, or a family word like
+  dad/mom/sister matching ONE person's relationship); events naming nobody in CRMe never reach the month line.
+  **Calendar link (Apple / Outlook / any app, `src/lib/ics.ts`)**: the owner makes a calendar named "CRMe" (that calendar
+  IS the indicator), shares it as a link (iCloud Public Calendar / Outlook Publish ICS / Google secret iCal address) and
+  pastes it in the `#icswiz` wizard ("Calendar link wizard" section, per-app steps `IW_STEPS`, Paste button) →
+  PUT `/api/calendar/link` (checks it, saves `ics:url`, returns plans found). `parseICS` + `icsToEvents` (TZID/UTC/all-day,
+  simple RRULE daily/weekly BYDAY/monthly/yearly, EXDATE), cached 15 min in `ics:cache`. `/api/calendar` merges Google +
+  link events into `google` (each has `source`). "Calendar ›" opens this wizard when nothing is linked (Apple/Outlook, or
+  Google while the Google keys aren't set). Settings → About you → Calendar: "Bring my plans with people into CRMe" / stop.
   **Google Calendar link (per account, read-only)** — `src/lib/gcal.ts`, `/api/google` (GET status + colour choices,
   PUT `{filter}`, DELETE unlink), `/api/google/connect` → Google OAuth (scope calendar.readonly, offline) →
   `/api/google/callback` → back to `/?gcal=connected#gcal` (opens Settings → About you → Google Calendar). Tokens in

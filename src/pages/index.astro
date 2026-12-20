@@ -170,6 +170,8 @@ import Layout from "../layouts/Layout.astro";
         <h4 class="sub-h">Calendar</h4>
         <div class="group">
           <label class="row">My calendar app<select id="s-calendar_app"><option value="apple">Apple Calendar</option><option value="google">Google Calendar</option><option value="outlook">Outlook</option></select></label>
+          <button type="button" class="row link" id="cal-link-btn">Bring my plans with people into CRMe</button>
+          <button type="button" class="row link danger-link" id="cal-link-off" hidden>Stop bringing plans in from my calendar</button>
           <button type="button" class="row link" id="cal-subscribe">Add CRMe dates to my calendar</button>
           <button type="button" class="row link" id="cal-rotate">Make a new calendar link</button>
         </div>
@@ -427,7 +429,7 @@ import Layout from "../layouts/Layout.astro";
       </section>
       <section data-step="colour" hidden>
         <h3>🎉 Linked! Now pick your CRMe colour</h3>
-        <p>Only plans in this colour come into CRMe — so your work meetings and dentist visits stay out.</p>
+        <p>Only plans in this colour <b>with someone from CRMe</b> come in — like “Run with Pat”. Work meetings and dentist visits stay out.</p>
         <div class="gw-colours" id="gw-colours"></div>
         <div class="gw-demo" id="gw-demo"></div>
         <button type="button" class="gw-btn" id="gw-use">Use this colour</button>
@@ -438,6 +440,31 @@ import Layout from "../layouts/Layout.astro";
         <ol class="gw-how" id="gw-how"></ol>
         <button type="button" class="gw-btn" id="gw-done">Got it!</button>
         <button type="button" class="gw-link" id="gw-open">Open Google Calendar to try it</button>
+      </section>
+    </dialog>
+
+    <!-- Apple / Outlook / other: a calendar called "CRMe" shared as a link → plans with people come onto the month line -->
+    <dialog id="icswiz" class="ed-sheet gw" aria-label="Bring plans into CRMe">
+      <div class="ed-head"><button type="button" class="link" id="iw-close">Close</button><strong>Your calendar</strong><span class="gw-dots" id="iw-dots"><i></i><i></i></span></div>
+      <section data-step="steps">
+        <div class="gw-hero">📅 <span>→</span> <span class="gw-logo">CRMe</span></div>
+        <h3>Your plans with people, right here</h3>
+        <p>Make one calendar called <b>CRMe</b>. Put plans with people in it — like <b>“Run with Pat”</b> or <b>“Beer with Dan”</b> — and they show up on CRMe's month line with their picture.</p>
+        <ol class="gw-how" id="iw-how"></ol>
+        <div class="iw-paste">
+          <input id="iw-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the link here" />
+          <button type="button" id="iw-paste-btn">Paste</button>
+        </div>
+        <p class="gw-small iw-err" id="iw-err" hidden></p>
+        <button type="button" class="gw-btn" id="iw-save">Connect</button>
+        <button type="button" class="gw-link" id="iw-open">Just open my calendar</button>
+      </section>
+      <section data-step="done" hidden>
+        <div class="gw-hero">✅</div>
+        <h3>Connected!</h3>
+        <p id="iw-found"></p>
+        <ol class="gw-how" id="iw-use"></ol>
+        <button type="button" class="gw-btn" id="iw-done">Got it!</button>
       </section>
     </dialog>
 
@@ -761,7 +788,7 @@ import Layout from "../layouts/Layout.astro";
   .gc-check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); flex: 0 0 24px; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 700; }
   .gc-row[aria-checked="true"] .gc-check { background: var(--blue); border-color: var(--blue); }
   .gc-more { display: block; margin: 8px auto 0; color: var(--blue); font-size: 14px; }
-  .gc-more[hidden], #gcal-pick[hidden], #gcal-connect[hidden], #gcal-disconnect[hidden], #gcal-howto[hidden] { display: none; }
+  .gc-more[hidden], #gcal-pick[hidden], #gcal-connect[hidden], #gcal-disconnect[hidden], #gcal-howto[hidden], #cal-link-off[hidden] { display: none; }
   .ml-g { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); margin-top: 5px; }
   .mt-gdot { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
   .pw .danger-btn { background: var(--red); }
@@ -942,6 +969,11 @@ import Layout from "../layouts/Layout.astro";
   .gw-how li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.4; }
   .gw-how li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; display: grid; place-items: center; }
   .gw-sw { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; }
+  .iw-paste { display: flex; gap: 8px; margin: 2px 0 10px; }
+  .iw-paste input { flex: 1; min-width: 0; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  .iw-paste button { padding: 0 16px; border-radius: 12px; background: var(--panel); color: var(--blue); font-weight: 600; border: 1px solid var(--line); }
+  .iw-err { color: var(--red) !important; }
+  .iw-err[hidden] { display: none; }
   .cs-apps, .cs-opts { display: grid; gap: 8px; padding: 12px 16px 4px; }
   .cs-apps button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--panel); font-size: 17px; color: var(--text); text-align: left; }
   .cs-ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; }
@@ -2631,9 +2663,10 @@ import Layout from "../layouts/Layout.astro";
   let calToday = "";
   let calApp = "apple";
   let calSetup = true; // false until the owner has picked their calendar once
+  let calLinkSet = false; // a calendar link (Apple / Outlook / other) is saved
   let calGReady = false, calGLinked = false; // Google Calendar linking switched on / this account linked
   let calItems: CalItem[] = [];
-  interface GEvent { id: string; date: string; time: string; title: string; color: string; key: string; contact_id: number }
+  interface GEvent { id: string; date: string; time: string; title: string; color: string; key: string; contact_id: number; source?: "google" | "link" }
   let calGoogle: GEvent[] = [];
   const calDays = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate();
   const calShift = (ym: string, n: number) => { const d = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
@@ -2641,8 +2674,8 @@ import Layout from "../layouts/Layout.astro";
   const calWeekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
   async function loadMonth(ym = calMonth) {
     try {
-      const r = await api<{ month: string; today: string; calendarApp: string; calendarSetup?: boolean; gcalReady?: boolean; gcalLinked?: boolean; items: CalItem[]; google?: GEvent[] }>(`/api/calendar${ym ? `?month=${ym}` : ""}`);
-      calMonth = r.month; calToday = r.today; calApp = r.calendarApp; calSetup = r.calendarSetup !== false; calGReady = !!r.gcalReady; calGLinked = !!r.gcalLinked; calItems = r.items; calGoogle = r.google ?? [];
+      const r = await api<{ month: string; today: string; calendarApp: string; calendarSetup?: boolean; gcalReady?: boolean; gcalLinked?: boolean; calLinkSet?: boolean; items: CalItem[]; google?: GEvent[] }>(`/api/calendar${ym ? `?month=${ym}` : ""}`);
+      calMonth = r.month; calToday = r.today; calApp = r.calendarApp; calSetup = r.calendarSetup !== false; calGReady = !!r.gcalReady; calGLinked = !!r.gcalLinked; calLinkSet = !!r.calLinkSet; refreshCalLinkRow(); calItems = r.items; calGoogle = r.google ?? [];
       renderMonth();
     } catch {}
   }
@@ -2735,7 +2768,7 @@ import Layout from "../layouts/Layout.astro";
       const grows = calGoogle.filter((g) => g.date === iso).map((g) => {
         const c = g.contact_id ? byId.get(g.contact_id) : undefined;
         const pic = c ? avatarHTML(c, 28) : `<span class="mt-gdot" style="background:color-mix(in srgb, ${esc(g.color)} 22%, var(--panel));box-shadow:inset 0 0 0 2.5px ${esc(g.color)}">📅</span>`;
-        const inner = `${pic}<span class="mt-txt"><b>${esc(g.title)}</b><span>${g.time ? esc(g.time) + " · " : ""}Google Calendar${c ? ` · ${esc(c.name.split(/\s+/)[0])}` : ""}</span></span>`;
+        const inner = `${pic}<span class="mt-txt"><b>${esc(g.title)}</b><span>${g.time ? esc(g.time) + " · " : ""}${g.source === "link" ? "Your calendar" : "Google Calendar"}${c ? ` · ${esc(c.name.split(/\s+/)[0])}` : ""}</span></span>`;
         return c ? `<div class="mt-row"><button type="button" class="mt-row" style="border:0;padding:0" data-open="${c.id}">${inner}</button></div>` : `<div class="mt-row">${inner}</div>`;
       }).join("");
       tip.innerHTML = `<h5>${esc(when)}<small>${rel}</small></h5>${rows + grows || `<div class="mt-none">No plans to see anyone${diff >= 0 ? " — a good day to make some." : "."}</div>`}${open && (its.length || grows) ? `<div class="mt-hint">Tap a person to open their chat.</div>` : ""}`;
@@ -2802,6 +2835,7 @@ import Layout from "../layouts/Layout.astro";
   $("ml-cal").addEventListener("click", (e) => {
     // Google user who hasn't linked yet → the step-by-step link (stays in CRMe) instead of leaving for Google
     if (calSetup && calApp === "google" && calGReady && !calGLinked) { e.preventDefault(); gwizOpen("link"); return; }
+    if (calSetup && !calLinkSet && (calApp !== "google" || !calGReady)) { e.preventDefault(); iwOpen(calApp); return; }
     if (calSetup) return; // already set up → the link opens their calendar
     e.preventDefault();
     $("cs-step1").hidden = false; $("cs-step2").hidden = true;
@@ -2819,6 +2853,7 @@ import Layout from "../layouts/Layout.astro";
     let g: { configured: boolean; connected: boolean } | null = null;
     if (app === "google") { try { g = await api("/api/google?quick=1"); } catch {} }
     if (app === "google" && g?.configured && !g.connected) { csDlg.close(); gwizOpen("link"); return; }
+    if (!calLinkSet && (app !== "google" || !g?.configured)) { csDlg.close(); iwOpen(app); return; }
     $("cs-note").textContent = app === "google" && g && !g.configured ? "Linking Google Calendar isn't switched on yet — you can still add CRMe's dates." : app === "google" && g?.connected ? "Your Google Calendar is already linked." : "You can change this any time in Settings → About you.";
     ($("cs-open") as HTMLElement).dataset.href = calAppLink(calMonth || calToday.slice(0, 7));
     $("cs-step1").hidden = true; $("cs-step2").hidden = false;
@@ -2883,6 +2918,91 @@ import Layout from "../layouts/Layout.astro";
     await loadGcal();
     loadMonth();
   });
+  // ── Calendar link wizard (Apple / Outlook / other) ──
+  // Steps for their app → paste the "CRMe" calendar's link → Connect (server checks it) → what it found + how to use it.
+  const iwiz = $("icswiz") as HTMLDialogElement;
+  const IW_STEPS: Record<string, string[]> = {
+    apple: [
+      "Open the <b>Calendar</b> app → tap <b>Calendars</b> at the bottom → <b>Add Calendar</b>. Name it <b>CRMe</b>, pick a colour you like, tap <b>Done</b>.",
+      "Still in <b>Calendars</b>, tap the <b>ⓘ</b> next to <b>CRMe</b> → turn on <b>Public Calendar</b> → <b>Share Link…</b> → <b>Copy</b>.",
+      "Come back here and tap <b>Paste</b>, then <b>Connect</b>.",
+    ],
+    outlook: [
+      "On <b>outlook.com</b> (easiest on a computer): open <b>Calendar</b> → <b>Add calendar</b> → <b>Create blank calendar</b>. Name it <b>CRMe</b>.",
+      "⚙️ <b>Settings</b> → <b>Calendar</b> → <b>Shared calendars</b> → <b>Publish a calendar</b>: pick <b>CRMe</b>, “Can view all details” → <b>Publish</b> → copy the <b>ICS</b> link.",
+      "Paste it here and tap <b>Connect</b>.",
+    ],
+    google: [
+      "On a computer, open <b>calendar.google.com</b> → ⚙️ <b>Settings</b> → <b>Add calendar</b> → <b>Create new calendar</b>. Name it <b>CRMe</b> → <b>Create calendar</b>.",
+      "On the left, under <b>Settings for my calendars</b>, click <b>CRMe</b> → scroll to <b>Integrate calendar</b> → copy the <b>Secret address in iCal format</b>.",
+      "Paste it here and tap <b>Connect</b>. (Google refreshes this link slowly — new plans can take a few hours to appear.)",
+    ],
+  };
+  function iwOpen(app: string) {
+    const steps = IW_STEPS[app] ?? IW_STEPS.apple;
+    $("iw-how").innerHTML = steps.map((t) => `<li><span>${t}</span></li>`).join("");
+    ($("iw-url") as HTMLInputElement).value = "";
+    $("iw-err").hidden = true;
+    iwStep("steps");
+    if (!iwiz.open) iwiz.showModal();
+  }
+  function iwStep(step: "steps" | "done") {
+    iwiz.querySelectorAll<HTMLElement>("section[data-step]").forEach((sec) => (sec.hidden = sec.dataset.step !== step));
+    $("iw-dots").innerHTML = `<i class="on"></i><i class="${step === "done" ? "on" : ""}"></i>`;
+  }
+  $("iw-paste-btn").addEventListener("click", async () => {
+    try { ($("iw-url") as HTMLInputElement).value = (await navigator.clipboard.readText()).trim(); }
+    catch { ($("iw-url") as HTMLInputElement).focus(); toast("Press and hold the box, then tap Paste"); }
+  });
+  $("iw-save").addEventListener("click", async () => {
+    const url = ($("iw-url") as HTMLInputElement).value.trim();
+    const err = $("iw-err");
+    if (!url) { err.textContent = "Paste your CRMe calendar's link first."; err.hidden = false; return; }
+    const btn = $("iw-save") as HTMLButtonElement;
+    btn.disabled = true; btn.textContent = "Checking…";
+    try {
+      const res = await fetch("/api/calendar/link", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+      const r = (await res.json()) as { error?: string; total?: number; withPeople?: string[] };
+      if (!res.ok || r.error) { err.textContent = r.error ?? "That didn't work — try copying the link again."; err.hidden = false; return; }
+      calLinkSet = true;
+      const found = r.withPeople ?? [];
+      $("iw-found").innerHTML = found.length
+        ? `Found ${found.length === 1 ? "a plan" : `${found.length} plans`} with people: <b>${found.map(esc).join("</b>, <b>")}</b>.`
+        : "Your CRMe calendar is linked. It has no plans with people yet — add one and it'll show up.";
+      const friend = state.contacts[0]?.name.split(/\s+/)[0] ?? "Pat";
+      $("iw-use").innerHTML = [
+        `Add plans with people to your <b>CRMe</b> calendar — like <b>“Run with ${esc(friend)}”</b> on Saturday morning.`,
+        `They show up on the month line above your messages, with ${esc(friend)}'s picture. Tap the line to see them.`,
+        "Only plans that name someone in CRMe come in (first name, full name, or “Dad”, “Mom”…). New plans can take a few minutes to appear.",
+      ].map((t) => `<li><span>${t}</span></li>`).join("");
+      iwStep("done");
+      loadMonth();
+      refreshCalLinkRow();
+    } catch { err.textContent = "That didn't work — check your connection and try again."; err.hidden = false; }
+    finally { btn.disabled = false; btn.textContent = "Connect"; }
+  });
+  $("iw-open").addEventListener("click", () => {
+    iwiz.close();
+    const href = calAppLink(calMonth || calToday.slice(0, 7));
+    if (href.startsWith("calshow:")) location.href = href; else window.open(href, "_blank", "noopener");
+  });
+  $("iw-close").addEventListener("click", () => iwiz.close());
+  $("iw-done").addEventListener("click", () => { iwiz.close(); toast("Your calendar is connected 🎉"); });
+  // Settings → About you → Calendar: start it / stop it
+  function refreshCalLinkRow() {
+    $("cal-link-off").hidden = !calLinkSet;
+    $("cal-link-btn").textContent = calLinkSet ? "Change my calendar link" : "Bring my plans with people into CRMe";
+  }
+  $("cal-link-btn").addEventListener("click", () => {
+    const app = prefs?.calendar_app ?? calApp;
+    if (app === "google" && calGReady) gwizOpen(calGLinked ? "colour" : "link"); else iwOpen(app);
+  });
+  $("cal-link-off").addEventListener("click", async () => {
+    if (!confirm("Stop bringing plans in from your calendar? (Nothing in your calendar changes.)")) return;
+    await api("/api/calendar/link", { method: "DELETE" });
+    calLinkSet = false; refreshCalLinkRow(); loadMonth(); toast("Stopped");
+  });
+
   // ── Link Google Calendar wizard ──
   // link (fetch Google's sign-in address first, open it in the same tap) → wait (polls until linked) → pick ONE colour
   // (recommends one they don't use yet) → how to use it. Opened from "Calendar ›", the calendar setup, and Settings.
@@ -2941,7 +3061,7 @@ import Layout from "../layouts/Layout.astro";
     const sw = `<span class="gw-sw" style="background:${hex}"></span> <b>${name}</b>`;
     $("gw-how").innerHTML = all
       ? `<li><span>Make a plan in Google Calendar with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>It shows up on CRMe's month line (above your messages) with ${esc(friend)}'s picture.</span></li><li><span>Want only some plans? Come back to <b>Settings → About you → Google Calendar</b> and pick a colour.</span></li>`
-      : `<li><span>In Google Calendar, make a plan with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>Tap the plan → ✏️ <b>Edit</b> → tap the <b>colour dot</b> → choose ${sw}. Save.</span></li><li><span>That's it! It shows up on CRMe's month line (above your messages) with ${esc(friend)}'s picture. Other colours stay out.</span></li>`;
+      : `<li><span>In Google Calendar, make a plan with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>Tap the plan → ✏️ <b>Edit</b> → tap the <b>colour dot</b> → choose ${sw}. Save.</span></li><li><span>That's it! It shows up on CRMe's month line (above your messages) with ${esc(friend)}'s picture. Other colours — and plans without someone from CRMe, like “Dentist” — stay out.</span></li>`;
     gwStep("how");
   }
   $("gw-use").addEventListener("click", async () => {
