@@ -8,6 +8,8 @@ declare namespace Cloudflare {
     APP_PASSWORD?: string; // no longer used (accounts replaced it)
     TICKETMASTER_API_KEY?: string; // optional, free: concerts/shows near the owner for plan ideas
     TAVILY_API_KEY?: string; // optional, free tier: web search for plan ideas (events, markets, shows…)
+    GOOGLE_CLIENT_ID?: string; // optional: lets each person link their Google Calendar (Google Cloud OAuth client)
+    GOOGLE_CLIENT_SECRET?: string; // optional: goes with GOOGLE_CLIENT_ID
     TMDB_API_KEY?: string; // optional, free: movies in theatres for plan ideas
   }
 }

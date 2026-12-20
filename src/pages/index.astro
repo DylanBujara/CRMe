@@ -174,6 +174,19 @@ import Layout from "../layouts/Layout.astro";
           <button type="button" class="row link" id="cal-rotate">Make a new calendar link</button>
         </div>
         <p class="foot">Subscribes your calendar app to CRMe's dates — plans and reminders, birthdays and follow-up goals — and keeps them up to date. The month line on the home screen opens this app. "Make a new link" stops old subscriptions from updating.</p>
+        <h4 class="sub-h" id="gcal">Google Calendar</h4>
+        <div class="group">
+          <div class="row" id="gcal-status"><span>Google Calendar</span><span class="muted" id="gcal-state">Not linked</span></div>
+          <a class="row link" id="gcal-connect" href="/api/google/connect">Link my Google Calendar</a>
+          <button type="button" class="row link danger-link" id="gcal-disconnect" hidden>Unlink Google Calendar</button>
+        </div>
+        <p class="foot" id="gcal-foot">Bring events from your own Google Calendar onto CRMe's month line. You choose which colours come in — for example only your brown events.</p>
+        <div id="gcal-pick" hidden>
+          <h4 class="sub-h">Colours to bring in</h4>
+          <div class="group" id="gcal-colours"></div>
+          <button type="button" class="gc-more" id="gcal-more">Show every colour</button>
+          <p class="foot">Only events in the ticked colours show up in CRMe. Nothing ticked = everything. In Google Calendar, give an event a colour (tap the event → edit → colour) or a whole calendar its colour. Someone's name in the title puts their picture on it.</p>
+        </div>
         </section>
         <section class="set-pane" data-pane="checkins" hidden>
         <h3>Check-ins</h3>
@@ -684,6 +697,18 @@ import Layout from "../layouts/Layout.astro";
   .usage .u-n { color: var(--muted); font-variant-numeric: tabular-nums; }
   .del-acct { margin-top: 18px; background: var(--panel); border-radius: 12px; overflow: hidden; }
   .danger-link { color: var(--red) !important; width: 100%; text-align: left; }
+  /* Google Calendar colour picker (Settings → About you) */
+  .gc-row { display: flex; align-items: center; gap: 12px; padding: 9px 14px; min-height: 52px; }
+  .gc-sw { width: 22px; height: 22px; border-radius: 50%; flex: 0 0 22px; }
+  .gc-txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .gc-txt b { font-weight: 500; font-size: 16px; }
+  .gc-txt small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gc-check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); flex: 0 0 24px; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 700; }
+  .gc-row[aria-checked="true"] .gc-check { background: var(--blue); border-color: var(--blue); }
+  .gc-more { display: block; margin: 8px auto 0; color: var(--blue); font-size: 14px; }
+  .gc-more[hidden], #gcal-pick[hidden], #gcal-connect[hidden], #gcal-disconnect[hidden] { display: none; }
+  .ml-g { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); margin-top: 5px; }
+  .mt-gdot { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
   .pw .danger-btn { background: var(--red); }
   .invite-new { display: flex; gap: 8px; padding: 8px; }
   .invite-new input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--bg); font-size: 16px; }
@@ -2293,6 +2318,7 @@ import Layout from "../layouts/Layout.astro";
     $("settings").setAttribute("aria-hidden", "false");
     history.pushState({ settings: 1 }, "");
     loadSettings();
+    loadGcal();
     renderGroupSettings();
   }
   function closeSettings() {
@@ -2460,14 +2486,16 @@ import Layout from "../layouts/Layout.astro";
   let calToday = "";
   let calApp = "apple";
   let calItems: CalItem[] = [];
+  interface GEvent { id: string; date: string; time: string; title: string; color: string; key: string; contact_id: number }
+  let calGoogle: GEvent[] = [];
   const calDays = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate();
   const calShift = (ym: string, n: number) => { const d = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
   const calDate = (d: number) => `${calMonth}-${String(d).padStart(2, "0")}`;
   const calWeekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
   async function loadMonth(ym = calMonth) {
     try {
-      const r = await api<{ month: string; today: string; calendarApp: string; items: CalItem[] }>(`/api/calendar${ym ? `?month=${ym}` : ""}`);
-      calMonth = r.month; calToday = r.today; calApp = r.calendarApp; calItems = r.items;
+      const r = await api<{ month: string; today: string; calendarApp: string; items: CalItem[]; google?: GEvent[] }>(`/api/calendar${ym ? `?month=${ym}` : ""}`);
+      calMonth = r.month; calToday = r.today; calApp = r.calendarApp; calItems = r.items; calGoogle = r.google ?? [];
       renderMonth();
     } catch {}
   }
@@ -2506,14 +2534,19 @@ import Layout from "../layouts/Layout.astro";
     // Pictures (plans, reminders, birthdays) above the line; goal dots below
     const days = new Map<number, CalItem[]>();
     for (const it of calItems) { const d = Number(it.date.slice(8)); days.set(d, [...(days.get(d) ?? []), it]); }
+    const gDays = new Map<number, GEvent[]>();
+    for (const g of calGoogle) { const d = Number(g.date.slice(8)); gDays.set(d, [...(gDays.get(d) ?? []), g]); if (!days.has(d)) days.set(d, []); }
     for (const [d, its] of days) {
       const people = its.filter((i) => i.type !== "due" && i.type !== "overdue");
-      if (people.length) {
-        const shown = people.slice(0, 2).map((i) => {
-          const c = byId.get(i.contact_id);
-          return i.type === "birthday" && !c?.emoji ? `<span class="ml-bd">🎂</span>` : avatarHTML(c ?? null, 20);
-        }).join("");
-        html += `<div class="ml-av" style="left:${pos(d)};z-index:${2 + d}">${shown}${people.length > 2 ? `<span class="ml-more">+${people.length - 2}</span>` : ""}</div>`;
+      // Google events: the person's picture if they're named in it, else a dot in the event's colour
+      const gs = gDays.get(d) ?? [];
+      const marks = [
+        ...people.map((i) => { const c = byId.get(i.contact_id); return i.type === "birthday" && !c?.emoji ? `<span class="ml-bd">🎂</span>` : avatarHTML(c ?? null, 20); }),
+        ...gs.filter((g) => g.contact_id && byId.has(g.contact_id) && !people.some((i) => i.contact_id === g.contact_id)).map((g) => avatarHTML(byId.get(g.contact_id)!, 20)),
+        ...gs.filter((g) => !g.contact_id || !byId.has(g.contact_id)).map((g) => `<span class="ml-g" style="background:${esc(g.color)}"></span>`),
+      ];
+      if (marks.length) {
+        html += `<div class="ml-av" style="left:${pos(d)};z-index:${2 + d}">${marks.slice(0, 2).join("")}${marks.length > 2 ? `<span class="ml-more">+${marks.length - 2}</span>` : ""}</div>`;
       }
       const goals = its.filter((i) => i.type === "due" || i.type === "overdue");
       if (goals.length) {
@@ -2524,7 +2557,7 @@ import Layout from "../layouts/Layout.astro";
       }
     }
     $("ml-track").innerHTML = html;
-    $("ml-track").setAttribute("aria-label", `${$("ml-title").textContent}: ${calItems.filter((i) => i.type !== "due").length} plans to see people`);
+    $("ml-track").setAttribute("aria-label", `${$("ml-title").textContent}: ${calItems.filter((i) => i.type !== "due").length + calGoogle.length} plans`);
   }
   $("ml-prev").addEventListener("click", () => loadMonth(calShift(calMonth, -1)));
   $("ml-next").addEventListener("click", () => loadMonth(calShift(calMonth, 1)));
@@ -2552,7 +2585,13 @@ import Layout from "../layouts/Layout.astro";
         const add = open && it.type !== "overdue" ? `<a class="mt-add" href="${esc(addToCalendarLink(it, title))}" target="_blank" rel="noopener" data-add>＋ Calendar</a>` : "";
         return `<div class="mt-row"><button type="button" class="mt-row" style="border:0;padding:0" data-open="${it.contact_id}">${avatarHTML(c ?? null, 28)}<span class="mt-txt"><b>${esc(name)}</b><span>${esc(label(it))}${it.type === "event" || it.type === "reminder" ? ` ${esc(it.text)}` : ""}</span></span></button>${add}</div>`;
       }).join("");
-      tip.innerHTML = `<h5>${esc(when)}<small>${rel}</small></h5>${rows || `<div class="mt-none">No plans to see anyone${diff >= 0 ? " — a good day to make some." : "."}</div>`}${open && its.length ? `<div class="mt-hint">Tap a person to open their chat.</div>` : ""}`;
+      const grows = calGoogle.filter((g) => g.date === iso).map((g) => {
+        const c = g.contact_id ? byId.get(g.contact_id) : undefined;
+        const pic = c ? avatarHTML(c, 28) : `<span class="mt-gdot" style="background:color-mix(in srgb, ${esc(g.color)} 22%, var(--panel));box-shadow:inset 0 0 0 2.5px ${esc(g.color)}">📅</span>`;
+        const inner = `${pic}<span class="mt-txt"><b>${esc(g.title)}</b><span>${g.time ? esc(g.time) + " · " : ""}Google Calendar${c ? ` · ${esc(c.name.split(/\s+/)[0])}` : ""}</span></span>`;
+        return c ? `<div class="mt-row"><button type="button" class="mt-row" style="border:0;padding:0" data-open="${c.id}">${inner}</button></div>` : `<div class="mt-row">${inner}</div>`;
+      }).join("");
+      tip.innerHTML = `<h5>${esc(when)}<small>${rel}</small></h5>${rows + grows || `<div class="mt-none">No plans to see anyone${diff >= 0 ? " — a good day to make some." : "."}</div>`}${open && (its.length || grows) ? `<div class="mt-hint">Tap a person to open their chat.</div>` : ""}`;
       tip.classList.toggle("open", open);
       tip.hidden = false;
       // Position above the line, near the finger
@@ -2610,6 +2649,72 @@ import Layout from "../layouts/Layout.astro";
   }
   $("cal-subscribe").addEventListener("click", () => subscribeCalendar());
   $("cal-rotate").addEventListener("click", () => { if (confirm("Make a new calendar link? Calendars subscribed with the old one stop updating.")) subscribeCalendar(true); });
+
+  // Settings → About you → Google Calendar: link, pick colours, unlink
+  interface GChoice { key: string; name: string; hex: string; count: number; samples: string[] }
+  let gcal: { configured: boolean; connected: boolean; isAdmin: boolean; account: string; filter: string[]; choices: GChoice[]; redirectUri: string; error?: string } | null = null;
+  let gcalAll = false;
+  async function loadGcal() {
+    $("gcal-state").textContent = "Checking…";
+    try { gcal = await api("/api/google"); } catch { $("gcal-state").textContent = "Couldn't check"; return; }
+    renderGcal();
+  }
+  function renderGcal() {
+    const g = gcal;
+    if (!g) return;
+    $("gcal-state").textContent = !g.configured ? "Not set up yet" : g.connected ? (g.account || "Linked") : "Not linked";
+    $("gcal-connect").hidden = !g.configured || g.connected;
+    $("gcal-disconnect").hidden = !g.connected;
+    $("gcal-foot").innerHTML = !g.configured
+      ? (g.isAdmin
+        ? `Needs a one-time setup: add <b>GOOGLE_CLIENT_ID</b> and <b>GOOGLE_CLIENT_SECRET</b> in Cloudflare (ask Claude Code for the steps). Redirect address to give Google: <b>${esc(g.redirectUri)}</b>`
+        : "Linking Google Calendar isn't switched on yet — check back soon.")
+      : g.error ? esc(g.error)
+      : g.connected ? "Linked (read-only — CRMe never changes your Google Calendar)."
+      : "Bring events from your own Google Calendar onto CRMe's month line. You choose which colours come in — for example only your brown events.";
+    $("gcal-pick").hidden = !g.connected || !g.choices.length;
+    const used = g.choices.filter((c) => c.count > 0 || g.filter.includes(c.key));
+    const list = gcalAll || !used.length ? g.choices : used;
+    $("gcal-more").hidden = gcalAll || !used.length || used.length === g.choices.length;
+    const all = !g.filter.length;
+    $("gcal-colours").innerHTML = `<button type="button" class="row gc-row" role="checkbox" aria-checked="${all}" data-gc=""><span class="gc-sw" style="background:conic-gradient(#d50000,#f6bf26,#0b8043,#039be5,#8e24aa,#795548,#d50000)"></span><span class="gc-txt"><b>Everything</b><small>No colour filter</small></span><span class="gc-check">${all ? "✓" : ""}</span></button>`
+      + list.map((c) => {
+        const on = g.filter.includes(c.key);
+        const sub = c.count ? `${c.count} event${c.count === 1 ? "" : "s"} · ${c.samples.join(", ")}` : "No events lately";
+        return `<button type="button" class="row gc-row" role="checkbox" aria-checked="${on}" data-gc="${esc(c.key)}"><span class="gc-sw" style="background:${esc(c.hex)}"></span><span class="gc-txt"><b>${esc(c.name)}</b><small>${esc(sub)}</small></span><span class="gc-check">${on ? "✓" : ""}</span></button>`;
+      }).join("");
+  }
+  $("gcal-colours").addEventListener("click", async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-gc]");
+    if (!b || !gcal) return;
+    const k = b.dataset.gc!;
+    gcal.filter = !k ? [] : gcal.filter.includes(k) ? gcal.filter.filter((x) => x !== k) : [...gcal.filter, k];
+    renderGcal();
+    await api("/api/google", { method: "PUT", body: JSON.stringify({ filter: gcal.filter }) });
+    loadMonth();
+  });
+  $("gcal-more").addEventListener("click", () => { gcalAll = true; renderGcal(); });
+  $("gcal-disconnect").addEventListener("click", async () => {
+    if (!confirm("Unlink Google Calendar? Its events leave CRMe's month line (nothing in Google changes).")) return;
+    await api("/api/google", { method: "DELETE" });
+    toast("Google Calendar unlinked");
+    await loadGcal();
+    loadMonth();
+  });
+  // Back from Google's sign-in page: open Settings → About you at the Google Calendar section
+  {
+    const q = new URLSearchParams(location.search);
+    const res = q.get("gcal");
+    if (res) {
+      history.replaceState(null, "", "/");
+      const msg = res === "connected" ? "Google Calendar linked — pick the colours to bring in" : res === "error" ? (q.get("msg") || "Couldn't link Google Calendar") : res === "notready" ? "Google Calendar linking isn't set up yet" : "";
+      setTimeout(() => {
+        openSettings(); showPane("about");
+        setTimeout(() => $("gcal").scrollIntoView({ block: "start", behavior: "smooth" }), 450);
+        if (msg) toast(msg);
+      }, 600);
+    }
+  }
 
   // ── Settings → About you: time-range sliders + weekly availability ──
   const clock = (min: number) => {

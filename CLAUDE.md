@@ -61,7 +61,16 @@ app in a working, deployed-ready state.
   `calendar_app` (apple | google | outlook, Settings → About you → Calendar) + "Add CRMe dates to my calendar" =
   subscribe to `/api/calendar/feed.ics?key=…` (PUBLIC route whitelisted in middleware, guarded by setting
   `calendar_key`, `/api/calendar/key` GET/POST rotate; webcal:// for Apple, Google `?cid=`, Outlook addfromweb).
-  Single events for Apple: `/api/calendar/event.ics`. The Goal wheel also scrolls with a mouse wheel / click-drag.
+  Single events for Apple: `/api/calendar/event.ics`.
+  **Google Calendar link (per account, read-only)** — `src/lib/gcal.ts`, `/api/google` (GET status + colour choices,
+  PUT `{filter}`, DELETE unlink), `/api/google/connect` → Google OAuth (scope calendar.readonly, offline) →
+  `/api/google/callback` → back to `/?gcal=connected#gcal` (opens Settings → About you → Google Calendar). Tokens in
+  user_settings `gcal:refresh` / `gcal:access` / `gcal:account` / `gcal:cache` (":" keeps them out of the export).
+  Each person ticks the COLOURS to bring in (pref `gcal_filter`, keys `e:<colorId>` = an event colour, `c:<calendarId>`
+  = a calendar's own colour, e.g. "Cocoa" = brown; [] = everything). Matching events come back from `/api/calendar`
+  as `google` and show on the month line (person's picture if their name/email is in the event — `matcher`, unique
+  first names only — else a dot in the event colour). Needs owner secrets `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`
+  (Google Cloud OAuth "Web application" client, redirect URI `<site>/api/google/callback`, shown in Settings to admins). The Goal wheel also scrolls with a mouse wheel / click-drag.
 - **Conversation-list previews**: each person's row shows (1) an AI one-line overview of what's going on in their
   life (`writeSummary` in ai.ts; without AI the 2 newest notes) and (2) what's next — 🎂 birthday within 14 days,
   else 📅 their soonest dated note within 60 days (`upcomingEvents` in db.ts), else "🕑 Last in touch …" (`metaLine`
@@ -273,6 +282,7 @@ src/lib/importer.ts            add people without duplicates (import + share Sho
 src/lib/share.ts               private key for the iPhone "Add to CRMe" Shortcut
 src/lib/suggest.ts             suggested texts (AI + templates, cached per person, learns writing style)
 src/lib/sports.ts / happenings.ts   real games (ESPN), holidays, shows, movies for plan ideas (plans.ts)
+src/lib/gcal.ts                Google Calendar link (OAuth, colour filter, events for the month line)
 src/lib/summaries.ts           one-line "what's going on" summaries for the conversation list
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
 src/worker.ts                  Worker entry: fetch = Astro, scheduled = hourly job
@@ -325,6 +335,7 @@ Workers & Pages → `crme` → Settings → Variables and Secrets:
 - `TICKETMASTER_API_KEY` — OPTIONAL, free (developer.ticketmaster.com): concerts/shows in the owner's city for plan ideas
 - `TAVILY_API_KEY` — OPTIONAL, free tier (tavily.com): web search for plan ideas (events, markets, shows…)
 - `TMDB_API_KEY` — OPTIONAL, free (themoviedb.org → Settings → API): movies in theatres for plan ideas
+- `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` — OPTIONAL, free (console.cloud.google.com): lets each account link Google Calendar
 - `APP_PASSWORD` — NO LONGER USED (accounts replaced it)
 When you add a new secret, also add it to the `Cloudflare.Env` interface in `src/env.d.ts`.
 

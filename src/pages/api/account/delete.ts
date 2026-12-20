@@ -3,6 +3,7 @@ import { AUTH_COOKIE, checkPasswordFor } from "../../../lib/auth";
 import { db } from "../../../lib/db";
 import { currentUser } from "../../../lib/user";
 import { json } from "../../../lib/http";
+import { disconnect as disconnectGoogle } from "../../../lib/gcal";
 
 /**
  * Settings → Account → "Delete my account". Body: { password }. Permanently removes this account and everything in
@@ -13,6 +14,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   if (me.is_admin) return json({ error: "The admin account can't be deleted from the app." }, 400);
   const { password } = (await request.json()) as { password?: string };
   if (!(await checkPasswordFor(me.id, String(password ?? "")))) return json({ error: "That password is wrong." }, 400);
+  try { await disconnectGoogle(); } catch {}
   const d = db();
   await d.batch([
     d.prepare("DELETE FROM contact_groups WHERE contact_id IN (SELECT id FROM contacts WHERE user_id = ?)").bind(me.id),
