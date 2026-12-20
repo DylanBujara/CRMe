@@ -97,7 +97,11 @@ app in a working, deployed-ready state.
 - **Plan ideas** (the app's main goal: get people together): `src/lib/plans.ts` `planIdea(contact, notes, prefs, today)`
   picks the best reason to meet in the next ~10 days → `{headline, context, kind, key, invite}` (invite = template
   text when there's no AI). Every idea names a REAL thing — never a vague "the game". Order: visit (+game) → game →
-  their own dated note → a show in the owner's city (`happenings.ts` `cityEvents`/`matchEvent`, Ticketmaster, ONLY if
+  their own dated note → a WEB pick (`webIdea` in plans.ts: Tavily searches from `webQueries` — "<interest> events in
+  <city> this week", "things to do in <city> this weekend" — via `webSearch` in happenings.ts, cached 3 days per query
+  text in `tavily:*` so people with the same interest/city share searches; then `pickWebIdea` in ai.ts picks ONE real
+  thing or nothing, cached 2 days per person in `webidea:<id>`; needs the optional `TAVILY_API_KEY` + an AI; check-ins use
+  `{web:"cached"}` = never search; Settings → AI → "Test web search" → `/api/web/test`, saved as `last_web_test`) → a show in the owner's city (`happenings.ts` `cityEvents`/`matchEvent`, Ticketmaster, ONLY if
   the optional free secret `TICKETMASTER_API_KEY` is set) → a movie (`currentMovies`/`matchMovie`, TMDB, only with
   `TMDB_API_KEY`) → a holiday within 7 days (`upcomingHolidays`, built-in CA/US list picked from the timezone;
   far-away people only get "send a note" holidays) → casual. Sports (sports.ts) also covers European soccer
@@ -282,6 +286,7 @@ Workers & Pages → `crme` → Settings → Variables and Secrets:
 - `ANTHROPIC_API_KEY` — OPTIONAL, from console.anthropic.com (paid). If set, Claude replaces the free AI.
 - `OPENAI_API_KEY` — OPTIONAL, from platform.openai.com (paid). Used only if Settings → AI = ChatGPT.
 - `TICKETMASTER_API_KEY` — OPTIONAL, free (developer.ticketmaster.com): concerts/shows in the owner's city for plan ideas
+- `TAVILY_API_KEY` — OPTIONAL, free tier (tavily.com): web search for plan ideas (events, markets, shows…)
 - `TMDB_API_KEY` — OPTIONAL, free (themoviedb.org → Settings → API): movies in theatres for plan ideas
 - `APP_PASSWORD` — OPTIONAL legacy login password (the owner normally creates an account in the app instead)
 When you add a new secret, also add it to the `Cloudflare.Env` interface in `src/env.d.ts`.

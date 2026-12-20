@@ -510,3 +510,41 @@ Only use facts from the notes; prefer recent and upcoming things over old ones.`
   const result = await askJSON<{ summary: string }>(system, [{ role: "user", content: describeContact(c, notes) }], SUMMARY_SCHEMA);
   return String(result.summary ?? "").replace(/\s+/g, " ").trim().slice(0, 100);
 }
+
+const WEB_PICK_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["found", "headline", "date", "what", "url"],
+  properties: {
+    found: { type: "boolean" },
+    headline: { type: "string" },
+    date: { type: "string" },
+    what: { type: "string" },
+    url: { type: "string" },
+  },
+} as const;
+
+export interface WebPick { headline: string; date: string; what: string; url: string }
+
+/**
+ * From fresh web search results (events, news, releases…), pick ONE real thing worth inviting this person to in the
+ * next ~10 days, based on their interests. Never invents: if nothing in the results fits, returns null.
+ */
+export async function pickWebIdea(c: Contact, city: string, today: string, results: { title: string; url: string; content: string }[]): Promise<WebPick | null> {
+  if (!results.length) return null;
+  const first = c.name.split(/\s+/)[0];
+  const system = `Today is ${today}. The user lives in ${city || "an unknown city"} and wants a concrete reason to get together with
+${first} (interests: ${c.interests || "unknown"}) in the next 10 days. Below are web search results. Pick ONE real, specific
+thing from them that ${first} would enjoy doing WITH the user: an event, game, concert, market, show, festival, opening or
+release in or near ${city || "their city"} (or something to watch together). Rules: use ONLY facts in the results, never
+invent names, dates or places; skip anything that already happened, is far away, or is only loosely related.
+Set found=false if nothing fits. headline: max 60 characters, like "Christmas Market at the Distillery · Sat" (no name of
+${first}). date: YYYY-MM-DD if the results give one, else "". what: one plain sentence of facts for writing an invite.
+url: the result's URL.`;
+  const list = results.slice(0, 12).map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${r.content.replace(/\s+/g, " ").slice(0, 500)}`).join("\n\n");
+  const r = await askJSON<{ found: boolean } & WebPick>(system, [{ role: "user", content: list }], WEB_PICK_SCHEMA);
+  if (!r?.found || !r.headline) return null;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(r.date ?? "") ? r.date : "";
+  if (date && date < today) return null;
+  return { headline: String(r.headline).slice(0, 80), date, what: String(r.what ?? "").slice(0, 300), url: String(r.url ?? "").slice(0, 300) };
+}

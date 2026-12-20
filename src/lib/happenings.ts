@@ -4,6 +4,9 @@
  *   • concerts, comedy, theatre, festivals in the owner's city — Ticketmaster's free Discovery API, ONLY if the
  *     owner adds a free key as the TICKETMASTER_API_KEY secret (developer.ticketmaster.com)
  *   • movies in theatres / opening soon — TMDB's free API, ONLY if the owner adds TMDB_API_KEY (themoviedb.org)
+ *   • anything else on the web — Tavily search (TAVILY_API_KEY, free tier ~1,000 searches/month): "<city> events this
+ *     week <interest>" etc. Searches are cached 3 days per city + topic, so they're shared by everyone with that
+ *     interest and stay well inside the free limit; the AI then picks one real thing per person (pickWebIdea in ai.ts).
  * Everything is cached in the settings table and never throws (no key / no network = nothing found).
  */
 import { env } from "cloudflare:workers";
@@ -203,4 +206,45 @@ export function matchMovie(movies: Movie[], interests: string, notesText: string
   if (named) return named;
   const genre = sorted.find((m) => m.genres.some((g) => t.includes(g.replace("sci-fi", "sci")) || (g === "sci-fi" && /sci[- ]?fi/.test(t))));
   return genre ?? sorted[0];
+}
+
+/* -------------------------------------------------------- web search (Tavily) */
+
+export interface WebResult { title: string; url: string; content: string }
+export const hasWebSearch = () => !!(env as any).TAVILY_API_KEY;
+
+/** One web search, cached 3 days by its text (shared across people with the same interest + city). */
+export async function webSearch(query: string, topic: "general" | "news" = "general", onlyCached = false, strict = false): Promise<WebResult[]> {
+  const key = (env as any).TAVILY_API_KEY as string | undefined;
+  if (!key) return [];
+  const ck = `tavily:${topic}:${query.toLowerCase().replace(/\s+/g, " ").trim()}`.slice(0, 200);
+  if (onlyCached) {
+    try {
+      const hit = JSON.parse((await getSetting(ck)) ?? "null") as { at: number; data: WebResult[] } | null;
+      return hit && Date.now() - hit.at < 3 * DAY ? hit.data : [];
+    } catch { return []; }
+  }
+  const load = async () => {
+    const res = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+      body: JSON.stringify({ query, topic, search_depth: "basic", max_results: 6, time_range: "week", include_answer: false }),
+    });
+    if (!res.ok) throw new Error(`Tavily ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const d: any = await res.json();
+    return ((d?.results ?? []) as any[]).map((r) => ({ title: String(r.title ?? ""), url: String(r.url ?? ""), content: String(r.content ?? "").slice(0, 800) }));
+  };
+  if (strict) { const data = await load(); await setSetting(ck, JSON.stringify({ at: Date.now(), data })); return data; }
+  return (await cached(ck, 3 * DAY, load)) ?? [];
+}
+
+/** The searches worth running for someone: things to do in the user's city around their top interests. */
+export function webQueries(interests: string, city: string, monthName: string): string[] {
+  const topics = splitInterests(interests).map((w) => w.trim()).filter((w) => w.length >= 3 && !/^(family|friends|travel|reading|tv)$/i.test(w)).slice(0, 2);
+  const where = city.trim();
+  if (!where) return [];
+  return [
+    ...topics.map((t) => `${t} events in ${where} this week ${monthName}`),
+    `things to do in ${where} this weekend ${monthName}`,
+  ].slice(0, 3);
 }

@@ -200,6 +200,12 @@ import Layout from "../layouts/Layout.astro";
           <button class="row link-row" id="s-ai-test" type="button">Test the selected AI</button>
         </div>
         <p class="foot" id="s-ai-result" hidden></p>
+        <h4 class="sub-h">Web search</h4>
+        <div class="group">
+          <button class="row link-row" id="s-web-test" type="button">Test web search</button>
+        </div>
+        <p class="foot" id="s-web-result" hidden></p>
+        <p class="foot">Lets CRMe look up real things happening near you — events, markets, games, shows — that fit each person's interests, for plan ideas. Free: make an account at tavily.com, copy your API key (starts with “tvly-”), then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as a Secret named <code>TAVILY_API_KEY</code>. Searches are shared and saved for 3 days, so the free monthly allowance goes a long way.</p>
         <p class="foot">The AI writes your check-ins, suggested texts and summaries, and remembers what you tell it. <b>Free</b> options run on Cloudflare's free daily allowance. <b>Paid</b> options need a key: on the company's website (console.anthropic.com for Claude, platform.openai.com for ChatGPT) create an API key and add some credit, then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>. The free ChatGPT app/website can't be connected to other apps — “OpenAI gpt-oss” is OpenAI's free model instead. If a choice ever fails, CRMe quietly uses the free Llama.</p>
         </section>
         <section class="set-pane" data-pane="groups" hidden>
@@ -1986,6 +1992,19 @@ import Layout from "../layouts/Layout.astro";
       out.hidden = false;
       btn.disabled = false;
       btn.textContent = "Test the selected AI";
+    }
+  });
+
+  $("s-web-test").addEventListener("click", async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement, out = $("s-web-result");
+    btn.disabled = true; btn.textContent = "Searching…"; out.hidden = true;
+    try {
+      const r = await api<{ ok: boolean; message: string; ms?: number }>("/api/web/test", { method: "POST" });
+      out.textContent = r.ok ? `✅ Web search works (${((r.ms ?? 0) / 1000).toFixed(1)}s): ${r.message}` : `⚠️ ${r.message}`;
+    } catch {
+      out.textContent = "⚠️ Couldn't run the test — try again.";
+    } finally {
+      out.hidden = false; btn.disabled = false; btn.textContent = "Test web search";
     }
   });
 

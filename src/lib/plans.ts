@@ -12,14 +12,16 @@
 import { type Contact, type Note, isoDate } from "./db";
 import { availabilityOn, freeWindowsOn, windowsText, type Prefs } from "./prefs";
 import { teamsIn, upcomingGames, sportsIn, localTeams, upcomingFights, type Game, type Team } from "./sports";
-import { upcomingHolidays, cityEvents, matchEvent, currentMovies, matchMovie } from "./happenings";
+import { upcomingHolidays, cityEvents, matchEvent, currentMovies, matchMovie, hasWebSearch, webSearch, webQueries } from "./happenings";
+import { getSetting, setSetting } from "./db";
+import { hasAI, pickWebIdea, type WebPick } from "./ai";
 
 export interface PlanIdea {
   /** Short line shown above the green box / in a check-in, e.g. "Blair's in town Thu · Bruins play 7pm". */
   headline: string;
   /** Plain-English facts for the AI to write the invite from. */
   context: string;
-  kind: "visit+game" | "visit" | "game" | "event" | "show" | "movie" | "holiday" | "casual";
+  kind: "visit+game" | "visit" | "game" | "event" | "web" | "show" | "movie" | "holiday" | "casual";
   /** A ready-to-send casual invite (used when the AI isn't available). */
   invite: string;
   /** Stable id of the hook, so check-ins don't repeat the same idea. */
@@ -62,7 +64,29 @@ export function activityFor(c: Contact, notes: Note[]): string {
  */
 const sameCity = (a: string, b: string) => a.toLowerCase().replace(/[^a-z]/g, "") === b.toLowerCase().replace(/[^a-z]/g, "");
 
-export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: string): Promise<PlanIdea> {
+/**
+ * A real thing from the web (Tavily search + AI pick) for this person, cached 2 days per person.
+ * mode "cached" never searches or calls the AI (used by check-ins, which look at everyone at once).
+ */
+async function webIdea(c: Contact, prefs: Prefs, today: string, mode: "full" | "cached"): Promise<WebPick | null> {
+  if (!hasWebSearch() || !hasAI()) return null;
+  const ck = `webidea:${c.id}`;
+  const sig = `${c.interests}|${c.city}|${prefs.home_city}`;
+  try {
+    const hit = JSON.parse((await getSetting(ck)) ?? "null") as { at: number; sig: string; pick: WebPick | null } | null;
+    if (hit && hit.sig === sig && Date.now() - hit.at < 2 * 86_400_000) return hit.pick && (!hit.pick.date || hit.pick.date >= today) ? hit.pick : null;
+  } catch {}
+  if (mode === "cached") return null;
+  const month = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const results = (await Promise.all(webQueries(c.interests, prefs.home_city, month).map((q) => webSearch(q).catch(() => [])))).flat();
+  const seen = new Set<string>();
+  const unique = results.filter((r) => r.url && !seen.has(r.url) && seen.add(r.url));
+  const pick = await pickWebIdea(c, prefs.home_city, today, unique).catch((err) => { console.error("pickWebIdea failed", err); return null; });
+  await setSetting(ck, JSON.stringify({ at: Date.now(), sig, pick }));
+  return pick;
+}
+
+export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: string, opts: { web?: "full" | "cached" } = {}): Promise<PlanIdea> {
   const first = c.name.split(/\s+/)[0];
   const home = prefs.home_city ?? "";
   const tz = prefs.timezone || "UTC";
@@ -140,6 +164,15 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
       invite: `hey ${first}, ${ev.content.replace(/[.!]+$/, "").toLowerCase()} ${dayLabel(ev.event_date!, today)} right? how are you feeling about it?` };
   }
   if (!far) {
+    // Something real from the web (events, markets, shows…) that fits their interests — needs TAVILY_API_KEY
+    const web = await webIdea(c, prefs, today, opts.web ?? "full").catch(() => null);
+    if (web && (!web.date || web.date <= horizon)) {
+      const when = web.date ? ` ${dayLabel(web.date, today)}` : "";
+      return { kind: "web", key: `web:${web.url || web.headline}`.slice(0, 120), date: web.date || null,
+        headline: `${web.headline.replace(/\s*[·—-]\s*$/, "")}${web.date && !/\b(mon|tue|wed|thu|fri|sat|sun|today|tomorrow)/i.test(web.headline) ? ` ·${when}` : ""} — with ${first}?`,
+        context: `Found online: ${web.what}${web.date ? ` (on ${web.date}, ${dayLabel(web.date, today)})` : ""}. Source: ${web.url}. It fits ${first}'s interests (${c.interests}). Suggest going together — mention the specific thing.`,
+        invite: `${first} have you seen this? ${web.headline.replace(/\s*·.*$/, "")}${when}, wanna go?` };
+    }
     // A concert / comedy show / festival in the user's city that fits their interests
     const shows = await cityEvents(home, today).catch(() => []);
     const show = matchEvent(shows.filter((e) => ok(e.date)), c.interests, notesText, today, horizon);
