@@ -11,6 +11,7 @@
  */
 import { env } from "cloudflare:workers";
 import { getSetting, setSetting, splitInterests } from "./db";
+import { getPrefs, localNow } from "./prefs";
 
 const DAY = 86_400_000;
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
@@ -247,4 +248,28 @@ export function webQueries(interests: string, city: string, monthName: string): 
     ...topics.map((t) => `${t} events in ${where} this week ${monthName}`),
     `things to do in ${where} this weekend ${monthName}`,
   ].slice(0, 3);
+}
+
+/**
+ * One real, uncached Tavily search for the owner's city; result saved as `last_web_test` (also run by the 15-minute job
+ * when the `run_web_test` setting exists).
+ */
+export async function testWebSearch(): Promise<{ ok: boolean; message: string; ms?: number }> {
+  if (!hasWebSearch()) return { ok: false, message: "Not connected — add TAVILY_API_KEY in Cloudflare (see below)." };
+  const prefs = await getPrefs();
+  const city = prefs.home_city || "Toronto";
+  const month = new Date(`${localNow(prefs.timezone).date}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const started = Date.now();
+  try {
+    const q = `things to do in ${city} this weekend ${month} ${Math.random().toString(36).slice(2, 5)}`;
+    const results = await webSearch(q, "general", false, true);
+    const out = { ok: results.length > 0, ms: Date.now() - started, count: results.length, titles: results.slice(0, 3).map((r) => r.title),
+      message: results.length ? `Found ${results.length} results for ${city}, e.g. “${results[0].title}”` : "The search worked but found nothing — try again later." };
+    await setSetting("last_web_test", JSON.stringify({ at: new Date().toISOString(), ...out }));
+    return out;
+  } catch (err) {
+    const message = String((err as Error).message ?? err).slice(0, 200);
+    await setSetting("last_web_test", JSON.stringify({ at: new Date().toISOString(), ok: false, message }));
+    return { ok: false, message };
+  }
 }

@@ -104,7 +104,7 @@ app in a working, deployed-ready state.
   <city> this week", "things to do in <city> this weekend" — via `webSearch` in happenings.ts, cached 3 days per query
   text in `tavily:*` so people with the same interest/city share searches; then `pickWebIdea` in ai.ts picks ONE real
   thing or nothing, cached 2 days per person in `webidea:<id>`; needs the optional `TAVILY_API_KEY` + an AI; check-ins use
-  `{web:"cached"}` = never search; Settings → AI → "Test web search" → `/api/web/test`, saved as `last_web_test`) → a show in the owner's city (`happenings.ts` `cityEvents`/`matchEvent`, Ticketmaster, ONLY if
+  `{web:"cached"}` = never search; Settings → AI → "Test web search" → `/api/web/test`, saved as `last_web_test`; or set the `run_web_test` setting in prod and the next 15-min run tests it) → a show in the owner's city (`happenings.ts` `cityEvents`/`matchEvent`, Ticketmaster, ONLY if
   the optional free secret `TICKETMASTER_API_KEY` is set) → a movie (`currentMovies`/`matchMovie`, TMDB, only with
   `TMDB_API_KEY`) → a holiday within 7 days (`upcomingHolidays`, built-in CA/US list picked from the timezone;
   far-away people only get "send a note" holidays) → casual. Sports (sports.ts) also covers European soccer

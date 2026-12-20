@@ -12,6 +12,7 @@ import {
   unreadBotMessagesSince,
 } from "./db";
 import { runDailyNudges, sendSampleCheckin } from "./nudges";
+import { testWebSearch } from "./happenings";
 import { type AiEngine, testEngine } from "./ai";
 import { availabilityOn, checkinMinute, driveMinutes, getPrefs, localNow } from "./prefs";
 import { countSubscriptions, sendToAll } from "./webpush";
@@ -67,6 +68,12 @@ export async function runScheduled(now = new Date()) {
     for (const e of tests.split(",").map((s) => s.trim()) as AiEngine[]) {
       if (["llama", "gpt_oss", "claude", "openai"].includes(e)) console.log("AI test", await testEngine(e));
     }
+  }
+
+  // 0c) Web search test requested (the `run_web_test` setting) — result saved as last_web_test
+  if (await getSetting("run_web_test")) {
+    await deleteSetting("run_web_test");
+    console.log("Web search test", await testWebSearch());
   }
 
   // 1) Time-sensitive heads-up (+ reminders due today)

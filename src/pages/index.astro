@@ -799,7 +799,7 @@ import Layout from "../layouts/Layout.astro";
   .wbar i::before { left: 4px; } .wbar i::after { right: 4px; }
   .wbar.painting { outline: 2px solid color-mix(in srgb, var(--green) 45%, transparent); outline-offset: 1px; }
   /* ───────── Month timeline (top of the conversation list) ───────── */
-  .mline { flex: none; padding: 0 16px 6px; }
+  .mline { flex: none; padding: 0 16px 6px; position: relative; isolation: isolate; } /* keeps its pictures under the Settings/chat panels */
   .ml-head { display: flex; align-items: center; gap: 2px; height: 20px; font-size: 13px; }
   .ml-head strong { font-weight: 700; min-width: 0; }
   .ml-nav { width: 22px; height: 20px; color: var(--blue); font-size: 18px; line-height: 1; }
@@ -2323,6 +2323,9 @@ import Layout from "../layouts/Layout.astro";
       track.querySelector(".ml-sel")?.remove();
       track.insertAdjacentHTML("beforeend", `<div class="ml-sel" style="left:${((d - 0.5) / N) * 100}%"></div>`);
     }
+    // Never leave the bubble floating over a chat / Settings / Contacts panel
+    new MutationObserver(() => { if (!tip.hidden && document.querySelector(".chat.open, .settings.open, .contacts.open, dialog[open]")) hide(); })
+      .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class", "open"] });
     const hide = () => { tip.hidden = true; tip.classList.remove("open"); track.querySelector(".ml-sel")?.remove(); cur = -1; };
     track.addEventListener("pointerdown", (e) => {
       if (!calMonth) return;
