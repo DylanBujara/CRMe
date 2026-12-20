@@ -49,6 +49,16 @@ app in a working, deployed-ready state.
   fast flick (release speed > `SLOT_MIN_SPEED`) or a tap on an empty spot (`slotGo`) spins, highlights whoever passes
   under the pointer, then snaps the nearest person to the top (`slotStop`), pulses a gold ring (`.winner`) and shows
   `#slot-card` ("🎰 Reach out to X!", summary, Spin again / Message → `openThread`). Respects the group filter. **Idle nudge** ("Idle nudge" script section): when the home screen sits idle 20 s (once per visit, at most once a day — every 3 days once localStorage `crme_spins` ≥ 3; last shown in `crme_hint_at`) the circle wiggles and `#spin-hint` ("Psst… spin the circle to pick someone") appears; tapping it spins. Never while chat/settings/contacts/a dialog/the slot card is open. Positions are set by `layoutOrbit()` via `translate` on each `<g>`.
+- **Month timeline** (top of the conversation half, `#mline`, "Month timeline" script section, `/api/calendar?month=YYYY-MM`
+  → `monthItems` in `src/lib/calendar.ts`): one line for the month, shaded weekends, blue "today" tick + past part
+  filled, pictures above the line on days with dated notes/reminders/birthdays (max 2 + "+n"), dots below for
+  follow-up goals coming due (last contact + goal; overdue ones = red dots on today). ‹ › change month. Slide a finger
+  along it (`touch-action: none`) → bubble `.mtip` with that day's details; on release it stays open: tap a person =
+  their chat, "＋ Calendar" = add that one item to the owner's calendar app. "Calendar ›" opens the app. Pref
+  `calendar_app` (apple | google | outlook, Settings → About you → Calendar) + "Add CRMe dates to my calendar" =
+  subscribe to `/api/calendar/feed.ics?key=…` (PUBLIC route whitelisted in middleware, guarded by setting
+  `calendar_key`, `/api/calendar/key` GET/POST rotate; webcal:// for Apple, Google `?cid=`, Outlook addfromweb).
+  Single events for Apple: `/api/calendar/event.ics`. The Goal wheel also scrolls with a mouse wheel / click-drag.
 - **Conversation-list previews**: each person's row shows (1) an AI one-line overview of what's going on in their
   life (`writeSummary` in ai.ts; without AI the 2 newest notes) and (2) what's next — 🎂 birthday within 14 days,
   else 📅 their soonest dated note within 60 days (`upcomingEvents` in db.ts), else "🕑 Last in touch …" (`metaLine`

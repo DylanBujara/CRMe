@@ -40,6 +40,8 @@ export const DEFAULT_PREFS = {
   timezone: "UTC", // IANA name, sent by the browser
   /** The city the owner lives in (asked at sign-up / Settings → About you). New people default to it. */
   home_city: "",
+  /** Calendar app the timeline links to: apple | google | outlook. */
+  calendar_app: "apple",
 };
 
 export type Prefs = typeof DEFAULT_PREFS;
@@ -86,6 +88,7 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
       if (n !== undefined) out[k] = n;
     }
   }
+  if (["apple", "google", "outlook"].includes(p.calendar_app as string)) out.calendar_app = p.calendar_app;
   if (typeof p.home_city === "string") out.home_city = p.home_city.replace(/\s+/g, " ").trim().slice(0, 60);
   if (typeof p.timezone === "string") {
     try {

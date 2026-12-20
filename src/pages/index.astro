@@ -36,6 +36,17 @@ import Layout from "../layouts/Layout.astro";
 
     <!-- ───────── BOTTOM HALF: conversations ───────── -->
     <section class="inbox">
+      <!-- One-line month timeline: who you're seeing when, birthdays, follow-up goals. Slide a finger along it. -->
+      <div class="mline" id="mline">
+        <div class="ml-head">
+          <button type="button" class="ml-nav" id="ml-prev" aria-label="Previous month">‹</button>
+          <strong id="ml-title"></strong>
+          <button type="button" class="ml-nav" id="ml-next" aria-label="Next month">›</button>
+          <span class="ml-sp"></span>
+          <a class="ml-cal" id="ml-cal" target="_blank" rel="noopener">Calendar ›</a>
+        </div>
+        <div class="ml-track" id="ml-track" aria-label="This month"></div>
+      </div>
       <div class="inbox-head">
         <h2>Messages<span class="h2-group" id="msg-group"></span></h2>
         <label class="search">
@@ -156,6 +167,13 @@ import Layout from "../layouts/Layout.astro";
           </div>
         </div>
         <p class="foot">CRMe uses this to suggest texts and calls at times that suit you (a call on your drive home, coffee on a free Saturday) and stays quiet on days with no free time. Press and slide along a day to mark when you're free (the bubble shows the time under your finger) — you can mark several windows; slide over a green part to clear it, or pull its end to stretch it. To scroll this page, drag on the day names.</p>
+        <h4 class="sub-h">Calendar</h4>
+        <div class="group">
+          <label class="row">My calendar app<select id="s-calendar_app"><option value="apple">Apple Calendar</option><option value="google">Google Calendar</option><option value="outlook">Outlook</option></select></label>
+          <button type="button" class="row link" id="cal-subscribe">Add CRMe dates to my calendar</button>
+          <button type="button" class="row link" id="cal-rotate">Make a new calendar link</button>
+        </div>
+        <p class="foot">Subscribes your calendar app to CRMe's dates — plans and reminders, birthdays and follow-up goals — and keeps them up to date. The month line on the home screen opens this app. "Make a new link" stops old subscriptions from updating.</p>
         </section>
         <section class="set-pane" data-pane="checkins" hidden>
         <h3>Check-ins</h3>
@@ -463,7 +481,7 @@ import Layout from "../layouts/Layout.astro";
   .mini svg { display: block; }
   .mini svg text { font-size: 14px; font-weight: 700; fill: var(--text); font-family: inherit; }
   /* Left: a tiny vertical drum of numbers inside a ring (the follow-up goal) */
-  .fu-wheel { position: relative; width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--blue); overflow-x: hidden; overflow-y: auto;
+  .fu-wheel { position: relative; width: 40px; height: 40px; border-radius: 50%; cursor: ns-resize; box-shadow: inset 0 0 0 2.5px var(--blue); overflow-x: hidden; overflow-y: auto;
     scroll-snap-type: y mandatory; scrollbar-width: none; outline: none; overscroll-behavior: contain; touch-action: pan-y;
     -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent 2%, #000 32%, #000 68%, transparent 98%); }
   .fu-wheel::-webkit-scrollbar { display: none; }
@@ -771,6 +789,44 @@ import Layout from "../layouts/Layout.astro";
   .wbar i::before, .wbar i::after { content: ""; position: absolute; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: rgba(255,255,255,.85); }
   .wbar i::before { left: 4px; } .wbar i::after { right: 4px; }
   .wbar.painting { outline: 2px solid color-mix(in srgb, var(--green) 45%, transparent); outline-offset: 1px; }
+  /* ───────── Month timeline (top of the conversation list) ───────── */
+  .mline { flex: none; padding: 0 16px 6px; }
+  .ml-head { display: flex; align-items: center; gap: 2px; height: 20px; font-size: 13px; }
+  .ml-head strong { font-weight: 700; min-width: 0; }
+  .ml-nav { width: 22px; height: 20px; color: var(--blue); font-size: 18px; line-height: 1; }
+  .ml-sp { flex: 1; }
+  .ml-cal { color: var(--blue); font-size: 12.5px; font-weight: 600; text-decoration: none; }
+  .ml-track { position: relative; height: 46px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .ml-wk { position: absolute; top: 18px; height: 16px; background: color-mix(in srgb, var(--muted) 16%, transparent); }
+  .ml-line { position: absolute; left: 0; right: 0; top: 24px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 35%, transparent); }
+  .ml-past { position: absolute; left: 0; top: 24px; height: 4px; border-radius: 2px; background: var(--blue); opacity: .55; }
+  .ml-today { position: absolute; top: 15px; width: 2px; height: 22px; margin-left: -1px; border-radius: 1px; background: var(--blue); }
+  .ml-num { position: absolute; top: 35px; transform: translateX(-50%); font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ml-num.now { color: var(--blue); font-weight: 700; }
+  .ml-av { position: absolute; top: 0; transform: translateX(-50%); display: flex; pointer-events: none; }
+  .ml-av .t-avatar { width: 20px; height: 20px; font-size: 8px; box-shadow: 0 0 0 1.5px var(--panel); }
+  .ml-av .t-avatar.emoji { font-size: 12px; }
+  .ml-av .t-avatar + .t-avatar, .ml-av .ml-more { margin-left: -8px; }
+  .ml-av .ml-bd { width: 20px; height: 20px; display: grid; place-items: center; font-size: 14px; }
+  .ml-more { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 9px; font-weight: 700; background: var(--panel); color: var(--muted); box-shadow: 0 0 0 1.5px var(--line); }
+  .ml-dots { position: absolute; top: 30px; transform: translateX(-50%); display: flex; gap: 1.5px; pointer-events: none; }
+  .ml-dots i { width: 5px; height: 5px; border-radius: 50%; }
+  .ml-sel { position: absolute; top: 20px; width: 3px; height: 12px; margin-left: -1.5px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--panel); pointer-events: none; }
+  .mtip { position: fixed; z-index: 60; width: min(300px, calc(100vw - 24px)); max-height: 46vh; overflow-y: auto; padding: 10px 12px; border-radius: 14px; background: var(--panel); color: var(--text);
+    box-shadow: 0 10px 30px rgba(0,0,0,.28), 0 0 0 1px var(--line); pointer-events: none; }
+  .mtip[hidden] { display: none; }
+  .mtip.open { pointer-events: auto; }
+  .mtip h5 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+  .mtip h5 small { font-weight: 500; color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .mtip .mt-row { display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 0; text-align: left; border-top: 1px solid var(--line); }
+  .mtip .mt-row .t-avatar { flex: none; width: 28px; height: 28px; font-size: 11px; }
+  .mtip .mt-row .t-avatar.emoji { font-size: 16px; }
+  .mtip .mt-txt { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.3; }
+  .mtip .mt-txt b { display: block; font-size: 13.5px; }
+  .mtip .mt-txt span { color: var(--muted); }
+  .mtip .mt-add { flex: none; font-size: 12px; font-weight: 600; color: var(--blue); text-decoration: none; padding: 4px 6px; }
+  .mtip .mt-none { font-size: 13.5px; color: var(--muted); }
+  .mtip .mt-hint { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
   /* Bubble above the finger while dragging a free-time bar */
   .wtip { position: fixed; z-index: 60; pointer-events: none; display: grid; justify-items: center; gap: 1px; padding: 6px 12px 7px; border-radius: 12px;
     background: var(--green); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.25); white-space: nowrap; }
@@ -1357,6 +1413,7 @@ import Layout from "../layouts/Layout.astro";
     renderOrbit();
     renderThreads();
     if (contactsOpen) { renderContactsFilter(); renderContacts(); }
+    loadMonth();
     if (typeof currentThread === "number") { const c = state.contacts.find((x) => x.id === currentThread); if (c) { fuContact = c; renderSince(c); } }
     if (state.aiEnabled !== undefined && state.contacts.some((c) => c.summary_stale)) updateSummaries();
   }
@@ -1528,6 +1585,41 @@ import Layout from "../layouts/Layout.astro";
     const i = (e.target as HTMLElement).closest<HTMLElement>(".fu-item")?.dataset.i;
     if (i !== undefined) fuScrollTo(Number(i), true);
   });
+  // Computer: mouse wheel / trackpad = one number per notch; click and drag up/down like a phone
+  {
+    const wheel = $("fu-wheel");
+    let acc = 0, accTimer = 0;
+    wheel.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      acc += e.deltaY;
+      clearTimeout(accTimer);
+      accTimer = window.setTimeout(() => (acc = 0), 200);
+      if (Math.abs(acc) < 25) return;
+      const cur = Math.round(wheel.scrollTop / FU_W);
+      fuScrollTo(Math.max(0, Math.min(FU_VALUES.length - 1, cur + Math.sign(acc))), true);
+      acc = 0;
+    }, { passive: false });
+    let dragY = -1, dragTop = 0;
+    wheel.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse") return;
+      dragY = e.clientY; dragTop = wheel.scrollTop;
+      wheel.style.scrollSnapType = "none";
+      try { wheel.setPointerCapture(e.pointerId); } catch {}
+      e.preventDefault();
+    });
+    wheel.addEventListener("pointermove", (e) => {
+      if (dragY < 0) return;
+      wheel.scrollTop = dragTop - (e.clientY - dragY);
+    });
+    const drop = () => {
+      if (dragY < 0) return;
+      dragY = -1;
+      wheel.style.scrollSnapType = "";
+      fuScrollTo(Math.round(wheel.scrollTop / FU_W), true);
+    };
+    wheel.addEventListener("pointerup", drop);
+    wheel.addEventListener("pointercancel", drop);
+  }
   $("fu-wheel").addEventListener("keydown", (e) => {
     const cur = Math.round($("fu-wheel").scrollTop / FU_W);
     if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); fuScrollTo(Math.min(FU_VALUES.length - 1, cur + 1), true); }
@@ -1811,7 +1903,7 @@ import Layout from "../layouts/Layout.astro";
     nudges_enabled: boolean; nudge_interval_days: number; nudges_per_day: number; birthday_lead_days: number;
     notify_hour: number; timezone: string; ai_provider: string; home_city: string;
     chat_start: number; chat_end: number; drive_am_on: boolean; drive_am_start: number; drive_am_end: number;
-    drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string; week_free: string;
+    drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string; week_free: string; calendar_app: string;
   }
   let prefs: Prefs | null = null;
   let pushKey = "";
@@ -1911,6 +2003,7 @@ import Layout from "../layouts/Layout.astro";
       sel.value = String(p[k]);
     }
     fillAboutYou(p);
+    ($("s-calendar_app") as unknown as HTMLSelectElement).value = p.calendar_app;
     for (const id of ["s-nudge_interval_days", "s-nudges_per_day", "s-birthday_lead_days"]) ($(id) as unknown as HTMLSelectElement).disabled = !p.nudges_enabled;
     $("s-quotas").querySelectorAll<HTMLInputElement>("input").forEach((i) => (i.disabled = !p.nudges_enabled));
   }
@@ -2094,6 +2187,163 @@ import Layout from "../layouts/Layout.astro";
   });
   // "+" under the circle filter: make a group and switch the circle to it
   $("gf-add").addEventListener("click", () => openGroupDialog(null, (g) => setFilter(g.id)));
+
+  // ───────── Month timeline ─────────
+  // A single line for the month at the top of the conversation list: pictures on days you've planned something with
+  // someone (dated notes / reminders), 🎂 birthdays, little dots when follow-up goals come due (overdue ones sit on
+  // today), shaded weekends. Slide a finger along it for a bubble with the details; let go to tap a person.
+  interface CalItem { date: string; type: "event" | "reminder" | "birthday" | "due" | "overdue"; contact_id: number; text: string }
+  let calMonth = "";
+  let calToday = "";
+  let calApp = "apple";
+  let calItems: CalItem[] = [];
+  const calDays = (ym: string) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate();
+  const calShift = (ym: string, n: number) => { const d = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+  const calDate = (d: number) => `${calMonth}-${String(d).padStart(2, "0")}`;
+  const calWeekday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
+  async function loadMonth(ym = calMonth) {
+    try {
+      const r = await api<{ month: string; today: string; calendarApp: string; items: CalItem[] }>(`/api/calendar${ym ? `?month=${ym}` : ""}`);
+      calMonth = r.month; calToday = r.today; calApp = r.calendarApp; calItems = r.items;
+      renderMonth();
+    } catch {}
+  }
+  function calAppLink(ym: string) {
+    const [y, m] = ym.split("-");
+    if (calApp === "google") return `https://calendar.google.com/calendar/r/month/${y}/${Number(m)}/1`;
+    if (calApp === "outlook") return "https://outlook.live.com/calendar/0/view/month";
+    return isIOS ? "calshow:" : "https://www.icloud.com/calendar/";
+  }
+  function addToCalendarLink(it: CalItem, title: string) {
+    const d = it.date.replace(/-/g, "");
+    const next = new Date(Date.parse(`${it.date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
+    if (calApp === "google") return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${d}/${next}&details=${encodeURIComponent("From CRMe")}`;
+    if (calApp === "outlook") return `https://outlook.live.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(title)}&startdt=${it.date}&enddt=${it.date}&allday=true`;
+    return `/api/calendar/event.ics?date=${it.date}&title=${encodeURIComponent(title)}`;
+  }
+  function renderMonth() {
+    if (!calMonth) return;
+    const N = calDays(calMonth);
+    const pos = (d: number) => `${((d - 0.5) / N) * 100}%`;
+    const byId = new Map(state.contacts.map((c) => [c.id, c]));
+    $("ml-title").textContent = new Date(`${calMonth}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC", ...(calMonth.slice(0, 4) !== calToday.slice(0, 4) ? { year: "numeric" } : {}) });
+    ($("ml-cal") as HTMLAnchorElement).href = calAppLink(calMonth);
+    let html = "";
+    for (let d = 1; d <= N; d++) {
+      const wd = calWeekday(calDate(d));
+      if (wd === 6 || wd === 0) html += `<div class="ml-wk" style="left:${((d - 1) / N) * 100}%;width:${(1 / N) * 100}%"></div>`;
+    }
+    html += `<div class="ml-line"></div>`;
+    const thisMonth = calToday.slice(0, 7) === calMonth;
+    const todayD = thisMonth ? Number(calToday.slice(8)) : 0;
+    if (thisMonth) html += `<div class="ml-past" style="width:${((todayD - 0.5) / N) * 100}%"></div><div class="ml-today" style="left:${pos(todayD)}"></div>`;
+    else if (calMonth < calToday.slice(0, 7)) html += `<div class="ml-past" style="width:100%"></div>`;
+    for (const d of [1, 8, 15, 22, 29].filter((x) => x <= N && Math.abs(x - todayD) > 2)) html += `<span class="ml-num" style="left:${pos(d)}">${d}</span>`;
+    if (todayD) html += `<span class="ml-num now" style="left:${pos(todayD)}">${todayD}</span>`;
+    // Pictures (plans, reminders, birthdays) above the line; goal dots below
+    const days = new Map<number, CalItem[]>();
+    for (const it of calItems) { const d = Number(it.date.slice(8)); days.set(d, [...(days.get(d) ?? []), it]); }
+    for (const [d, its] of days) {
+      const people = its.filter((i) => i.type !== "due" && i.type !== "overdue");
+      if (people.length) {
+        const shown = people.slice(0, 2).map((i) => {
+          const c = byId.get(i.contact_id);
+          return i.type === "birthday" && !c?.emoji ? `<span class="ml-bd">🎂</span>` : avatarHTML(c ?? null, 20);
+        }).join("");
+        html += `<div class="ml-av" style="left:${pos(d)};z-index:${2 + d}">${shown}${people.length > 2 ? `<span class="ml-more">+${people.length - 2}</span>` : ""}</div>`;
+      }
+      const goals = its.filter((i) => i.type === "due" || i.type === "overdue");
+      if (goals.length) {
+        html += `<div class="ml-dots" style="left:${pos(d)}">${goals.slice(0, 3).map((g) => {
+          const c = byId.get(g.contact_id);
+          return `<i style="background:${g.type === "overdue" ? "var(--red)" : c ? colorOf(c) : "var(--muted)"}"></i>`;
+        }).join("")}</div>`;
+      }
+    }
+    $("ml-track").innerHTML = html;
+    $("ml-track").setAttribute("aria-label", `${$("ml-title").textContent}: ${calItems.filter((i) => i.type !== "due").length} things planned`);
+  }
+  $("ml-prev").addEventListener("click", () => loadMonth(calShift(calMonth, -1)));
+  $("ml-next").addEventListener("click", () => loadMonth(calShift(calMonth, 1)));
+  {
+    const tip = document.createElement("div");
+    tip.className = "mtip"; tip.hidden = true;
+    document.body.appendChild(tip);
+    const track = $("ml-track");
+    let pid = -1, cur = -1;
+    const dayAt = (x: number) => { const r = track.getBoundingClientRect(); const N = calDays(calMonth); return Math.max(1, Math.min(N, Math.floor(((x - r.left) / r.width) * N) + 1)); };
+    const label = (it: CalItem) => it.type === "birthday" ? "🎂 Birthday" : it.type === "reminder" ? "⏰ Reminder" : it.type === "due" ? "Follow-up goal due" : it.type === "overdue" ? "Overdue to catch up" : "Plan";
+    function show(d: number, open: boolean) {
+      cur = d;
+      const N = calDays(calMonth);
+      const iso = calDate(d);
+      const byId = new Map(state.contacts.map((c) => [c.id, c]));
+      const its = calItems.filter((i) => i.date === iso).sort((a, b) => ["event", "reminder", "birthday", "overdue", "due"].indexOf(a.type) - ["event", "reminder", "birthday", "overdue", "due"].indexOf(b.type));
+      const when = new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+      const diff = Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${calToday}T12:00:00Z`)) / 86_400_000);
+      const rel = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff === -1 ? "Yesterday" : diff > 0 ? `in ${diff} days` : `${-diff} days ago`;
+      const rows = its.map((it) => {
+        const c = byId.get(it.contact_id);
+        const name = c ? c.name : "Someone";
+        const title = it.type === "birthday" ? `🎂 ${name}'s birthday` : it.type === "due" || it.type === "overdue" ? `Catch up with ${name}` : `${name.split(/\s+/)[0]}: ${it.text}`;
+        const add = open && it.type !== "overdue" ? `<a class="mt-add" href="${esc(addToCalendarLink(it, title))}" target="_blank" rel="noopener" data-add>＋ Calendar</a>` : "";
+        return `<div class="mt-row"><button type="button" class="mt-row" style="border:0;padding:0" data-open="${it.contact_id}">${avatarHTML(c ?? null, 28)}<span class="mt-txt"><b>${esc(name)}</b><span>${esc(label(it))}${it.type === "event" || it.type === "reminder" ? ` · ${esc(it.text)}` : ""}</span></span></button>${add}</div>`;
+      }).join("");
+      tip.innerHTML = `<h5>${esc(when)}<small>${rel}</small></h5>${rows || `<div class="mt-none">Nothing planned${diff >= 0 ? " — a good day to reach out to someone." : "."}</div>`}${open && its.length ? `<div class="mt-hint">Tap a person to open their chat.</div>` : ""}`;
+      tip.classList.toggle("open", open);
+      tip.hidden = false;
+      // Position above the line, near the finger
+      const r = track.getBoundingClientRect();
+      const x = r.left + ((d - 0.5) / N) * r.width;
+      const w = tip.offsetWidth;
+      tip.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, x - w / 2))}px`;
+      tip.style.top = `${Math.max(8, r.top - tip.offsetHeight - 8)}px`;
+      track.querySelector(".ml-sel")?.remove();
+      track.insertAdjacentHTML("beforeend", `<div class="ml-sel" style="left:${((d - 0.5) / N) * 100}%"></div>`);
+    }
+    const hide = () => { tip.hidden = true; tip.classList.remove("open"); track.querySelector(".ml-sel")?.remove(); cur = -1; };
+    track.addEventListener("pointerdown", (e) => {
+      if (!calMonth) return;
+      e.preventDefault();
+      pid = e.pointerId;
+      try { track.setPointerCapture(pid); } catch {}
+      show(dayAt(e.clientX), false);
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== pid) return;
+      const d = dayAt(e.clientX);
+      if (d !== cur) { show(d, false); if ("vibrate" in navigator) try { navigator.vibrate(3); } catch {} }
+    });
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== pid) return;
+      pid = -1;
+      if (cur > 0) show(cur, true); // stays open so you can tap a person or add it to your calendar
+    };
+    track.addEventListener("pointerup", up);
+    track.addEventListener("pointercancel", up);
+    tip.addEventListener("click", (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("[data-add]")) return;
+      const open = t.closest<HTMLElement>("[data-open]")?.dataset.open;
+      if (open) { hide(); openThread(Number(open)); }
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!tip.hidden && !tip.contains(e.target as Node) && !track.contains(e.target as Node)) hide();
+    }, true);
+  }
+  // Settings → About you → Calendar
+  $("s-calendar_app").addEventListener("change", async (e) => { await savePrefs({ calendar_app: (e.target as HTMLSelectElement).value }); calApp = prefs?.calendar_app ?? calApp; renderMonth(); });
+  async function subscribeCalendar(rotate = false) {
+    const { url } = await api<{ url: string }>("/api/calendar/key", { method: rotate ? "POST" : "GET" });
+    if (rotate) { toast("New calendar link made — subscribe again"); return; }
+    const webcal = url.replace(/^https?:/, "webcal:");
+    const app = prefs?.calendar_app ?? calApp;
+    if (app === "google") window.open(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`, "_blank");
+    else if (app === "outlook") window.open(`https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(url)}&name=CRMe`, "_blank");
+    else location.href = webcal;
+  }
+  $("cal-subscribe").addEventListener("click", () => subscribeCalendar());
+  $("cal-rotate").addEventListener("click", () => { if (confirm("Make a new calendar link? Calendars subscribed with the old one stop updating.")) subscribeCalendar(true); });
 
   // ── Settings → About you: time-range sliders + weekly availability ──
   const clock = (min: number) => {
