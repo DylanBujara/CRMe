@@ -319,6 +319,12 @@ import Layout from "../layouts/Layout.astro";
 
         <div class="fields" id="person-fields">
           <label>Name<input name="name" required placeholder="Marsha White" autocomplete="off" /></label>
+          <div class="emoji-row">
+            <span>Emoji</span>
+            <div class="emoji-picks" id="emoji-picks" role="group" aria-label="Pick an emoji"></div>
+            <input type="hidden" name="emoji" id="emoji-value" />
+            <input id="emoji-input" class="emoji-input" inputmode="text" autocomplete="off" enterkeyhint="done" aria-label="Type any other emoji" title="Any other emoji: use your keyboard's emoji key" placeholder="＋" />
+          </div>
           <div class="chip-row"><span>Groups</span><div class="chips" id="person-groups" role="group" aria-label="Groups"></div></div>
           <label>Phone<input name="phone" type="tel" inputmode="tel" placeholder="+1 555 010 2000" autocomplete="off" /></label>
           <label>Email<input name="email" type="email" placeholder="name@example.com" autocomplete="off" /></label>
@@ -619,6 +625,16 @@ import Layout from "../layouts/Layout.astro";
   .chip-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; font-size: 15px; border-top: 1px solid var(--line); }
   .fields > label:first-child + .chip-row { border-top: 1px solid var(--line); }
   .chip-row > span { padding-top: 5px; }
+  /* Emoji per person (sheet) */
+  .emoji-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-size: 15px; border-top: 1px solid var(--line); }
+  .emoji-picks { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
+  .emoji-picks::-webkit-scrollbar { display: none; }
+  .emoji-picks button { flex: none; width: 34px; height: 34px; border-radius: 50%; font-size: 20px; display: grid; place-items: center; }
+  .emoji-picks button.on { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 0 0 0 2px var(--blue); }
+  .emoji-picks .none { font-size: 12px; color: var(--muted); width: auto; padding: 0 8px; border-radius: 14px; }
+  .fields .emoji-input { flex: none; width: 44px; height: 38px; padding: 0; text-align: center; font-size: 22px; border-radius: 50%;
+    background: color-mix(in srgb, var(--muted) 12%, transparent); }
+  .t-avatar.emoji { line-height: 1; }
   .chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 14px; font-size: 14px; border: 1.5px solid var(--line); color: var(--muted); }
   .chip i { width: 9px; height: 9px; border-radius: 50%; }
@@ -756,7 +772,7 @@ import Layout from "../layouts/Layout.astro";
   interface Group { id: number; name: string; color: string; cadence_days: number; sort_order: number; checkins_per_week: number }
   interface Contact {
     id: number; name: string; birthday: string | null; interests: string; relationship: string;
-    phone: string; email: string; last_contacted_at: string | null; group_ids: number[]; follow_up_goal: number | null;
+    phone: string; email: string; last_contacted_at: string | null; group_ids: number[]; follow_up_goal: number | null; emoji: string;
     staleness: number | null; days_apart: number; activity: number; days_until_birthday: number | null; days_since_contact: number | null;
     summary: string | null; summary_stale: boolean; upcoming: { date: string; content: string } | null;
   }
@@ -804,7 +820,9 @@ import Layout from "../layouts/Layout.astro";
   function avatarHTML(c: Contact | null, size = 46) {
     if (!c) return `<span class="t-avatar" style="background:var(--blue);width:${size}px;height:${size}px;flex-basis:${size}px">
       <svg viewBox="0 0 24 24" width="${size * 0.5}" height="${size * 0.5}"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg></span>`;
-    return `<span class="t-avatar" style="background:${colorOf(c)};width:${size}px;height:${size}px;flex-basis:${size}px">${esc(initials(c.name))}</span>`;
+    return c.emoji
+      ? `<span class="t-avatar emoji" style="background:color-mix(in srgb, ${colorOf(c)} 18%, var(--panel));box-shadow:inset 0 0 0 ${size >= 40 ? 3 : 2.5}px ${colorOf(c)};width:${size}px;height:${size}px;flex-basis:${size}px;font-size:${Math.round(size * 0.56)}px">${esc(c.emoji)}</span>`
+      : `<span class="t-avatar" style="background:${colorOf(c)};width:${size}px;height:${size}px;flex-basis:${size}px">${esc(initials(c.name))}</span>`;
   }
 
   // ───────── Circle (top half) ─────────
@@ -896,8 +914,11 @@ import Layout from "../layouts/Layout.astro";
         <title>${esc(c.name)}${groupNames(c) ? ` · ${esc(groupNames(c))}` : ""} · ${since} · ${going}</title>
         <circle class="win-ring" r="${(size + 8).toFixed(1)}"/>
         <circle r="${(size + 3).toFixed(1)}" fill="var(--bg)" stroke="${staleColor(c)}" stroke-width="2.5"/>
-        <circle class="face" r="${size.toFixed(1)}" fill="${colorOf(c)}"/>
-        <text y="${(size * 0.35).toFixed(1)}" text-anchor="middle" font-size="${(size * 0.85).toFixed(1)}" font-weight="600" fill="#fff">${esc(initials(c.name))}</text>
+        ${c.emoji
+          ? `<circle class="face" r="${size.toFixed(1)}" fill="color-mix(in srgb, ${colorOf(c)} 18%, var(--panel))" stroke="${colorOf(c)}" stroke-width="3.5"/>
+        <text y="${(size * 0.38).toFixed(1)}" text-anchor="middle" font-size="${(size * 1.1).toFixed(1)}">${esc(c.emoji)}</text>`
+          : `<circle class="face" r="${size.toFixed(1)}" fill="${colorOf(c)}"/>
+        <text y="${(size * 0.35).toFixed(1)}" text-anchor="middle" font-size="${(size * 0.85).toFixed(1)}" font-weight="600" fill="#fff">${esc(initials(c.name))}</text>`}
         ${unread.has(c.id) ? `<circle cx="${(size * 0.8).toFixed(1)}" cy="${(-size * 0.8).toFixed(1)}" r="5.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>` : ""}
         ${bday ? `<text x="${(-size * 0.95).toFixed(1)}" y="${(-size * 0.55).toFixed(1)}" font-size="13">🎂</text>` : ""}
       </g>`;
@@ -1487,12 +1508,13 @@ import Layout from "../layouts/Layout.astro";
     editingId = id;
     const form = $("person-form") as HTMLFormElement;
     form.reset();
+    ($("emoji-value") as HTMLInputElement).value = ""; // hidden fields don't clear on reset
     setSheetMode(id ? "edit" : "add");
     // New person: start in the group you're looking at (or "Friends").
     renderPersonGroups(id ? [] : defaultGroupIds());
     if (id) {
       const { contact, notes } = await api<{ contact: Contact; notes: Note[] }>(`/api/contacts/${id}`);
-      for (const k of ["name", "phone", "email", "relationship", "birthday", "interests"] as const) {
+      for (const k of ["name", "phone", "email", "relationship", "birthday", "interests", "emoji"] as const) {
         (form.elements.namedItem(k) as HTMLInputElement).value = (contact[k] as string) ?? "";
       }
       renderPersonGroups(contact.group_ids ?? []);
@@ -1501,8 +1523,39 @@ import Layout from "../layouts/Layout.astro";
         ? notes.map((n) => `<li><span class="n-text">${esc(n.content)}<span class="n-meta">${n.kind.replace("_", " ")} · ${new Date(n.created_at).toLocaleDateString()}${n.event_date ? ` · for ${n.event_date}` : ""}</span></span><button type="button" class="n-del" data-note="${n.id}" aria-label="Delete note">×</button></li>`).join("")
         : `<li class="empty">No notes yet — text CRMe about them!</li>`;
     }
+    renderEmojiPicks();
     ($("sheet") as HTMLDialogElement).showModal();
   }
+
+  // ── Emoji per person: quick picks, or type any emoji with the keyboard's 😀 key ──
+  const EMOJI_PICKS = ["😀", "😎", "🥰", "🤓", "👵", "👴", "👩", "👨", "👶", "❤️", "⭐", "🔥", "⚽", "🏀", "🎸", "🎮", "📚", "✈️", "🐶", "🐱", "🌸", "🍕", "☕", "💼"];
+  const emojiInput = $("emoji-input") as HTMLInputElement; // "＋" box: type any emoji
+  const emojiValue = $("emoji-value") as HTMLInputElement; // what gets saved
+  const firstEmoji = (t: string) => {
+    const segs = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(t.trim())].map((s) => s.segment);
+    return [...segs].reverse().find((g) => /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(g)) ?? "";
+  };
+  function renderEmojiPicks() {
+    const cur = emojiValue.value;
+    const list = cur && !EMOJI_PICKS.includes(cur) ? [cur, ...EMOJI_PICKS] : EMOJI_PICKS;
+    $("emoji-picks").innerHTML = `<button type="button" class="none ${cur ? "" : "on"}" data-emoji="">Initials</button>` +
+      list.map((e) => `<button type="button" class="${e === cur ? "on" : ""}" data-emoji="${esc(e)}" aria-label="${esc(e)}">${esc(e)}</button>`).join("");
+  }
+  $("emoji-picks").addEventListener("click", (e) => {
+    const b = (e.target as Element).closest<HTMLElement>("[data-emoji]");
+    if (!b) return;
+    emojiValue.value = b.dataset.emoji ?? "";
+    renderEmojiPicks();
+  });
+  emojiInput.addEventListener("input", () => {
+    const typed = firstEmoji(emojiInput.value); // keep only the newest emoji typed
+    emojiInput.value = "";
+    if (!typed) return;
+    emojiValue.value = typed;
+    renderEmojiPicks();
+    emojiInput.blur();
+    ($("emoji-picks").firstElementChild?.nextElementSibling as HTMLElement | null)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  });
 
   // ───────── Import from the phone's contacts ─────────
   interface Picked { name: string; phone: string; email: string; birthday: string | null }

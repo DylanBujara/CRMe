@@ -17,6 +17,11 @@ app in a working, deployed-ready state.
   `/api/contacts/[id]` `{follow_up_goal}` and moves them onto the circle (back to "—" moves them out). `goalOf()` in
   db.ts (30 if unset) feeds nudges/AI. Ring colour = `staleness(c, follow_up_goal)` vs their goal: green < goal ≤
   yellow < 1.5× ≤ orange < 2× ≤ red; grey = no goal. `groups.cadence_days` is NO LONGER USED.
+- **Emoji per person** (migration 0008: `contacts.emoji`, '' = show initials): chosen in the person sheet (add or edit)
+  — row of quick picks `#emoji-picks` ("Initials" = none) + a "＋" box `#emoji-input` to type any emoji with the keyboard;
+  the saved value is the hidden `#emoji-value` (name="emoji"). Server keeps one emoji only (`cleanEmoji` in db.ts).
+  Emoji avatars (`avatarHTML`, orbit `<g>`) keep a thick ring + light tint in the person's GROUP colour, so the group
+  stays visible; on the circle the outer ring is still the follow-up (green→red) colour.
 - **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never
   scrolls; `.app` is `position: fixed`). "Me" in the center (it must never move — so there is NO text under the circle;
   an empty-state tip is drawn inside the SVG instead). Behind the people: static, evenly spaced bullseye rings
