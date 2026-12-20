@@ -368,21 +368,29 @@ import Layout from "../layouts/Layout.astro";
 
     <!-- ───────── Person sheet (add / edit) ───────── -->
     <!-- Picture picker: any emoji from the iPhone's own emoji keyboard (opened from the chat header or the person card) -->
-    <dialog id="emoji-dlg" class="emoji-dlg" aria-label="Choose a picture">
+    <dialog id="emoji-dlg" class="ed-sheet" aria-label="Choose a picture">
       <div class="ed-head">
         <button type="button" class="link" id="ed-cancel">Cancel</button>
         <strong>Picture</strong>
         <button type="button" class="link bold" id="ed-done">Done</button>
       </div>
-      <label class="ed-stage">
+      <div class="ed-hero">
         <span class="ed-preview" id="ed-preview"></span>
-        <input id="ed-input" class="ed-input" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type an emoji" />
-      </label>
-      <p class="ed-tip">Tap the <b>😀</b> key on your keyboard and choose any emoji.</p>
-      <div class="ed-actions">
-        <button type="button" id="ed-initials">Use initials</button>
-        <button type="button" id="ed-details">Contact details ›</button>
+        <div class="ed-name" id="ed-name"></div>
       </div>
+      <div class="ed-opts">
+        <label class="ed-opt" id="ed-emoji-opt">
+          <span class="ed-tile">😀</span><span>Emoji</span>
+          <input id="ed-input" class="ed-input" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type an emoji" />
+        </label>
+        <button type="button" class="ed-opt" id="ed-initials"><span class="ed-tile mono" id="ed-mono"></span><span>Initials</span></button>
+      </div>
+      <p class="ed-tip" id="ed-tip">Tap <b>Emoji</b>, then the 😀 key on your keyboard.</p>
+      <div class="ed-recent" id="ed-recent-wrap" hidden>
+        <div class="ed-label">Recently used</div>
+        <div class="ed-grid" id="ed-recent"></div>
+      </div>
+      <button type="button" class="ed-details" id="ed-details">Contact details ›</button>
     </dialog>
 
     <!-- Asked once if the owner hasn't told CRMe their city yet (new accounts are asked at sign-up) -->
@@ -784,17 +792,35 @@ import Layout from "../layouts/Layout.astro";
   .t-avatar.emoji { line-height: 1; }
   dialog.emoji-dlg { border: 0; padding: 0 0 14px; width: min(400px, calc(100% - 24px)); margin: max(env(safe-area-inset-top), 24px) auto auto; border-radius: 16px; background: var(--bg); color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
   dialog.emoji-dlg::backdrop { background: rgba(0,0,0,.35); }
-  .ed-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; }
-  .ed-stage { position: relative; display: grid; place-items: center; padding: 6px 0 4px; cursor: text; }
-  .ed-preview .t-avatar { width: 96px; height: 96px; flex-basis: 96px; font-size: 38px; }
-  /* The real text box sits invisibly over the big picture, so tapping the picture brings up the keyboard */
-  .ed-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; background: transparent; caret-color: transparent; }
+  /* iPhone Contacts-style picture sheet: card from the top (so the keyboard never covers the picture) */
+  dialog.ed-sheet { border: 0; padding: 0 0 18px; width: min(440px, 100%); max-width: 100%; margin: calc(env(safe-area-inset-top) + 10px) auto auto; border-radius: 14px; background: var(--bg); color: var(--text); box-shadow: 0 -2px 30px rgba(0,0,0,.25); }
+  dialog.ed-sheet[open] { animation: ed-up .28s cubic-bezier(.2,.9,.3,1); }
+  @keyframes ed-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  dialog.ed-sheet::backdrop { background: rgba(0,0,0,.4); }
+  .ed-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; }
+  .ed-hero { display: grid; justify-items: center; gap: 8px; padding: 8px 0 14px; }
+  .ed-preview .t-avatar { width: 130px; height: 130px; flex-basis: 130px; font-size: 52px; transition: transform .2s; }
+  .ed-preview.pop .t-avatar { animation: ed-pop .3s; }
+  @keyframes ed-pop { 40% { transform: scale(1.08); } }
+  .ed-name { font-size: 22px; font-weight: 600; }
+  .ed-opts { display: flex; justify-content: center; gap: 26px; padding: 4px 16px 2px; }
+  .ed-opt { position: relative; display: grid; justify-items: center; gap: 6px; font-size: 13px; color: var(--text); cursor: pointer; }
+  .ed-tile { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  .ed-tile.mono { font-size: 22px; font-weight: 600; color: #fff; box-shadow: none; }
+  .ed-opt.on .ed-tile { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--blue); }
+  /* The real text box hides under the Emoji button: tapping it brings up the keyboard */
+  .ed-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; background: transparent; caret-color: transparent; color: transparent; }
+  .ed-tip { margin: 12px 20px 0; text-align: center; font-size: 13px; color: var(--muted); }
+  .ed-recent { margin: 14px 16px 0; padding: 10px 12px 12px; background: var(--panel); border-radius: 12px; }
+  .ed-recent[hidden] { display: none; }
+  .ed-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .ed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  .ed-grid button { height: 44px; border-radius: 50%; font-size: 26px; line-height: 1; }
+  .ed-grid button.on { background: color-mix(in srgb, var(--blue) 18%, transparent); }
+  .ed-details { display: block; margin: 16px auto 0; color: var(--blue); font-size: 15px; }
+  .ed-details[hidden] { display: none; }
   .city-wrap { padding: 8px 16px 4px; }
   .city-wrap input { width: 100%; font-size: 17px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
-  .ed-tip { margin: 8px 20px 4px; text-align: center; font-size: 14px; color: var(--muted); }
-  .ed-actions { display: flex; justify-content: center; gap: 18px; margin-top: 8px; }
-  .ed-actions button { color: var(--blue); font-size: 15px; }
-  .ed-actions button[hidden] { display: none; }
   .hobby-hint { margin: 6px 20px 0; }
   .hobby-hint[hidden] { display: none; }
   .chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
@@ -1842,11 +1868,28 @@ import Layout from "../layouts/Layout.astro";
     return segs.reverse().find((g) => /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(g)) ?? "";
   };
   let edTarget: { contact: Contact | null; name: string; emoji: string; fromChat: boolean } | null = null;
-  function edPaint() {
+  function edBase(): Contact {
+    const t = edTarget!;
+    return t.contact ?? ({ name: t.name || "?", group_ids: selectedGroupIds() } as unknown as Contact);
+  }
+  function edPaint(pop = false) {
     if (!edTarget) return;
-    const base = edTarget.contact ?? ({ name: edTarget.name || "?", group_ids: selectedGroupIds() } as unknown as Contact);
-    $("ed-preview").innerHTML = avatarHTML({ ...base, emoji: edTarget.emoji } as Contact, 96);
-    $("ed-initials").hidden = !edTarget.emoji;
+    const base = edBase();
+    const prev = $("ed-preview");
+    prev.innerHTML = avatarHTML({ ...base, emoji: edTarget.emoji } as Contact, 130);
+    if (pop) { prev.classList.remove("pop"); void prev.offsetWidth; prev.classList.add("pop"); }
+    $("ed-name").textContent = base.name === "?" ? "New Person" : base.name;
+    const mono = $("ed-mono");
+    mono.textContent = initials(base.name);
+    mono.style.background = colorOf(base);
+    $("ed-emoji-opt").classList.toggle("on", !!edTarget.emoji);
+    $("ed-initials").classList.toggle("on", !edTarget.emoji);
+    // Recently used = emojis already on other people (like iPhone's recents), newest picks first
+    const seen = new Set<string>();
+    for (const c of state.contacts) if (c.emoji) seen.add(c.emoji);
+    const recents = [...seen].slice(0, 16);
+    $("ed-recent-wrap").hidden = !recents.length;
+    $("ed-recent").innerHTML = recents.map((e) => `<button type="button" data-e="${esc(e)}" class="${e === edTarget!.emoji ? "on" : ""}">${esc(e)}</button>`).join("");
   }
   function openEmojiPicker(target: NonNullable<typeof edTarget>) {
     edTarget = target;
@@ -1854,7 +1897,7 @@ import Layout from "../layouts/Layout.astro";
     $("ed-details").hidden = !target.fromChat;
     edPaint();
     ($("emoji-dlg") as HTMLDialogElement).showModal();
-    edInput.focus(); // same tap → the iPhone keyboard opens (it remembers the emoji keyboard after the first time)
+    edInput.blur(); // no keyboard until they tap "Emoji", like the iPhone
   }
   function paintEmojiRow() {
     const form = $("person-form") as HTMLFormElement;
@@ -1868,10 +1911,17 @@ import Layout from "../layouts/Layout.astro";
     edInput.value = "";
     if (!e || !edTarget) return;
     edTarget.emoji = e;
-    edPaint();
+    edPaint(true);
+  });
+  $("ed-recent").addEventListener("click", (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>("[data-e]");
+    if (!b || !edTarget) return;
+    edTarget.emoji = b.dataset.e!;
+    edInput.blur();
+    edPaint(true);
   });
   edInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("ed-done").click(); } });
-  $("ed-initials").addEventListener("click", () => { if (edTarget) { edTarget.emoji = ""; edPaint(); } });
+  $("ed-initials").addEventListener("click", () => { if (edTarget) { edTarget.emoji = ""; edInput.blur(); edPaint(true); } });
   $("ed-cancel").addEventListener("click", () => ($("emoji-dlg") as HTMLDialogElement).close());
   $("ed-details").addEventListener("click", () => {
     ($("emoji-dlg") as HTMLDialogElement).close();

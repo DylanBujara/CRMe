@@ -21,9 +21,9 @@ app in a working, deployed-ready state.
   yellow < 1.5× ≤ orange < 2× ≤ red; grey = no goal. `groups.cadence_days` is NO LONGER USED.
 - **Emoji per person** (migration 0008: `contacts.emoji`, '' = show initials). Tapping the picture/name at the top of
   a chat (`#chat-title`) opens the picture picker `#emoji-dlg` ("Picture per person" script section, `openEmojiPicker`):
-  a big preview with an invisible text box over it that is focused in the same tap, so the iPhone keyboard opens —
-  the owner picks ANY standard emoji from the keyboard's 😀 key (no custom list; iOS remembers the emoji keyboard).
-  "Use initials" clears it; "Contact details ›" opens the person card. From the chat, Done saves at once (PUT
+  an iPhone Contacts-style card from the top: big preview + name, round "Emoji" tile (an invisible text box
+  over it — tapping it opens the keyboard; nothing opens on its own) and "Initials" tile (monogram), plus "Recently used"
+  = emojis already on other people. The owner picks ANY standard emoji from the keyboard's 😀 key (no fixed list). "Initials" clears it; "Contact details ›" opens the person card. From the chat, Done saves at once (PUT
   `{emoji}`). In the person card (add or edit) the "Picture" row (`#emoji-row`) opens the same picker and fills the
   hidden `#emoji-value` (name="emoji"), saved with the card. Server keeps one emoji only (`cleanEmoji` in db.ts).
   Emoji avatars (`avatarHTML`, orbit `<g>`) keep a thick ring + light tint in the person's GROUP colour, so the group
