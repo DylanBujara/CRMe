@@ -5,6 +5,7 @@
  *   • feedICS(): the same dates as an .ics calendar the owner subscribes to in Apple / Google / Outlook Calendar
  *     (public route /api/calendar/feed.ics, guarded by the private `calendar_key` setting).
  */
+import { uid } from "./user";
 import { db, getSetting, setSetting, goalOf, listContacts, setInPerson, type Contact } from "./db";
 import { classifyInPerson, hasAI } from "./ai";
 
@@ -23,10 +24,10 @@ async function datedNotes(from: string, to: string) {
   const { results } = await db()
     .prepare(
       `SELECT id, contact_id, kind, content, event_date, in_person FROM notes
-       WHERE event_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND event_date BETWEEN ? AND ?
+       WHERE user_id = ? AND event_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND event_date BETWEEN ? AND ?
        ORDER BY event_date, id LIMIT 400`,
     )
-    .bind(from, to)
+    .bind(uid(), from, to)
     .all<{ id: number; contact_id: number; kind: string; content: string; event_date: string; in_person: number | null }>();
   return results;
 }
@@ -105,13 +106,6 @@ export async function getCalendarKey(rotate = false): Promise<string> {
     await setSetting("calendar_key", key);
   }
   return key;
-}
-export async function checkCalendarKey(key: string | null): Promise<boolean> {
-  const real = await getSetting("calendar_key");
-  if (!real || !key || key.length !== real.length) return false;
-  let diff = 0;
-  for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ real.charCodeAt(i);
-  return diff === 0;
 }
 
 const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");

@@ -1,5 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
-import { AUTH_COOKIE, expectedToken } from "./lib/auth";
+import { AUTH_COOKIE, userForToken } from "./lib/auth";
+import { asUser } from "./lib/user";
 
 // Pages anyone can see without logging in.
 const PUBLIC_PATHS = [
@@ -10,14 +11,13 @@ const PUBLIC_PATHS = [
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   if (PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/_astro/")) return next();
-  // The iPhone "Add to CRMe" Shortcut can't log in; that route checks its own private share key instead.
-  if (pathname === "/api/share/contact") return next();
-  // Calendar apps subscribing to CRMe's dates can't log in either; that route checks the private calendar key.
-  if (pathname === "/api/calendar/feed.ics") return next();
+  // The iPhone "Add to CRMe" Shortcut and calendar apps can't log in; those routes find the account from their own
+  // private key (each account has its own) and set it themselves.
+  if (pathname === "/api/share/contact" || pathname === "/api/calendar/feed.ics") return next();
 
-  // No account yet, or not logged in → /login (which sends first-time visitors to the /welcome tour).
-  const token = await expectedToken();
-  if (!token || context.cookies.get(AUTH_COOKIE)?.value !== token) {
+  // Not logged in → /login (which sends first-time visitors to the /welcome tour).
+  const user = await userForToken(context.cookies.get(AUTH_COOKIE)?.value);
+  if (!user) {
     if (pathname.startsWith("/api/")) {
       return new Response(JSON.stringify({ error: "Not logged in" }), {
         status: 401,
@@ -26,5 +26,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
     return context.redirect("/login");
   }
-  return next();
+  context.locals.user = user;
+  // Everything this request does (and any background work it starts) runs as this account only.
+  return asUser(user, () => next());
 });

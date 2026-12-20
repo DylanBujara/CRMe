@@ -205,12 +205,34 @@ app in a working, deployed-ready state.
   To test locally: `node scripts/dev-local.mjs --test-scheduled`, then GET `/cdn-cgi/handler/scheduled`.
 - **First-time welcome** (`src/pages/welcome.astro`): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device
   (localStorage `crme_intro_done`; `/welcome?tour=1` replays it). `/login` sends first-time visitors there.
-- **Account / login** (`src/pages/login.astro`, `src/lib/auth.ts`, `src/middleware.ts`): single owner account.
-  If none exists, `/login` shows "Create your account" (name + password, PBKDF2-hashed in the `settings` table,
-  keys `password_hash`, `owner_name`, `session_token`); afterwards it shows "Log in". `/api/signup` refuses once an
-  account exists. The old `APP_PASSWORD` secret still works as the password if set. Every other page needs login.
-  Forgot password: delete the `password_hash` and `session_token` rows in `settings` (after the owner confirms) so
-  they can create the account again — their contacts and notes are kept.
+- **Accounts (multi-user pilot, migration 0011)** — `src/lib/auth.ts`, `src/lib/user.ts`, `src/middleware.ts`:
+  tables `users` (email UNIQUE NOCASE, name, PBKDF2 `password_hash`, `is_admin`, `disabled`), `sessions` (SHA-256 of
+  the cookie `crme_auth`, one row per device), `invites` (codes like CRME-XXXX-XXXX, one use, `used_at`),
+  `user_settings` (user_id, key, value) and `usage` (daily counters). Login = email + password (6 wrong tries → 10 min
+  lock, `login_fail:*` in global settings). Sign-up (`/api/signup`, login.astro "Create your account") needs an unused
+  invite code, except the very first account, which becomes the admin; `/login?invite=CODE` pre-fills it. New
+  accounts get the 3 default groups (`seedDefaultGroups`) + city/timezone prefs. The owner (dylan, user id 1, admin)
+  got all pre-pilot data; their old pre-accounts cookie still works (global setting `session_token` → admin session).
+  **Data separation — the #1 rule**: every row in contacts / notes / messages / groups / push_subscriptions has
+  `user_id`; contact_groups is checked through both sides. The middleware puts the signed-in user in an
+  AsyncLocalStorage (`asUser`), and EVERY query in db.ts / prefs.ts / calendar.ts / suggest.ts / webpush.ts /
+  search / export filters on `uid()` (throws if no user — fails closed). Inserts of notes/messages only succeed when
+  the contact belongs to the user. `getSetting`/`setSetting`/`getSettingsByPrefix` = this user's `user_settings`;
+  `getGlobal`/`setGlobal` = the old `settings` table, ONLY for non-personal shared things (espn_*, tavily:*, tm_events:*,
+  tmdb_movies:*, vapid keys, app_origin, login_fail:*). Public routes (`/api/share/contact`, `/api/calendar/feed.ics`)
+  find the account from its own private key (`userForKey` in share.ts) and run `asUser`. The 15-min cron
+  (`runScheduled`) loops over non-disabled users and runs `runForAccount` as each (seeded check-in minute includes the
+  user id). Any new query MUST filter by `uid()`. Isolation test script: two accounts poking each other's ids
+  (contacts, notes, threads, chat, groups, search, export, calendar, feeds, Shortcut) — all must come back empty/404.
+  **Daily limits** (`src/lib/limits.ts`, `DAILY_LIMITS` ai 150 / chat 40 / web 15 / voice 20, admin ×4, UTC day):
+  `askJSON` calls `useQuota("ai")` for every AI request, chat.ts `useQuota("chat")` (over → friendly reply, text kept
+  as a note), transcribe.ts `voice`, Tavily `webSearch` `web` (cache hits are free). Callers fall back to templates.
+  **Paid AI (Claude/ChatGPT) is admin-only** (`engineReady` checks `is_admin`), testers see only free engines.
+  Settings → Account shows "Signed in as", today's usage bars, export, log out (this device only), and "Delete my
+  account…" (testers only, password; `/api/account/delete`). Settings → **Pilot** (admin only, `.admin-only`):
+  make/copy/cancel invite codes (`/api/admin/invites`), testers list with counts only — never their data — plus
+  "Reset password" (temporary password shown to the admin; there's no email service yet) and turn off/on
+  (`/api/admin/users`). Forgot password for the owner: set a new `password_hash` on their `users` row (after they confirm).
 
 ## Tech stack
 - Astro 7 (server output) + `@astrojs/cloudflare` adapter → runs on **Cloudflare Workers** (worker name `crme`).
@@ -229,7 +251,11 @@ src/pages/index.astro          the whole app UI (circle, list, chat, person shee
 src/pages/welcome.astro        first-time landing page + full-screen animated tour
 src/pages/login.astro          create account / log in page
 src/pages/api/*                JSON endpoints (state, chat, nudges, contacts, groups, notes, threads, search, settings, push, login, signup, logout)
-src/lib/db.ts                  all database queries + birthday/staleness helpers
+src/lib/db.ts                  all database queries (every one filtered by the signed-in user) + birthday/staleness helpers
+src/lib/user.ts                who is signed in (AsyncLocalStorage: asUser / uid)
+src/lib/auth.ts                accounts, sessions, invites, passwords
+src/lib/limits.ts              daily AI / web / voice limits per account
+src/lib/admin.ts               admin-only guard + invite codes
 src/lib/ai.ts                  Claude prompts and JSON schemas
 src/lib/nudges.ts              check-in logic (uses prefs: interval, count, birthday lead, goals)
 src/lib/prefs.ts               user settings: defaults, validation, load/save
@@ -286,12 +312,12 @@ Never drop tables or delete owner data without explicit confirmation — this is
 
 ## Secrets (set by the owner in the Cloudflare dashboard, never in code)
 Workers & Pages → `crme` → Settings → Variables and Secrets:
-- `ANTHROPIC_API_KEY` — OPTIONAL, from console.anthropic.com (paid). If set, Claude replaces the free AI.
+- `ANTHROPIC_API_KEY` — OPTIONAL, from console.anthropic.com (paid). If set, Claude replaces the free AI — admin account only.
 - `OPENAI_API_KEY` — OPTIONAL, from platform.openai.com (paid). Used only if Settings → AI = ChatGPT.
 - `TICKETMASTER_API_KEY` — OPTIONAL, free (developer.ticketmaster.com): concerts/shows in the owner's city for plan ideas
 - `TAVILY_API_KEY` — OPTIONAL, free tier (tavily.com): web search for plan ideas (events, markets, shows…)
 - `TMDB_API_KEY` — OPTIONAL, free (themoviedb.org → Settings → API): movies in theatres for plan ideas
-- `APP_PASSWORD` — OPTIONAL legacy login password (the owner normally creates an account in the app instead)
+- `APP_PASSWORD` — NO LONGER USED (accounts replaced it)
 When you add a new secret, also add it to the `Cloudflare.Env` interface in `src/env.d.ts`.
 
 ## Conventions

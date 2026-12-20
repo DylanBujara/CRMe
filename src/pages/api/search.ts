@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { db } from "../../lib/db";
+import { uid } from "../../lib/user";
 import { json } from "../../lib/http";
 
 /** Search every message (yours and the bot's). GET /api/search?q=marathon */
@@ -10,9 +11,9 @@ export const GET: APIRoute = async ({ url }) => {
   const { results } = await db()
     .prepare(
       `SELECT m.id, m.contact_id, m.role, m.content, m.created_at FROM messages m
-       WHERE m.content LIKE ? ESCAPE '\\' ORDER BY m.id DESC LIMIT 40`,
+       WHERE m.user_id = ? AND m.content LIKE ? ESCAPE '\\' ORDER BY m.id DESC LIMIT 40`,
     )
-    .bind(like)
+    .bind(uid(), like)
     .all();
   return json({ results });
 };

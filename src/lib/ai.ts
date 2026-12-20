@@ -11,6 +11,8 @@ import {
   getSetting,
   setSetting,
 } from "./db";
+import { maybeUser } from "./user";
+import { useQuota } from "./limits";
 
 /** The Claude model the bot uses when an ANTHROPIC_API_KEY secret is set. */
 export const MODEL = "claude-opus-5-5";
@@ -33,10 +35,13 @@ export const AI_NAMES: Record<AiEngine, string> = {
   openai: "ChatGPT (GPT-5 mini)",
 };
 
-/** Can this engine run right now? (Free ones need the AI binding; paid ones need their secret key.) */
+/** Paid engines (Claude, ChatGPT) bill the owner's keys, so only the admin account may use them. Testers get the free ones. */
+const paidAllowed = () => !!maybeUser()?.is_admin;
+
+/** Can this engine run right now? (Free ones need the AI binding; paid ones need their secret key + the admin account.) */
 export function engineReady(e: AiEngine): boolean {
-  if (e === "claude") return !!env.ANTHROPIC_API_KEY;
-  if (e === "openai") return !!env.OPENAI_API_KEY;
+  if (e === "claude") return !!env.ANTHROPIC_API_KEY && paidAllowed();
+  if (e === "openai") return !!env.OPENAI_API_KEY && paidAllowed();
   return !!env.AI;
 }
 export const hasAI = () => !!env.AI || !!env.ANTHROPIC_API_KEY || !!env.OPENAI_API_KEY;
@@ -45,7 +50,7 @@ export const hasAI = () => !!env.AI || !!env.ANTHROPIC_API_KEY || !!env.OPENAI_A
 export async function currentEngine(): Promise<AiEngine | null> {
   const saved = (await getSetting("ai_provider")) as AiChoice | null;
   const choice: AiChoice = saved && AI_CHOICES.includes(saved) ? saved : "auto";
-  const wanted: AiEngine = choice === "auto" ? (env.ANTHROPIC_API_KEY ? "claude" : "llama") : choice;
+  const wanted: AiEngine = choice === "auto" ? (engineReady("claude") ? "claude" : "llama") : choice;
   if (engineReady(wanted)) return wanted;
   for (const e of ["llama", "claude", "openai"] as AiEngine[]) if (engineReady(e)) return e;
   return null;
@@ -173,6 +178,8 @@ export interface ChatResult {
 async function askJSON<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object, engine?: AiEngine): Promise<T> {
   const e = engine ?? (await currentEngine());
   if (!e) throw new Error("No AI connected");
+  if (!engineReady(e)) throw new Error("This AI isn't available on this account");
+  await useQuota("ai"); // daily AI limit per account (throws LimitReached)
   try {
     return await runEngine<T>(e, system, messages, schema);
   } catch (err) {
@@ -329,7 +336,7 @@ export async function testEngine(e: AiEngine) {
   const t0 = Date.now();
   let out: { ok: boolean; engine: AiEngine; name: string; message: string; ms: number };
   if (!engineReady(e)) {
-    out = { ok: false, engine: e, name: AI_NAMES[e], message: e === "claude" ? "No ANTHROPIC_API_KEY added yet." : e === "openai" ? "No OPENAI_API_KEY added yet." : "Cloudflare AI isn't connected.", ms: 0 };
+    out = { ok: false, engine: e, name: AI_NAMES[e], message: (e === "claude" || e === "openai") && !paidAllowed() ? "Paid AI is only available on the owner's account." : e === "claude" ? "No ANTHROPIC_API_KEY added yet." : e === "openai" ? "No OPENAI_API_KEY added yet." : "Cloudflare AI isn't connected.", ms: 0 };
   } else {
     try {
       const r = await askJSON<{ message: string }>(

@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { uid } from "./user";
 
 /** Catch-up goal (days) for someone who isn't in any group. */
 export const DEFAULT_CADENCE_DAYS = 30;
@@ -50,23 +51,25 @@ export interface Message {
 
 export const db = () => env.DB;
 
+// Every query below is limited to the signed-in account (uid()). Never query these tables without it.
+
 export async function listContacts(): Promise<Contact[]> {
-  const { results } = await db().prepare("SELECT * FROM contacts ORDER BY name COLLATE NOCASE").all<Contact>();
+  const { results } = await db().prepare("SELECT * FROM contacts WHERE user_id = ? ORDER BY name COLLATE NOCASE").bind(uid()).all<Contact>();
   return results;
 }
 
 export async function getContact(id: number): Promise<Contact | null> {
-  return db().prepare("SELECT * FROM contacts WHERE id = ?").bind(id).first<Contact>();
+  return db().prepare("SELECT * FROM contacts WHERE id = ? AND user_id = ?").bind(id, uid()).first<Contact>();
 }
 
 export async function findContactByName(name: string): Promise<Contact | null> {
   const clean = name.trim();
   return (
-    (await db().prepare("SELECT * FROM contacts WHERE name = ? COLLATE NOCASE").bind(clean).first<Contact>()) ??
+    (await db().prepare("SELECT * FROM contacts WHERE user_id = ? AND name = ? COLLATE NOCASE").bind(uid(), clean).first<Contact>()) ??
     // fall back to first-name match ("Marsha" → "Marsha White")
     (await db()
-      .prepare("SELECT * FROM contacts WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name) LIMIT 1")
-      .bind(`${clean}%`)
+      .prepare("SELECT * FROM contacts WHERE user_id = ? AND name LIKE ? COLLATE NOCASE ORDER BY length(name) LIMIT 1")
+      .bind(uid(), `${clean}%`)
       .first<Contact>())
   );
 }
@@ -74,7 +77,8 @@ export async function findContactByName(name: string): Promise<Contact | null> {
 // ───────── Groups ─────────
 export async function listGroups(): Promise<Group[]> {
   const { results } = await db()
-    .prepare("SELECT id, name, color, cadence_days, sort_order, checkins_per_week FROM groups ORDER BY sort_order, id")
+    .prepare("SELECT id, name, color, cadence_days, sort_order, checkins_per_week FROM groups WHERE user_id = ? ORDER BY sort_order, id")
+    .bind(uid())
     .all<Group>();
   return results;
 }
@@ -82,11 +86,11 @@ export async function listGroups(): Promise<Group[]> {
 export async function createGroup(g: { name: string; color: string; cadence_days: number; checkins_per_week?: number }): Promise<Group> {
   return (await db()
     .prepare(
-      `INSERT INTO groups (name, color, cadence_days, checkins_per_week, sort_order)
-       VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM groups))
+      `INSERT INTO groups (user_id, name, color, cadence_days, checkins_per_week, sort_order)
+       VALUES (?1, ?2, ?3, ?4, ?5, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM groups WHERE user_id = ?1))
        RETURNING id, name, color, cadence_days, sort_order, checkins_per_week`,
     )
-    .bind(g.name, g.color, g.cadence_days, g.checkins_per_week ?? 1)
+    .bind(uid(), g.name, g.color, g.cadence_days, g.checkins_per_week ?? 1)
     .first<Group>())!;
 }
 
@@ -94,20 +98,21 @@ export async function updateGroup(id: number, g: Partial<Pick<Group, "name" | "c
   const keys = (["name", "color", "cadence_days", "sort_order", "checkins_per_week"] as const).filter((k) => g[k] !== undefined);
   if (!keys.length) return;
   await db()
-    .prepare(`UPDATE groups SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`)
-    .bind(...keys.map((k) => g[k]), id)
+    .prepare(`UPDATE groups SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ? AND user_id = ?`)
+    .bind(...keys.map((k) => g[k]), id, uid())
     .run();
 }
 
 /** Deletes the group only — the people in it are kept. */
 export async function deleteGroup(id: number) {
-  await db().prepare("DELETE FROM groups WHERE id = ?").bind(id).run();
+  await db().prepare("DELETE FROM groups WHERE id = ? AND user_id = ?").bind(id, uid()).run();
 }
 
 /** contact id → group ids (in group order). */
 export async function contactGroupMap(): Promise<Map<number, number[]>> {
   const { results } = await db()
-    .prepare("SELECT cg.contact_id, cg.group_id FROM contact_groups cg JOIN groups g ON g.id = cg.group_id ORDER BY g.sort_order, g.id")
+    .prepare("SELECT cg.contact_id, cg.group_id FROM contact_groups cg JOIN groups g ON g.id = cg.group_id WHERE g.user_id = ? ORDER BY g.sort_order, g.id")
+    .bind(uid())
     .all<{ contact_id: number; group_id: number }>();
   const map = new Map<number, number[]>();
   for (const r of results) map.set(r.contact_id, [...(map.get(r.contact_id) ?? []), r.group_id]);
@@ -120,10 +125,16 @@ export async function getContactGroupIds(contactId: number): Promise<number[]> {
 
 export async function setContactGroups(contactId: number, groupIds: number[]) {
   const ids = [...new Set(groupIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  const me = uid();
   await db().batch([
-    db().prepare("DELETE FROM contact_groups WHERE contact_id = ?").bind(contactId),
+    db().prepare("DELETE FROM contact_groups WHERE contact_id = (SELECT id FROM contacts WHERE id = ? AND user_id = ?)").bind(contactId, me),
     ...ids.map((g) =>
-      db().prepare("INSERT OR IGNORE INTO contact_groups (contact_id, group_id) SELECT ?, id FROM groups WHERE id = ?").bind(contactId, g),
+      db()
+        .prepare(
+          `INSERT OR IGNORE INTO contact_groups (contact_id, group_id)
+           SELECT c.id, g.id FROM contacts c, groups g WHERE c.id = ? AND c.user_id = ?2 AND g.id = ? AND g.user_id = ?2`,
+        )
+        .bind(contactId, me, g),
     ),
   ]);
 }
@@ -131,8 +142,8 @@ export async function setContactGroups(contactId: number, groupIds: number[]) {
 /** Finds a group by name (case-insensitive), e.g. when the AI says "add Sam to Soccer team". */
 export async function findGroupByName(name: string): Promise<Group | null> {
   return db()
-    .prepare("SELECT id, name, color, cadence_days, sort_order, checkins_per_week FROM groups WHERE name = ? COLLATE NOCASE")
-    .bind(name.trim())
+    .prepare("SELECT id, name, color, cadence_days, sort_order, checkins_per_week FROM groups WHERE user_id = ? AND name = ? COLLATE NOCASE")
+    .bind(uid(), name.trim())
     .first<Group>();
 }
 
@@ -150,8 +161,8 @@ export function cadenceFor(groupIds: number[], groups: Group[]): number {
 /** contact id → number of notes saved since `sinceIso` ("how much is going on in their life"). */
 export async function activityCounts(sinceIso: string): Promise<Map<number, number>> {
   const { results } = await db()
-    .prepare("SELECT contact_id, COUNT(*) AS n FROM notes WHERE created_at > ? GROUP BY contact_id")
-    .bind(sinceIso)
+    .prepare("SELECT contact_id, COUNT(*) AS n FROM notes WHERE user_id = ? AND created_at > ? GROUP BY contact_id")
+    .bind(uid(), sinceIso)
     .all<{ contact_id: number; n: number }>();
   return new Map(results.map((r) => [r.contact_id, r.n]));
 }
@@ -190,9 +201,10 @@ export async function createContact(input: {
 }): Promise<Contact> {
   const row = await db()
     .prepare(
-      "INSERT INTO contacts (name, birthday, interests, relationship, phone, email, emoji, city) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
+      "INSERT INTO contacts (user_id, name, birthday, interests, relationship, phone, email, emoji, city) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
     )
     .bind(
+      uid(),
       input.name.trim(),
       input.birthday || null,
       input.interests ?? "",
@@ -226,20 +238,20 @@ export async function updateContact(id: number, fields: Partial<Omit<Contact, "i
   }
   if (!sets.length) return;
   await db()
-    .prepare(`UPDATE contacts SET ${sets.join(", ")} WHERE id = ?`)
-    .bind(...values, id)
+    .prepare(`UPDATE contacts SET ${sets.join(", ")} WHERE id = ? AND user_id = ?`)
+    .bind(...values, id, uid())
     .run();
 }
 
 export async function deleteContact(id: number) {
   // D1 foreign keys are enforced, so notes/messages cascade.
-  await db().prepare("DELETE FROM contacts WHERE id = ?").bind(id).run();
+  await db().prepare("DELETE FROM contacts WHERE id = ? AND user_id = ?").bind(id, uid()).run();
 }
 
 export async function listNotes(contactId: number, limit = 50): Promise<Note[]> {
   const { results } = await db()
-    .prepare("SELECT * FROM notes WHERE contact_id = ? ORDER BY created_at DESC LIMIT ?")
-    .bind(contactId, limit)
+    .prepare("SELECT * FROM notes WHERE contact_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT ?")
+    .bind(contactId, uid(), limit)
     .all<Note>();
   return results;
 }
@@ -255,16 +267,20 @@ const REAL_DATE = "n.event_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]
 export async function addNote(contactId: number, kind: string, content: string, eventDate: string | null, inPerson: boolean | null = null) {
   const date = isoDate(eventDate);
   await db()
-    .prepare("INSERT INTO notes (contact_id, kind, content, event_date, in_person) VALUES (?, ?, ?, ?, ?)")
-    .bind(contactId, kind, content, date, date && inPerson !== null ? (inPerson ? 1 : 0) : null)
+    // Only saves when the person belongs to this account (the note takes the person's owner).
+    .prepare(
+      `INSERT INTO notes (user_id, contact_id, kind, content, event_date, in_person)
+       SELECT user_id, id, ?, ?, ?, ? FROM contacts WHERE id = ? AND user_id = ?`,
+    )
+    .bind(kind, content, date, date && inPerson !== null ? (inPerson ? 1 : 0) : null, contactId, uid())
     .run();
 }
 
 /** Save whether dated notes are plans to physically see the person (month timeline). */
 export async function setInPerson(yes: number[], no: number[]) {
   const stmts = [
-    ...yes.map((id) => db().prepare("UPDATE notes SET in_person = 1 WHERE id = ?").bind(id)),
-    ...no.map((id) => db().prepare("UPDATE notes SET in_person = 0 WHERE id = ?").bind(id)),
+    ...yes.map((id) => db().prepare("UPDATE notes SET in_person = 1 WHERE id = ? AND user_id = ?").bind(id, uid())),
+    ...no.map((id) => db().prepare("UPDATE notes SET in_person = 0 WHERE id = ? AND user_id = ?").bind(id, uid())),
   ];
   if (stmts.length) await db().batch(stmts);
 }
@@ -274,46 +290,51 @@ export async function datedNotes(fromIso: string, toIso: string) {
   const { results } = await db()
     .prepare(
       `SELECT n.id, n.contact_id, n.kind, n.content, n.event_date, c.name FROM notes n JOIN contacts c ON c.id = n.contact_id
-       WHERE ${REAL_DATE} AND n.event_date BETWEEN ? AND ? ORDER BY n.event_date, n.id`,
+       WHERE n.user_id = ? AND ${REAL_DATE} AND n.event_date BETWEEN ? AND ? ORDER BY n.event_date, n.id`,
     )
-    .bind(fromIso, toIso)
+    .bind(uid(), fromIso, toIso)
     .all<{ id: number; contact_id: number; kind: string; content: string; event_date: string; name: string }>();
   return results;
 }
 
 export async function deleteNote(id: number) {
-  await db().prepare("DELETE FROM notes WHERE id = ?").bind(id).run();
+  await db().prepare("DELETE FROM notes WHERE id = ? AND user_id = ?").bind(id, uid()).run();
 }
 
 export async function listMessages(contactId: number | null, limit = 100): Promise<Message[]> {
   const stmt =
     contactId === null
-      ? db().prepare("SELECT * FROM messages WHERE contact_id IS NULL ORDER BY id DESC LIMIT ?").bind(limit)
-      : db().prepare("SELECT * FROM messages WHERE contact_id = ? ORDER BY id DESC LIMIT ?").bind(contactId, limit);
+      ? db().prepare("SELECT * FROM messages WHERE user_id = ? AND contact_id IS NULL ORDER BY id DESC LIMIT ?").bind(uid(), limit)
+      : db().prepare("SELECT * FROM messages WHERE user_id = ? AND contact_id = ? ORDER BY id DESC LIMIT ?").bind(uid(), contactId, limit);
   const { results } = await stmt.all<Message>();
   return results.reverse();
 }
 
 export async function addMessage(contactId: number | null, role: "user" | "assistant", content: string, isRead = true, kind = "") {
   return db()
-    .prepare("INSERT INTO messages (contact_id, role, content, is_read, kind) VALUES (?, ?, ?, ?, ?) RETURNING *")
-    .bind(contactId, role, content, isRead ? 1 : 0, kind)
+    // A person's thread only accepts messages when that person belongs to this account.
+    .prepare(
+      `INSERT INTO messages (user_id, contact_id, role, content, is_read, kind)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE ?2 IS NULL OR EXISTS (SELECT 1 FROM contacts WHERE id = ?2 AND user_id = ?1)
+       RETURNING *`,
+    )
+    .bind(uid(), contactId, role, content, isRead ? 1 : 0, kind)
     .first<Message>();
 }
 
 export async function markThreadRead(contactId: number | null) {
   const stmt =
     contactId === null
-      ? db().prepare("UPDATE messages SET is_read = 1 WHERE contact_id IS NULL AND is_read = 0")
-      : db().prepare("UPDATE messages SET is_read = 1 WHERE contact_id = ? AND is_read = 0").bind(contactId);
+      ? db().prepare("UPDATE messages SET is_read = 1 WHERE user_id = ? AND contact_id IS NULL AND is_read = 0").bind(uid())
+      : db().prepare("UPDATE messages SET is_read = 1 WHERE user_id = ? AND contact_id = ? AND is_read = 0").bind(uid(), contactId);
   await stmt.run();
 }
 
 /** Swipe action: mark a conversation unread again by flagging its newest message. */
 export async function markThreadUnread(contactId: number | null) {
   await db()
-    .prepare("UPDATE messages SET is_read = 0 WHERE id = (SELECT id FROM messages WHERE contact_id IS ? ORDER BY id DESC LIMIT 1)")
-    .bind(contactId)
+    .prepare("UPDATE messages SET is_read = 0 WHERE id = (SELECT id FROM messages WHERE user_id = ?1 AND contact_id IS ?2 ORDER BY id DESC LIMIT 1) AND user_id = ?1")
+    .bind(uid(), contactId)
     .run();
 }
 
@@ -330,25 +351,40 @@ export async function listThreads(): Promise<ThreadSummary[]> {
   const { results } = await db()
     .prepare(
       `SELECT m.contact_id, m.content AS last_message, m.role AS last_role, m.created_at AS last_at,
-              (SELECT COUNT(*) FROM messages u WHERE u.is_read = 0 AND u.contact_id IS m.contact_id) AS unread
+              (SELECT COUNT(*) FROM messages u WHERE u.user_id = ?1 AND u.is_read = 0 AND u.contact_id IS m.contact_id) AS unread
        FROM messages m
-       WHERE m.id IN (SELECT MAX(id) FROM messages GROUP BY contact_id)
+       WHERE m.id IN (SELECT MAX(id) FROM messages WHERE user_id = ?1 GROUP BY contact_id)
        ORDER BY m.id DESC`,
     )
+    .bind(uid())
     .all<ThreadSummary>();
   return results;
 }
 
+/** This account's own settings (preferences, caches about their people, private links…). */
 export async function getSetting(key: string): Promise<string | null> {
-  const row = await db().prepare("SELECT value FROM settings WHERE key = ?").bind(key).first<{ value: string }>();
+  const row = await db().prepare("SELECT value FROM user_settings WHERE user_id = ? AND key = ?").bind(uid(), key).first<{ value: string }>();
   return row?.value ?? null;
 }
 
 export async function deleteSetting(key: string) {
-  await db().prepare("DELETE FROM settings WHERE key = ?").bind(key).run();
+  await db().prepare("DELETE FROM user_settings WHERE user_id = ? AND key = ?").bind(uid(), key).run();
 }
 
 export async function setSetting(key: string, value: string) {
+  await db()
+    .prepare("INSERT INTO user_settings (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value")
+    .bind(uid(), key, value)
+    .run();
+}
+
+/** App-wide values shared by every account — ONLY for things with no personal data (sports schedules, web-search
+ *  results, push keys). Personal things always go through getSetting/setSetting. */
+export async function getGlobal(key: string): Promise<string | null> {
+  const row = await db().prepare("SELECT value FROM settings WHERE key = ?").bind(key).first<{ value: string }>();
+  return row?.value ?? null;
+}
+export async function setGlobal(key: string, value: string) {
   await db()
     .prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
     .bind(key, value)
@@ -393,10 +429,10 @@ export async function unreadBotMessagesSince(sinceIso: string) {
     .prepare(
       `SELECT m.id, m.contact_id, m.content, m.created_at, c.name
        FROM messages m LEFT JOIN contacts c ON c.id = m.contact_id
-       WHERE m.role = 'assistant' AND m.is_read = 0 AND m.created_at > ?
+       WHERE m.user_id = ? AND m.role = 'assistant' AND m.is_read = 0 AND m.created_at > ?
        ORDER BY m.id DESC`,
     )
-    .bind(sinceIso)
+    .bind(uid(), sinceIso)
     .all<{ id: number; contact_id: number | null; content: string; created_at: string; name: string | null }>();
   return results;
 }
@@ -404,8 +440,8 @@ export async function unreadBotMessagesSince(sinceIso: string) {
 /** All settings rows whose key starts with `prefix` (e.g. cached summaries "summary:<id>"). */
 export async function getSettingsByPrefix(prefix: string): Promise<Map<string, string>> {
   const { results } = await db()
-    .prepare("SELECT key, value FROM settings WHERE key LIKE ? ESCAPE '\\'")
-    .bind(`${prefix.replace(/[\\%_]/g, (m) => `\\${m}`)}%`)
+    .prepare("SELECT key, value FROM user_settings WHERE user_id = ? AND key LIKE ? ESCAPE '\\'")
+    .bind(uid(), `${prefix.replace(/[\\%_]/g, (m) => `\\${m}`)}%`)
     .all<{ key: string; value: string }>();
   return new Map(results.map((r) => [r.key, r.value]));
 }
@@ -413,7 +449,8 @@ export async function getSettingsByPrefix(prefix: string): Promise<Map<string, s
 /** contact id → id of their newest note (used to know when a summary is out of date). */
 export async function latestNoteIds(): Promise<Map<number, number>> {
   const { results } = await db()
-    .prepare("SELECT contact_id, MAX(id) AS id FROM notes GROUP BY contact_id")
+    .prepare("SELECT contact_id, MAX(id) AS id FROM notes WHERE user_id = ? GROUP BY contact_id")
+    .bind(uid())
     .all<{ contact_id: number; id: number }>();
   return new Map(results.map((r) => [r.contact_id, r.id]));
 }
@@ -423,12 +460,12 @@ export async function upcomingEvents(todayIso: string): Promise<Map<number, { da
   const { results } = await db()
     .prepare(
       `SELECT n.contact_id, n.event_date AS date, n.content FROM notes n
-       WHERE ${REAL_DATE} AND n.event_date >= ?1
+       WHERE n.user_id = ?2 AND ${REAL_DATE} AND n.event_date >= ?1
          AND n.id = (SELECT m.id FROM notes m WHERE m.contact_id = n.contact_id AND m.event_date >= ?1
                      AND m.event_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
                      ORDER BY m.event_date, m.id LIMIT 1)`,
     )
-    .bind(todayIso)
+    .bind(todayIso, uid())
     .all<{ contact_id: number; date: string; content: string }>();
   return new Map(results.map((r) => [r.contact_id, { date: r.date, content: r.content }]));
 }
@@ -436,8 +473,25 @@ export async function upcomingEvents(todayIso: string): Promise<Map<number, { da
 /** contact id → when CRMe last asked a check-in about them, for check-ins since `sinceIso`. */
 export async function recentCheckins(sinceIso: string): Promise<{ contact_id: number; created_at: string }[]> {
   const { results } = await db()
-    .prepare("SELECT contact_id, created_at FROM messages WHERE kind = 'checkin' AND contact_id IS NOT NULL AND created_at > ?")
-    .bind(sinceIso)
+    .prepare("SELECT contact_id, created_at FROM messages WHERE user_id = ? AND kind = 'checkin' AND contact_id IS NOT NULL AND created_at > ?")
+    .bind(uid(), sinceIso)
     .all<{ contact_id: number; created_at: string }>();
   return results;
+}
+
+/** A brand-new account starts with the three original groups (they can rename or delete them in Settings → Groups). */
+export async function seedDefaultGroups() {
+  const me = uid();
+  if ((await db().prepare("SELECT COUNT(*) AS n FROM groups WHERE user_id = ?").bind(me).first<{ n: number }>())?.n) return;
+  await db().batch(
+    [
+      ["Family", "#ff9f0a", 3, 1],
+      ["Inner circle", "#bf5af2", 2, 2],
+      ["Friends", "#30b0c7", 1, 3],
+    ].map(([name, color, perWeek, order]) =>
+      db()
+        .prepare("INSERT INTO groups (user_id, name, color, cadence_days, checkins_per_week, sort_order) VALUES (?, ?, ?, 30, ?, ?)")
+        .bind(me, name, color, perWeek, order),
+    ),
+  );
 }

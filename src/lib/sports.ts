@@ -2,7 +2,7 @@
  * Real sports schedules for "plan ideas": finds the pro teams a person follows (from their interests and notes) and
  * their upcoming games, using ESPN's free public data (no key needed). Cached in the settings table.
  */
-import { getSetting, setSetting } from "./db";
+import { getGlobal, setGlobal } from "./db";
 
 const LEAGUES = [
   { key: "nhl", path: "hockey/nhl", sport: "hockey" },
@@ -67,12 +67,12 @@ const DAY = 86_400_000;
 
 async function cached<T>(key: string, maxAgeMs: number, load: () => Promise<T>): Promise<T | null> {
   try {
-    const hit = JSON.parse((await getSetting(key)) ?? "null") as { at: number; data: T } | null;
+    const hit = JSON.parse((await getGlobal(key)) ?? "null") as { at: number; data: T } | null;
     if (hit && Date.now() - hit.at < maxAgeMs) return hit.data;
   } catch {}
   try {
     const data = await load();
-    await setSetting(key, JSON.stringify({ at: Date.now(), data }));
+    await setGlobal(key, JSON.stringify({ at: Date.now(), data }));
     return data;
   } catch (err) {
     console.error("ESPN fetch failed", key, err);

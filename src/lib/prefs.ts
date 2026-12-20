@@ -1,7 +1,8 @@
 import { db } from "./db";
+import { maybeUser, uid } from "./user";
 
 /**
- * User-editable app settings, stored as key/value rows in the `settings` table.
+ * User-editable app settings, stored per account as key/value rows in the `user_settings` table.
  * Add a new setting here (with its default) and in `validate` below — the Settings screen
  * (src/pages/index.astro) reads/writes them through /api/settings.
  */
@@ -130,8 +131,8 @@ export const windowsText = (ws: Window[]) => ws.map(([a, b]) => `${clock(a)}–$
 
 export async function getPrefs(): Promise<Prefs> {
   const { results } = await db()
-    .prepare(`SELECT key, value FROM settings WHERE key IN (${PREF_KEYS.map(() => "?").join(",")})`)
-    .bind(...PREF_KEYS)
+    .prepare(`SELECT key, value FROM user_settings WHERE user_id = ? AND key IN (${PREF_KEYS.map(() => "?").join(",")})`)
+    .bind(uid(), ...PREF_KEYS)
     .all<{ key: keyof Prefs; value: string }>();
   const prefs: Record<string, unknown> = { ...DEFAULT_PREFS };
   for (const { key, value } of results) {
@@ -147,8 +148,8 @@ export async function savePrefs(patch: Partial<Prefs>) {
   await db().batch(
     entries.map(([k, v]) =>
       db()
-        .prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-        .bind(k, typeof v === "boolean" ? (v ? "1" : "0") : String(v)),
+        .prepare("INSERT INTO user_settings (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value")
+        .bind(uid(), k, typeof v === "boolean" ? (v ? "1" : "0") : String(v)),
     ),
   );
 }
@@ -219,7 +220,7 @@ export function checkinMinute(p: Prefs, isoDate: string): number | null {
   const ok: number[] = [];
   for (let m = 480; m <= 1290; m += 15) if (!drive(m) && windows.some(([a, b]) => m >= a && m < b)) ok.push(m);
   if (!ok.length) return null;
-  return ok[Math.floor(seeded(`checkin:${isoDate}`) * ok.length)];
+  return ok[Math.floor(seeded(`checkin:${isoDate}:${maybeUser()?.id ?? ""}`) * ok.length)];
 }
 
 /**
@@ -232,7 +233,7 @@ export function driveMinutes(p: Prefs, isoDate: string): { slot: "am" | "pm"; mi
     if (!p[`drive_${slot}_on`]) continue;
     const a = p[`drive_${slot}_start`], b = p[`drive_${slot}_end`];
     const span = Math.max(0, Math.floor(((b - a) * 2) / 3 / 15));
-    out.push({ slot, minute: a + Math.floor(seeded(`drive:${slot}:${isoDate}`) * (span + 1)) * 15 });
+    out.push({ slot, minute: a + Math.floor(seeded(`drive:${slot}:${isoDate}:${maybeUser()?.id ?? ""}`) * (span + 1)) * 15 });
   }
   return out;
 }

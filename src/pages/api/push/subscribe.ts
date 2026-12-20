@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { setSetting } from "../../../lib/db";
+import { setGlobal } from "../../../lib/db";
 import { deleteSubscription, saveSubscription, type PushSubscriptionJSON } from "../../../lib/webpush";
 import { json } from "../../../lib/http";
 
@@ -10,7 +10,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     return json({ error: "Invalid subscription" }, 400);
   }
   await saveSubscription(sub, request.headers.get("user-agent") ?? "");
-  await setSetting("app_origin", url.origin); // used as the contact in notification requests
+  await setGlobal("app_origin", url.origin); // used as the contact in notification requests
   return json({ ok: true });
 };
 

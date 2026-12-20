@@ -1,24 +1,29 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import { accountExists } from "../lib/auth";
+import { userCount } from "../lib/auth";
 
-// No account yet → "Create your account". Otherwise → "Log in".
-const creating = !(await accountExists());
+// No accounts yet → "Create your account" (the first one is the admin). Otherwise "Log in", or "Join" with an invite.
+const first = (await userCount()) === 0;
+const invite = (Astro.url.searchParams.get("invite") ?? "").trim().toUpperCase().slice(0, 20);
+const creating = first || Astro.url.searchParams.has("join") || !!invite;
 const error = Astro.url.searchParams.get("error");
 const ERRORS: Record<string, string> = {
-  wrong: "Wrong password — try again.",
-  exists: "An account already exists. Please log in.",
+  wrong: "Wrong email or password — try again.",
+  locked: "Too many tries. Wait 10 minutes and try again.",
+  exists: "There's already an account with that email. Please log in.",
   name: "Please enter your name.",
+  email: "Please enter a valid email address.",
   short: "Password must be at least 8 characters.",
   match: "Passwords don't match.",
+  invite: "That invite code isn't valid or was already used.",
 };
 ---
 <Layout title={creating ? "CRMe · Create account" : "CRMe · Log in"}>
   <!-- First visit on this device? Show the welcome tour first (only once). -->
   <script is:inline>
     try {
-      if (!localStorage.getItem("crme_intro_done") && !location.search.includes("from=welcome")) {
-        location.replace("/welcome");
+      if (!localStorage.getItem("crme_intro_done") && !location.search.includes("from=welcome") && !location.search.includes("invite=")) {
+        location.replace("/welcome" + (location.search.includes("join") ? "?join=1" : ""));
       }
     } catch {}
   </script>
@@ -28,27 +33,39 @@ const ERRORS: Record<string, string> = {
     {creating ? (
       <>
         <h1>Create your account</h1>
-        <p class="sub">Just you — your circles stay private behind this password.</p>
+        <p class="sub">{first ? "You're the first one here — this account will manage the pilot." : "CRMe is in a private pilot. Use the invite code you were given."}</p>
         <form method="post" action="/api/signup" class="card">
+          {!first && <input name="invite" placeholder="Invite code" value={invite} autocapitalize="characters" autocomplete="off" required />}
           <input name="name" placeholder="Your first name" autocomplete="given-name" required />
+          <input type="email" name="email" placeholder="Email" autocomplete="email" required />
           <input name="city" placeholder="City you live in (e.g. Toronto)" autocomplete="address-level2" required />
           <input type="password" name="password" placeholder="Password (8+ characters)" autocomplete="new-password" minlength="8" required />
           <input type="password" name="confirm" placeholder="Confirm password" autocomplete="new-password" minlength="8" required />
+          <input type="hidden" name="tz" id="tz" />
           <button type="submit">Create account</button>
         </form>
+        <p class="fine">Your people and notes are private to your account. To write replies and summaries, CRMe sends the
+          notes involved to an AI service; nothing is used for ads. You can download or delete everything in Settings → Account.</p>
+        {!first && <a class="switch" href="/login?from=welcome">I already have an account</a>}
       </>
     ) : (
       <>
         <h1>Welcome back</h1>
         <p class="sub">Log in to see your circles.</p>
         <form method="post" action="/api/login" class="card">
-          <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required />
+          <input type="email" name="email" placeholder="Email" autocomplete="username" autofocus required />
+          <input type="password" name="password" placeholder="Password" autocomplete="current-password" required />
           <button type="submit">Log in</button>
         </form>
+        <a class="switch" href="/login?join=1&from=welcome">Have an invite code? Create an account</a>
+        <p class="fine">Forgot your password? Ask the person who invited you to reset it.</p>
       </>
     )}
     {error && ERRORS[error] && <p class="err">{ERRORS[error]}</p>}
   </main>
+  <script is:inline>
+    try { var t = document.getElementById("tz"); if (t) t.value = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}
+  </script>
 </Layout>
 <style>
   .logo { border-radius: 18px; box-shadow: 0 6px 18px rgba(10, 92, 255, .25); }
@@ -60,4 +77,6 @@ const ERRORS: Record<string, string> = {
   input + input { border-top: 1px solid var(--line); }
   button { margin: 0; padding: 14px; background: var(--blue); color: #fff; font-weight: 600; font-size: 16px; }
   .err { color: var(--red); margin: 6px 0 0; }
+  .switch { margin-top: 10px; color: var(--blue); text-decoration: none; font-size: 15px; }
+  .fine { color: var(--muted); font-size: 12.5px; max-width: 320px; margin: 8px 0 0; line-height: 1.4; }
 </style>

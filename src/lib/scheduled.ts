@@ -16,6 +16,8 @@ import { testWebSearch } from "./happenings";
 import { type AiEngine, testEngine } from "./ai";
 import { availabilityOn, checkinMinute, driveMinutes, getPrefs, localNow } from "./prefs";
 import { countSubscriptions, sendToAll } from "./webpush";
+import { asUser, type User } from "./user";
+import { db } from "./db";
 
 /**
  * Reminders you asked for ("remind me to call Dan tomorrow") that are due today + birthdays and dated plans happening
@@ -50,6 +52,18 @@ async function timeSensitive(today: string, tomorrow: string, now: Date): Promis
  *     (notify_hour), even on busy days or outside your free time, so you don't miss them.
  */
 export async function runScheduled(now = new Date()) {
+  // Each account in turn, with only its own people, settings and phones. One account failing never stops the others.
+  const { results } = await db().prepare("SELECT id, email, name, is_admin FROM users WHERE disabled = 0 ORDER BY id").all<User>();
+  for (const user of results) {
+    try {
+      await asUser(user, () => runForAccount(now));
+    } catch (err) {
+      console.error("Scheduled job failed for account", user.id, err);
+    }
+  }
+}
+
+async function runForAccount(now: Date) {
   const prefs = await getPrefs();
   const { date, hour, minute } = localNow(prefs.timezone, now);
   const tomorrow = localNow(prefs.timezone, new Date(now.getTime() + 86_400_000)).date;

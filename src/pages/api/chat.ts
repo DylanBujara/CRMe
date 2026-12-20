@@ -16,6 +16,7 @@ import {
 import { clock, getPrefs, localNow } from "../../lib/prefs";
 import { chat, hasAI } from "../../lib/ai";
 import { json } from "../../lib/http";
+import { LimitReached, useQuota } from "../../lib/limits";
 
 /**
  * The user sent a text in a thread.
@@ -58,6 +59,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   let result;
   try {
+    await useQuota("chat"); // daily limit on messages to the bot (each reply is also one AI request)
     result = await chat({
       focus,
       focusNotes,
@@ -70,6 +72,16 @@ export const POST: APIRoute = async ({ request }) => {
       reminderTime: clock(prefs.notify_hour * 60),
     });
   } catch (err) {
+    if (err instanceof LimitReached) {
+      // Over today's limit: still keep what they said as a note, so nothing is lost.
+      if (focus) await addNote(focus.id, "note", text, null);
+      const reply = await addMessage(
+        contactId,
+        "assistant",
+        `You've reached today's limit of ${err.limit} ${err.kind === "chat" ? "messages" : "AI requests"} — it resets tomorrow.${focus ? " I saved what you said as a note 📝" : ""}`,
+      );
+      return json({ messages: [userMessage, reply], changes: { notes: focus ? 1 : 0, newContacts: [] } });
+    }
     console.error("AI chat failed", err);
     const reply = await addMessage(contactId, "assistant", "Sorry, I had trouble thinking just now. Try again in a moment? 🙏");
     return json({ messages: [userMessage, reply], changes: { notes: 0, newContacts: [] } });

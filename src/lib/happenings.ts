@@ -10,20 +10,21 @@
  * Everything is cached in the settings table and never throws (no key / no network = nothing found).
  */
 import { env } from "cloudflare:workers";
-import { getSetting, setSetting, splitInterests } from "./db";
+import { getGlobal, setGlobal, setSetting, splitInterests } from "./db";
 import { getPrefs, localNow } from "./prefs";
+import { useQuota } from "./limits";
 
 const DAY = 86_400_000;
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 
 async function cached<T>(key: string, maxAgeMs: number, load: () => Promise<T>): Promise<T | null> {
   try {
-    const hit = JSON.parse((await getSetting(key)) ?? "null") as { at: number; data: T } | null;
+    const hit = JSON.parse((await getGlobal(key)) ?? "null") as { at: number; data: T } | null;
     if (hit && Date.now() - hit.at < maxAgeMs) return hit.data;
   } catch {}
   try {
     const data = await load();
-    await setSetting(key, JSON.stringify({ at: Date.now(), data }));
+    await setGlobal(key, JSON.stringify({ at: Date.now(), data }));
     return data;
   } catch (err) {
     console.error("happenings fetch failed", key, err);
@@ -221,11 +222,12 @@ export async function webSearch(query: string, topic: "general" | "news" = "gene
   const ck = `tavily:${topic}:${query.toLowerCase().replace(/\s+/g, " ").trim()}`.slice(0, 200);
   if (onlyCached) {
     try {
-      const hit = JSON.parse((await getSetting(ck)) ?? "null") as { at: number; data: WebResult[] } | null;
+      const hit = JSON.parse((await getGlobal(ck)) ?? "null") as { at: number; data: WebResult[] } | null;
       return hit && Date.now() - hit.at < 3 * DAY ? hit.data : [];
     } catch { return []; }
   }
   const load = async () => {
+    await useQuota("web"); // daily web-search limit per account (cached results don't count)
     const res = await fetch("https://api.tavily.com/search", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
@@ -235,7 +237,7 @@ export async function webSearch(query: string, topic: "general" | "news" = "gene
     const d: any = await res.json();
     return ((d?.results ?? []) as any[]).map((r) => ({ title: String(r.title ?? ""), url: String(r.url ?? ""), content: String(r.content ?? "").slice(0, 800) }));
   };
-  if (strict) { const data = await load(); await setSetting(ck, JSON.stringify({ at: Date.now(), data })); return data; }
+  if (strict) { const data = await load(); await setGlobal(ck, JSON.stringify({ at: Date.now(), data })); return data; }
   return (await cached(ck, 3 * DAY, load)) ?? [];
 }
 

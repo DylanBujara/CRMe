@@ -8,7 +8,7 @@ import Layout from "../layouts/Layout.astro";
 <Layout title="Welcome to CRMe">
   <script is:inline>
     try {
-      if (localStorage.getItem("crme_intro_done") && !location.search.includes("tour=1")) location.replace("/login");
+      if (localStorage.getItem("crme_intro_done") && !location.search.includes("tour=1")) location.replace("/login" + (location.search.includes("join") ? "?join=1&from=welcome" : ""));
     } catch {}
   </script>
 
@@ -339,7 +339,7 @@ import Layout from "../layouts/Layout.astro";
 
   function finish() {
     try { localStorage.setItem("crme_intro_done", "1"); } catch {}
-    location.href = "/login?from=welcome";
+    location.href = "/login?from=welcome" + (location.search.includes("join") ? "&join=1" : "");
   }
 
   function fitPhone() {

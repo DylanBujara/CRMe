@@ -139,7 +139,7 @@ import Layout from "../layouts/Layout.astro";
         <button class="link bold" id="settings-done">Done</button>
       </header>
       <div class="set-layout">
-        <nav class="set-nav" id="set-nav" role="tablist" aria-label="Settings sections"><button type="button" class="set-tab" data-pane="about" aria-selected="false">About you</button><button type="button" class="set-tab" data-pane="checkins" aria-selected="false">Check-ins</button><button type="button" class="set-tab" data-pane="ai" aria-selected="false">AI</button><button type="button" class="set-tab" data-pane="groups" aria-selected="false">Groups</button><button type="button" class="set-tab" data-pane="notifications" aria-selected="false">Alerts</button><button type="button" class="set-tab" data-pane="appearance" aria-selected="false">Look</button><button type="button" class="set-tab" data-pane="profile" aria-selected="false">Profile</button><button type="button" class="set-tab" data-pane="account" aria-selected="false">Account</button></nav>
+        <nav class="set-nav" id="set-nav" role="tablist" aria-label="Settings sections"><button type="button" class="set-tab" data-pane="about" aria-selected="false">About you</button><button type="button" class="set-tab" data-pane="checkins" aria-selected="false">Check-ins</button><button type="button" class="set-tab" data-pane="ai" aria-selected="false">AI</button><button type="button" class="set-tab" data-pane="groups" aria-selected="false">Groups</button><button type="button" class="set-tab" data-pane="notifications" aria-selected="false">Alerts</button><button type="button" class="set-tab" data-pane="appearance" aria-selected="false">Look</button><button type="button" class="set-tab" data-pane="profile" aria-selected="false">Profile</button><button type="button" class="set-tab" data-pane="account" aria-selected="false">Account</button><button type="button" class="set-tab admin-only" data-pane="pilot" aria-selected="false" hidden>Pilot</button></nav>
         <div class="set-body" id="set-body">
         <section class="set-pane" data-pane="about" hidden>
         <h3>About you</h3>
@@ -205,8 +205,9 @@ import Layout from "../layouts/Layout.astro";
           <button class="row link-row" id="s-web-test" type="button">Test web search</button>
         </div>
         <p class="foot" id="s-web-result" hidden></p>
-        <p class="foot">Lets CRMe look up real things happening near you — events, markets, games, shows — that fit each person's interests, for plan ideas. Free: make an account at tavily.com, copy your API key (starts with “tvly-”), then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as a Secret named <code>TAVILY_API_KEY</code>. Searches are shared and saved for 3 days, so the free monthly allowance goes a long way.</p>
-        <p class="foot">The AI writes your check-ins, suggested texts and summaries, and remembers what you tell it. <b>Free</b> options run on Cloudflare's free daily allowance. <b>Paid</b> options need a key: on the company's website (console.anthropic.com for Claude, platform.openai.com for ChatGPT) create an API key and add some credit, then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>. The free ChatGPT app/website can't be connected to other apps — “OpenAI gpt-oss” is OpenAI's free model instead. If a choice ever fails, CRMe quietly uses the free Llama.</p>
+        <p class="foot admin-only" hidden>Lets CRMe look up real things happening near you — events, markets, games, shows — that fit each person's interests, for plan ideas. Free: make an account at tavily.com, copy your API key (starts with “tvly-”), then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as a Secret named <code>TAVILY_API_KEY</code>. Searches are shared and saved for 3 days, so the free monthly allowance goes a long way.</p>
+        <p class="foot" id="s-usage-ai"></p>
+        <p class="foot admin-only" hidden>The AI writes your check-ins, suggested texts and summaries, and remembers what you tell it. <b>Free</b> options run on Cloudflare's free daily allowance. <b>Paid</b> options need a key: on the company's website (console.anthropic.com for Claude, platform.openai.com for ChatGPT) create an API key and add some credit, then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>. The free ChatGPT app/website can't be connected to other apps — “OpenAI gpt-oss” is OpenAI's free model instead. If a choice ever fails, CRMe quietly uses the free Llama.</p>
         </section>
         <section class="set-pane" data-pane="groups" hidden>
         <h3>Groups</h3>
@@ -255,12 +256,37 @@ import Layout from "../layouts/Layout.astro";
         </section>
         <section class="set-pane" data-pane="account" hidden>
         <h3>Account</h3>
-        <div class="group">
+        <p class="foot" id="s-whoami"></p>
+        <h4 class="sub-h">Today's usage</h4>
+        <div class="group usage" id="s-usage"></div>
+        <p class="foot">Daily limits keep the pilot free for everyone. They reset every day.</p>
+        <div class="group" style="margin-top:12px">
           <button class="row link-row" type="button" id="s-share-setup">Add from iPhone Contacts<span class="chev">›</span></button>
           <a class="row link-row" href="/api/export" download>Export my data<span class="chev">›</span></a>
           <a class="row link-row" href="/welcome?tour=1">Replay the welcome tour<span class="chev">›</span></a>
         </div>
         <form method="post" action="/api/logout"><button class="danger" type="submit">Log out</button></form>
+        <div class="del-acct" id="s-del-wrap" hidden>
+          <button class="row link-row danger-link" type="button" id="s-del-toggle">Delete my account…</button>
+          <form class="pw" id="s-del-form" hidden>
+            <p class="foot">This permanently deletes your account and everything in it — people, notes, messages and settings. It can't be undone. Export your data first if you want a copy.</p>
+            <input type="password" name="password" placeholder="Your password" autocomplete="current-password" required />
+            <button type="submit" class="danger-btn">Delete everything</button>
+            <p class="pw-msg" id="s-del-msg"></p>
+          </form>
+        </div>
+        </section>
+        <section class="set-pane" data-pane="pilot" hidden>
+        <h3>Pilot</h3>
+        <p class="foot">Only you see this. Invite testers with a one-time code; each gets their own private account. You see counts only — never their people or notes.</p>
+        <h4 class="sub-h">Invite someone</h4>
+        <form class="group invite-new" id="s-inv-form">
+          <input id="s-inv-note" placeholder="Who is it for? (optional)" maxlength="60" />
+          <button type="submit">Make code</button>
+        </form>
+        <div class="group" id="s-invites"></div>
+        <h4 class="sub-h">Testers</h4>
+        <div class="group" id="s-users"></div>
         </section>
         </div>
       </div>
@@ -615,6 +641,29 @@ import Layout from "../layouts/Layout.astro";
   .pw button { padding: 11px; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 600; }
   .pw-msg { margin: 0; font-size: 13px; min-height: 1em; }
   .pw-msg.err { color: var(--red); } .pw-msg.ok { color: var(--green); }
+  /* Account: usage bars, delete; Pilot (admin): invites + testers */
+  .usage .u-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 14px; font-size: 14px; }
+  .usage .u-row + .u-row { border-top: 1px solid var(--line); }
+  .usage .u-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .usage .u-bar i { display: block; height: 100%; background: var(--blue); border-radius: 3px; }
+  .usage .u-bar i.full { background: var(--red); }
+  .usage .u-n { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .del-acct { margin-top: 18px; background: var(--panel); border-radius: 12px; overflow: hidden; }
+  .danger-link { color: var(--red) !important; width: 100%; text-align: left; }
+  .pw .danger-btn { background: var(--red); }
+  .invite-new { display: flex; gap: 8px; padding: 8px; }
+  .invite-new input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--bg); font-size: 16px; }
+  .invite-new button { padding: 9px 14px; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 600; }
+  .p-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px 10px; padding: 10px 14px; font-size: 14px; align-items: center; }
+  .p-row + .p-row { border-top: 1px solid var(--line); }
+  .p-row b { font-weight: 600; overflow-wrap: anywhere; }
+  .p-row .p-sub { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .p-row .p-acts { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  .p-row .p-acts:empty { display: none; }
+  .set-tab[hidden], .set-pane .foot[hidden] { display: none !important; }
+  .p-row .p-acts button { font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--bg); color: var(--blue); }
+  .p-row .p-acts button.red { color: var(--red); }
+  .p-empty { padding: 12px 14px; color: var(--muted); font-size: 14px; }
   .toast { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px); background: color-mix(in srgb, var(--text) 85%, transparent); color: var(--bg); padding: 9px 16px; border-radius: 20px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   /* ───────── Contacts import + call/text ───────── */
@@ -1957,7 +2006,9 @@ import Layout from "../layouts/Layout.astro";
   ];
   function renderAi() {
     const sel = prefs?.ai_provider || "auto";
-    $("s-ai-list").innerHTML = AI_OPTS.map((o) => {
+    // Testers only get the free engines (paid ones would bill the owner's keys)
+    const opts = isAdmin ? AI_OPTS : AI_OPTS.filter((o) => o.tag !== "Paid").map((o) => (o.id === "auto" ? { ...o, desc: "The free Llama — a solid everyday choice." } : o));
+    $("s-ai-list").innerHTML = opts.map((o) => {
       const needsKey = !!o.key && !aiInfo.ready[o.id];
       const badge = o.tag === "Paid" ? (needsKey ? "Needs key" : "Key added ✓") : o.tag;
       return `<button type="button" class="ai-opt" role="radio" aria-checked="${o.id === sel}" data-ai="${o.id}">
@@ -2030,9 +2081,93 @@ import Layout from "../layouts/Layout.astro";
     $("s-quotas").querySelectorAll<HTMLInputElement>("input").forEach((i) => (i.disabled = !p.nudges_enabled));
   }
 
+  // ── Account: who's signed in, today's usage vs the daily limits, delete account; Pilot pane for the admin ──
+  type Usage = Record<"ai" | "chat" | "web" | "voice", { used: number; limit: number }>;
+  let isAdmin = false;
+  const USAGE_NAMES = { chat: "Messages to CRMe", ai: "AI requests (all features)", web: "Web searches", voice: "Voice recordings" };
+  function renderAccount(email: string, usage: Usage) {
+    $("s-whoami").textContent = `Signed in as ${email}${isAdmin ? " · admin" : ""}`;
+    $("s-usage").innerHTML = (Object.keys(USAGE_NAMES) as (keyof Usage)[]).map((k) => {
+      const u = usage[k], pct = Math.min(100, (u.used / Math.max(1, u.limit)) * 100);
+      return `<div class="u-row"><span>${USAGE_NAMES[k]}</span><span class="u-n">${u.used} / ${u.limit}</span>
+        <span class="u-bar"><i class="${pct >= 100 ? "full" : ""}" style="width:${pct}%"></i></span></div>`;
+    }).join("");
+    $("s-usage-ai").textContent = `Today: ${usage.ai.used} of ${usage.ai.limit} AI requests used. If the limit is reached, CRMe keeps working with simpler built-in text until tomorrow.`;
+    document.querySelectorAll<HTMLElement>(".admin-only").forEach((el) => (el.hidden = !isAdmin));
+    $("s-del-wrap").hidden = isAdmin;
+    if (isAdmin) loadPilot();
+  }
+  $("s-del-toggle").addEventListener("click", () => { $("s-del-form").hidden = !$("s-del-form").hidden; });
+  $("s-del-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement, msg = $("s-del-msg");
+    if (!confirm("Delete your CRMe account and everything in it? This can't be undone.")) return;
+    try {
+      const r = await api<{ ok?: boolean; error?: string }>("/api/account/delete", { method: "POST", body: JSON.stringify({ password: (f.elements.namedItem("password") as HTMLInputElement).value }) });
+      if (!r.ok) throw new Error(r.error);
+      location.href = "/login";
+    } catch (err) {
+      msg.className = "pw-msg err";
+      msg.textContent = (err as Error).message || "Couldn't delete — try again.";
+    }
+  });
+
+  async function loadPilot() {
+    const [inv, us] = await Promise.all([
+      api<{ invites: { code: string; note: string; created_at: string; used_at: string | null; used_by_name: string | null }[] }>("/api/admin/invites"),
+      api<{ users: { id: number; name: string; email: string; is_admin: number; disabled: number; people: number; messages: number; ai_today: number; web_today: number; last_active: string | null }[] }>("/api/admin/users"),
+    ]);
+    $("s-invites").innerHTML = inv.invites.length ? inv.invites.map((i) => `<div class="p-row">
+        <b>${esc(i.code)}</b>
+        <span class="p-sub">${i.used_at ? `Used by ${esc(i.used_by_name ?? "a deleted account")}` : "Not used yet"}${i.note ? ` · ${esc(i.note)}` : ""}</span>
+        <span class="p-acts">${i.used_at ? "" : `<button type="button" data-copy="${esc(i.code)}">Copy link</button><button type="button" class="red" data-cancel="${esc(i.code)}">Cancel</button>`}</span>
+      </div>`).join("") : `<div class="p-empty">No invite codes yet.</div>`;
+    $("s-users").innerHTML = us.users.map((u) => `<div class="p-row">
+        <b>${esc(u.name || "—")}${u.is_admin ? " (you)" : ""}${u.disabled ? " · off" : ""}</b>
+        <span class="p-sub">${esc(u.email)} · ${u.people} people · ${u.messages} messages · today ${u.ai_today} AI / ${u.web_today} web${u.last_active ? ` · active ${esc(u.last_active.slice(0, 10))}` : ""}</span>
+        <span class="p-acts">${u.is_admin ? "" : `<button type="button" data-reset="${u.id}">Reset password</button><button type="button" class="${u.disabled ? "" : "red"}" data-toggle="${u.id}" data-on="${u.disabled ? 0 : 1}">${u.disabled ? "Turn on" : "Turn off"}</button>`}</span>
+      </div>`).join("");
+  }
+  $("s-inv-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const note = ($("s-inv-note") as HTMLInputElement).value;
+    const r = await api<{ code: string }>("/api/admin/invites", { method: "POST", body: JSON.stringify({ note }) });
+    ($("s-inv-note") as HTMLInputElement).value = "";
+    await copyInvite(r.code);
+    loadPilot();
+  });
+  async function copyInvite(code: string) {
+    const link = `${location.origin}/login?invite=${encodeURIComponent(code)}`;
+    try { await navigator.clipboard.writeText(`Join the CRMe pilot: ${link} (invite code ${code})`); toast(`Invite ${code} copied`); }
+    catch { prompt("Send this invite link:", link); }
+  }
+  $("s-invites").addEventListener("click", async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("button");
+    if (b?.dataset.copy) copyInvite(b.dataset.copy);
+    if (b?.dataset.cancel && confirm(`Cancel invite ${b.dataset.cancel}?`)) {
+      await api("/api/admin/invites", { method: "DELETE", body: JSON.stringify({ code: b.dataset.cancel }) });
+      loadPilot();
+    }
+  });
+  $("s-users").addEventListener("click", async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("button");
+    if (b?.dataset.reset && confirm("Make a temporary password for this tester? They'll be logged out everywhere.")) {
+      const r = await api<{ password: string }>("/api/admin/users", { method: "PATCH", body: JSON.stringify({ id: Number(b.dataset.reset), action: "reset_password" }) });
+      prompt("Temporary password — send it to them (they can change it in Settings → Profile):", r.password);
+    }
+    if (b?.dataset.toggle) {
+      const off = b.dataset.on === "1";
+      if (off && !confirm("Turn off this account? They'll be logged out and can't log in until you turn it back on. Their data is kept.")) return;
+      await api("/api/admin/users", { method: "PATCH", body: JSON.stringify({ id: Number(b.dataset.toggle), action: off ? "disable" : "enable" }) });
+      loadPilot();
+    }
+  });
+
   async function loadSettings() {
-    const d = await api<{ prefs: Prefs; name: string; push: { publicKey: string; devices: number }; ai: AiInfo }>("/api/settings");
+    const d = await api<{ prefs: Prefs; name: string; email: string; isAdmin: boolean; usage: Usage; push: { publicKey: string; devices: number }; ai: AiInfo }>("/api/settings");
     aiInfo = d.ai;
+    isAdmin = d.isAdmin;
+    renderAccount(d.email, d.usage);
     prefs = d.prefs;
     pushKey = d.push.publicKey;
     pushDevices = d.push.devices;

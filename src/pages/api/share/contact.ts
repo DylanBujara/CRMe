@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
 import { findGroupByName } from "../../../lib/db";
 import { importContacts, type IncomingContact } from "../../../lib/importer";
-import { checkShareKey } from "../../../lib/share";
+import { userForKey } from "../../../lib/share";
+import { asUser } from "../../../lib/user";
 import { parseVCards } from "../../../lib/vcard";
 
 const text = (body: string, status = 200) =>
@@ -14,9 +15,14 @@ const text = (body: string, status = 200) =>
  * Public route (no login cookie in Shortcuts) — protected by the private share key instead.
  */
 export const POST: APIRoute = async ({ request, url }) => {
-  if (!(await checkShareKey(url.searchParams.get("key")))) {
+  const user = await userForKey("share_key", url.searchParams.get("key"));
+  if (!user) {
     return text("This Add to CRMe shortcut isn't connected. In CRMe open Settings → Add from iPhone Contacts and copy the new link.", 401);
   }
+  return asUser(user, () => receive(request));
+};
+
+async function receive(request: Request): Promise<Response> {
   const type = request.headers.get("content-type") ?? "";
   let people: IncomingContact[] = [];
   try {
@@ -45,4 +51,4 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (updated.length) parts.push(`📝 Updated ${updated.join(", ")}.`);
   if (unchanged.length) parts.push(`👍 ${unchanged.join(", ")} ${unchanged.length === 1 ? "is" : "are"} already in CRMe.`);
   return text(parts.join(" "));
-};
+}

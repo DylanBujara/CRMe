@@ -1,3 +1,4 @@
+import { uid } from "./user";
 import {
   type Contact,
   type Note,
@@ -23,7 +24,8 @@ const EMOJI = /\p{Extended_Pictographic}/u;
  */
 export async function learnWritingStyle(): Promise<WritingStyle & { version: number }> {
   const { results } = await db()
-    .prepare("SELECT id, content FROM messages WHERE role = 'user' ORDER BY id DESC LIMIT 80")
+    .prepare("SELECT id, content FROM messages WHERE user_id = ? AND role = 'user' ORDER BY id DESC LIMIT 80")
+    .bind(uid())
     .all<{ id: number; content: string }>();
   const sent: string[] = [];
   const typed: string[] = [];

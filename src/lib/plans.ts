@@ -81,8 +81,9 @@ async function webIdea(c: Contact, prefs: Prefs, today: string, mode: "full" | "
   const results = (await Promise.all(webQueries(c.interests, prefs.home_city, month).map((q) => webSearch(q).catch(() => [])))).flat();
   const seen = new Set<string>();
   const unique = results.filter((r) => r.url && !seen.has(r.url) && seen.add(r.url));
-  const pick = await pickWebIdea(c, prefs.home_city, today, unique).catch((err) => { console.error("pickWebIdea failed", err); return null; });
-  await setSetting(ck, JSON.stringify({ at: Date.now(), sig, pick }));
+  let failed = false;
+  const pick = await pickWebIdea(c, prefs.home_city, today, unique).catch((err) => { console.error("pickWebIdea failed", err); failed = true; return null; });
+  if (!failed) await setSetting(ck, JSON.stringify({ at: Date.now(), sig, pick })); // don't remember "nothing" after an error / daily limit
   return pick;
 }
 

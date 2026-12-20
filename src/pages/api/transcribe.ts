@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { json } from "../../lib/http";
+import { LimitReached, useQuota } from "../../lib/limits";
 
 /**
  * 🎤 Voice to text: the chat's mic button records your voice (any browser, including the iPhone home-screen app,
@@ -14,6 +15,13 @@ export const POST: APIRoute = async ({ request }) => {
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length < 500) return json({ text: "" }); // nothing recorded
   if (bytes.length > MAX_BYTES) return json({ error: "That recording is too long — try a shorter one." }, 413);
+
+  try {
+    await useQuota("voice");
+  } catch (err) {
+    if (err instanceof LimitReached) return json({ error: `You've used today's ${err.limit} voice recordings — typing still works, and it resets tomorrow.` }, 429);
+    throw err;
+  }
 
   let text = "";
   try {
