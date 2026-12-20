@@ -12,8 +12,10 @@ app in a working, deployed-ready state.
   colour = the filtered group, else their first group, else grey. **Follow-up goal is per person and chosen by the owner** (migration 0007:
   `contacts.follow_up_goal`, NULL = not chosen; 0006's `follow_up_days` defaulted to 10 and is NOT USED). People with no
   goal are NOT on the circle: they wait in a column against the right edge (`#waiting`, `renderWaiting`, dashed grey
-  ring, "Set goal"); tapping opens their chat. The rolodex dial under the chat header (`#fu-bar`, "Follow-up dial"
-  script section: "—" then 1–30, 45, 60, 90, 120, 180, 365; bar is tinted yellow while on "—") saves via PUT
+  ring, "Set goal"); tapping opens their chat. The chat header has two small wheels beside the picture: LEFT = follow-up goal, a tiny
+  vertical number drum in a ring (`#fu-bar.mini` > `#fu-wheel`, "Follow-up dial" script section, scrollTop / FU_W=18:
+  "—" then 1–30, 45, 60, 90, 120, 180, 365; dashed yellow "set goal" while on "—"); RIGHT = days since last contact
+  (`#since-ring`, `renderSince`, fills toward the goal in the staleness colour, like `daysBadge`). The left wheel saves via PUT
   `/api/contacts/[id]` `{follow_up_goal}` and moves them onto the circle (back to "—" moves them out). `goalOf()` in
   db.ts (30 if unset) feeds nudges/AI. Ring colour = `staleness(c, follow_up_goal)` vs their goal: green < goal ≤
   yellow < 1.5× ≤ orange < 2× ≤ red; grey = no goal. `groups.cadence_days` is NO LONGER USED.
@@ -82,7 +84,15 @@ app in a working, deployed-ready state.
   `sendSampleCheckin`), or set the `send_sample_push` setting to any value in the prod DB and the next hourly run sends
   one and deletes the flag (use this when the owner asks you to "send me a test check-in").
 - **Plan ideas** (the app's main goal: get people together): `src/lib/plans.ts` `planIdea(contact, notes, prefs, today)`
-  picks the best reason to meet in the next ~10 days → `{headline, context, kind, key}`: a VISIT (dated note matching
+  picks the best reason to meet in the next ~10 days → `{headline, context, kind, key, invite}` (invite = template
+  text when there's no AI). Every idea names a REAL thing — never a vague "the game". Order: visit (+game) → game →
+  their own dated note → a show in the owner's city (`happenings.ts` `cityEvents`/`matchEvent`, Ticketmaster, ONLY if
+  the optional free secret `TICKETMASTER_API_KEY` is set) → a movie (`currentMovies`/`matchMovie`, TMDB, only with
+  `TMDB_API_KEY`) → a holiday within 7 days (`upcomingHolidays`, built-in CA/US list picked from the timezone;
+  far-away people only get "send a note" holidays) → casual. Sports (sports.ts) also covers European soccer
+  (EPL, Championship, Scottish Prem, La Liga, Bundesliga, Serie A, Ligue 1 — soccer schedules need `?fixture=true`; club
+  names only count when a soccer word is present) and UFC cards (`upcomingFights`, `espn_ufc` cache); someone who
+  just "loves hockey" gets the owner's city team (`sportsIn` + `localTeams`). Details:: a VISIT (dated note matching
   "in town / coming home / visiting…") + a game during it (`visit+game`), a visit alone, their TEAM'S GAME
   (`src/lib/sports.ts`: teams found in interests/notes via ESPN's free public API `site.api.espn.com` — NHL/NBA/NFL/MLB/
   MLS; team lists cached 14 days `espn_teams:*`, schedules 12 h `espn_sched:*`; everyday-word team names need a sport
@@ -202,6 +212,7 @@ src/lib/vcard.ts               .vcf contact card reader (used in the browser and
 src/lib/importer.ts            add people without duplicates (import + share Shortcut)
 src/lib/share.ts               private key for the iPhone "Add to CRMe" Shortcut
 src/lib/suggest.ts             suggested texts (AI + templates, cached per person, learns writing style)
+src/lib/sports.ts / happenings.ts   real games (ESPN), holidays, shows, movies for plan ideas (plans.ts)
 src/lib/summaries.ts           one-line "what's going on" summaries for the conversation list
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
 src/worker.ts                  Worker entry: fetch = Astro, scheduled = hourly job
@@ -251,6 +262,8 @@ Never drop tables or delete owner data without explicit confirmation — this is
 Workers & Pages → `crme` → Settings → Variables and Secrets:
 - `ANTHROPIC_API_KEY` — OPTIONAL, from console.anthropic.com (paid). If set, Claude replaces the free AI.
 - `OPENAI_API_KEY` — OPTIONAL, from platform.openai.com (paid). Used only if Settings → AI = ChatGPT.
+- `TICKETMASTER_API_KEY` — OPTIONAL, free (developer.ticketmaster.com): concerts/shows in the owner's city for plan ideas
+- `TMDB_API_KEY` — OPTIONAL, free (themoviedb.org → Settings → API): movies in theatres for plan ideas
 - `APP_PASSWORD` — OPTIONAL legacy login password (the owner normally creates an account in the app instead)
 When you add a new secret, also add it to the `Cloudflare.Env` interface in `src/env.d.ts`.
 

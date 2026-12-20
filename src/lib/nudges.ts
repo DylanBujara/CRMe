@@ -126,7 +126,7 @@ async function pickPeople(
       // A real reason to get together soon (they're visiting / their team plays) beats a plain check-in
       const notes = await listNotes(c.id, 25);
       const idea = await planIdea(c, notes, prefs, today).catch(() => null);
-      if (idea && idea.kind !== "casual" && idea.kind !== "event" && !askedPlans.has(`asked_plan:${idea.key}`) && plansLeft > 0) {
+      if (idea && !["casual", "event"].includes(idea.kind) && !askedPlans.has(`asked_plan:${idea.key}`) && plansLeft > 0) {
         scored.push({ contact: c, score: 850 + Math.min(40, since / goal), kind: "plan", plan: idea,
           reason: `MAKE A PLAN: ${idea.context}\nNudge the user to invite ${c.name.split(/\s+/)[0]} — lead with the plan (who, what, when), e.g. "${idea.headline}". End by offering the ready-made text in the chat.` });
       } else if (ids.length || since >= goal) {

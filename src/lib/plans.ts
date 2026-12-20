@@ -1,20 +1,27 @@
 /**
  * Plan ideas: turn what CRMe knows about a person into a concrete reason to get together soon.
  *   • a visit — "Blair's in town Thursday" (a dated note in the next 10 days that sounds like a visit)
- *   • a game — their team plays soon (real schedule from ESPN, see sports.ts)
+ *   • a game — their team plays soon (real schedules from ESPN: NHL/NBA/NFL/MLB/MLS, European soccer, UFC cards;
+ *     "loves hockey" with no team named → your city's team), see sports.ts
+ *   • something of theirs coming up (a dated note), a concert/show in your city that fits their interests, a movie
+ *     they'd like, a holiday (Boxing Day, New Year's Eve…) — see happenings.ts
  *   • otherwise a low-key hangout on a day you're free, picked from their interests (beer, coffee, golf…)
+ * Every idea names a real thing (never a vague "the game").
  * Used by suggested texts (the green "To <name>" box), check-ins and push notifications.
  */
 import { type Contact, type Note, isoDate } from "./db";
 import { availabilityOn, type Prefs } from "./prefs";
-import { teamsIn, upcomingGames, type Game } from "./sports";
+import { teamsIn, upcomingGames, sportsIn, localTeams, upcomingFights, type Game, type Team } from "./sports";
+import { upcomingHolidays, cityEvents, matchEvent, currentMovies, matchMovie } from "./happenings";
 
 export interface PlanIdea {
   /** Short line shown above the green box / in a check-in, e.g. "Blair's in town Thu · Bruins play 7pm". */
   headline: string;
   /** Plain-English facts for the AI to write the invite from. */
   context: string;
-  kind: "visit+game" | "visit" | "game" | "event" | "casual";
+  kind: "visit+game" | "visit" | "game" | "event" | "show" | "movie" | "holiday" | "casual";
+  /** A ready-to-send casual invite (used when the AI isn't available). */
+  invite: string;
   /** Stable id of the hook, so check-ins don't repeat the same idea. */
   key: string;
   date: string | null;
@@ -43,7 +50,7 @@ export function activityFor(c: Contact, notes: Note[]): string {
     [/\b(cook(ing)?|foodie|restaurant|sushi|tacos|bbq|pizza)/, "dinner"], [/\b(video ?games?|gaming|xbox|playstation|ps5|nintendo)/, "a game night"],
     [/\b(board games?)/, "a board game night"], [/\b(movie|film|cinema)/, "a movie"], [/\b(concert|music|band|gig)/, "a show"],
     [/\b(fish(ing)?)/, "some fishing"], [/\b(ski(ing)?|snowboard)/, "a ski day"], [/\b(tennis|pickleball|padel)/, "a game of pickleball"],
-    [/\b(hockey|nhl|basketball|nba|football|nfl|baseball|mlb|soccer|sports)/, "a beer and the game"],
+    [/\b(hockey|nhl|basketball|nba|football|nfl|baseball|mlb|soccer|ufc|mma|sports)/, "a beer at a sports bar"],
   ];
   for (const [re, what] of pick) if (re.test(t)) return what;
   return /\b(mom|dad|mother|father|grand(ma|pa|mother|father)|aunt|uncle|parent)/i.test(c.relationship) ? "a coffee" : "a beer or a coffee";
@@ -58,6 +65,7 @@ const sameCity = (a: string, b: string) => a.toLowerCase().replace(/[^a-z]/g, ""
 export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: string): Promise<PlanIdea> {
   const first = c.name.split(/\s+/)[0];
   const home = prefs.home_city ?? "";
+  const tz = prefs.timezone || "UTC";
   // Lives somewhere else → plans are a call, or something for when they visit
   const far = !!(c.city && home && !sameCity(c.city, home));
   const where = far ? `${first} lives in ${c.city} (the user lives in ${home}), so meeting in person needs a visit — otherwise suggest a call/FaceTime.` : "";
@@ -65,22 +73,42 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
   const upcoming = notes.filter((n) => n.kind !== "reminder" && isoDate(n.event_date) && n.event_date! >= today && n.event_date! <= horizon)
     .sort((a, b) => a.event_date!.localeCompare(b.event_date!));
   const visit = upcoming.find((n) => VISIT.test(n.content));
+  const notesText = notes.slice(0, 25).map((n) => n.content).join("\n");
+  const about = `${c.interests}\n${notesText}`;
+  const ok = (date: string) => availabilityOn(prefs, date) !== 0;
 
+  // Real games: teams they name; else their sport's team in the user's city; plus UFC cards
   let games: Game[] = [];
   try {
-    const teams = await teamsIn(`${c.interests}\n${notes.slice(0, 25).map((n) => n.content).join("\n")}`);
-    for (const t of teams) games.push(...(await upcomingGames(t, prefs.timezone, 10)));
-    games = games.filter((g) => g.localDate >= today && availabilityOn(prefs, g.localDate) !== 0).sort((a, b) => a.date.localeCompare(b.date));
+    let teams: Team[] = await teamsIn(about);
+    const sports = sportsIn(c.interests);
+    for (const sp of sports) {
+      if (!teams.some((t) => ({ nhl: "hockey", nba: "basketball", nfl: "football", mlb: "baseball" } as Record<string, string>)[t.league] === sp || (sp === "soccer" && !["nhl", "nba", "nfl", "mlb"].includes(t.league)))) {
+        teams = [...teams, ...(await localTeams(sp, far ? c.city : home)).slice(0, 1)];
+      }
+    }
+    for (const t of teams.slice(0, 4)) games.push(...(await upcomingGames(t, tz, 10)));
+    if (/\b(ufc|mma)\b/i.test(about)) games.push(...(await upcomingFights(tz, 10)));
+    games = games.filter((g) => g.localDate >= today && ok(g.localDate)).sort((a, b) => a.date.localeCompare(b.date));
   } catch (err) {
     console.error("planIdea: sports lookup failed", err);
   }
-  const gameLine = (g: Game) => `${g.team.name} ${g.home ? "vs" : "at"} ${g.opponent} ${dayLabel(g.localDate, today)} ${g.localTime}`;
+  const gameName = (g: Game) => g.title ?? `${g.team.name} ${g.home ? "vs" : "at"} ${g.opponent}`;
+  const gameLine = (g: Game) => `${gameName(g)} ${dayLabel(g.localDate, today)} ${g.localTime}`;
+  const local = (g: Game) => !!(home && g.venueCity && sameCity(g.venueCity, home));
   const gameFact = (g: Game) => {
-    const local = !!(home && g.venueCity && sameCity(g.venueCity, home));
-    return `${first} follows the ${g.team.full}. They play ${g.home ? "at home vs" : "away at"} ${g.opponent} on ${g.localDate} (${dayLabel(g.localDate, today)}) at ${g.localTime} (user's time)${g.venueCity ? `, in ${g.venueCity}` : ""}. ` +
-      (local ? `The game is in the user's city — suggest going to it together, or watching at a bar.` : far ? `Suggest texting or calling during the game, or watching it together if they're visiting.` : `Suggest watching it together at a bar or someone's place.`) +
+    const who = g.title ? `${first} is into UFC. ${g.title} is on ${g.localDate}` : `${first} follows ${g.team.full}. They play ${g.home ? "at home vs" : "away at"} ${g.opponent} on ${g.localDate}`;
+    const morning = /am$/.test(g.localTime) && !/^(11|12)/.test(g.localTime);
+    return `${who} (${dayLabel(g.localDate, today)}) at ${g.localTime} (user's time)${g.venueCity ? `, in ${g.venueCity}` : ""}. ` +
+      (local(g) ? `It's in the user's city — suggest going to it together, or watching at a bar.`
+        : far ? `Suggest texting during it, or watching it together if they're visiting.`
+        : morning ? `It's on in the morning here — suggest watching it at a pub over breakfast.`
+        : g.title ? `Suggest watching the fights together at a bar or someone's place.` : `Suggest watching it together at a bar or someone's place.`) +
       (where ? ` ${where}` : "");
   };
+  const gameInvite = (g: Game) => local(g)
+    ? `${gameName(g)} ${dayLabel(g.localDate, today)} at ${g.localTime}, wanna go?`
+    : `${gameName(g)} ${dayLabel(g.localDate, today)} at ${g.localTime}, wanna watch it together${/am$/.test(g.localTime) ? " over breakfast" : " over a beer"}?`;
 
   if (visit) {
     const vDay = visit.event_date!;
@@ -89,23 +117,61 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
     const visitFact = `Visit: "${visit.content}" on ${vDay} (${dayLabel(vDay, today)}). Suggest locking in a plan to see ${first} while they're around.`;
     if (g) {
       return { kind: "visit+game", key: `visit:${visit.id}`, date: vDay,
-        headline: `${first}'s in town ${dayLabel(vDay, today)} · ${g.team.name} play ${dayLabel(g.localDate, today)} ${g.localTime}`,
-        context: `${visitFact}\n${gameFact(g)}` };
+        headline: `${first}'s in town ${dayLabel(vDay, today)} · ${gameLine(g)}`,
+        context: `${visitFact}\n${gameFact(g)}`,
+        invite: `you're in town ${dayLabel(vDay, today)} right? ${gameInvite(g)}` };
     }
+    const what = activityFor(c, notes);
     return { kind: "visit", key: `visit:${visit.id}`, date: vDay,
-      headline: `${first}'s in town ${dayLabel(vDay, today)} — make a plan (${activityFor(c, notes)}?)`,
-      context: `${visitFact}\nA good low-key plan given their interests: ${activityFor(c, notes)}.` };
+      headline: `${first}'s in town ${dayLabel(vDay, today)} — make a plan (${what}?)`,
+      context: `${visitFact}\nA good low-key plan given their interests: ${what}.`,
+      invite: `${first}! you're in town ${dayLabel(vDay, today)} right? let's grab ${what.replace(/^a /, "")}` };
   }
   const g = games.find((x) => diff(today, x.localDate) <= 7);
   if (g && !far) {
-    return { kind: "game", key: `game:${g.team.league}:${g.team.id}:${g.localDate}`, date: g.localDate,
-      headline: `${gameLine(g)} — watch it with ${first}?`, context: gameFact(g) };
+    return { kind: "game", key: `game:${g.team.league}:${g.team.id}:${g.localDate}:${g.name}`.slice(0, 120), date: g.localDate,
+      headline: `${gameLine(g)} — ${local(g) ? "go" : "watch it"} with ${first}?`, context: gameFact(g), invite: gameInvite(g) };
   }
   const ev = upcoming[0];
   if (ev) {
     return { kind: "event", key: `event:${ev.id}`, date: ev.event_date,
       headline: `${first}: “${ev.content.replace(/[.!]+$/, "").slice(0, 50)}” ${dayLabel(ev.event_date!, today)}`,
-      context: `Coming up for ${first} on ${ev.event_date} (${dayLabel(ev.event_date!, today)}): "${ev.content}". Suggest reaching out around it, or a plan to celebrate / catch up after.` };
+      context: `Coming up for ${first} on ${ev.event_date} (${dayLabel(ev.event_date!, today)}): "${ev.content}". Suggest reaching out around it, or a plan to celebrate / catch up after.`,
+      invite: `hey ${first}, ${ev.content.replace(/[.!]+$/, "").toLowerCase()} ${dayLabel(ev.event_date!, today)} right? how are you feeling about it?` };
+  }
+  if (!far) {
+    // A concert / comedy show / festival in the user's city that fits their interests
+    const shows = await cityEvents(home, today).catch(() => []);
+    const show = matchEvent(shows.filter((e) => ok(e.date)), c.interests, notesText, today, horizon);
+    if (show) {
+      const when = `${dayLabel(show.date, today)}${show.time ? ` ${show.time}` : ""}`;
+      return { kind: "show", key: `show:${show.name}:${show.date}`.slice(0, 120), date: show.date,
+        headline: `${show.name} ${when}${show.venue ? ` at ${show.venue}` : ""} — go with ${first}?`,
+        context: `${show.name} (${show.kind || "live event"}) is on ${show.date} (${when}${show.venue ? `, at ${show.venue}` : ""}) in ${home}. It fits ${first}'s interests (${c.interests}). Suggest going together.`,
+        invite: `${show.name} is on ${when}${show.venue ? ` at ${show.venue}` : ""}, wanna go?` };
+    }
+    // A movie they'd like
+    const movie = matchMovie(await currentMovies(tz, today).catch(() => []), c.interests, notesText);
+    if (movie) {
+      let day: string | null = null;
+      for (let i = 0; i <= 7 && !day; i++) { const d = addDays(today, i); if (d >= movie.date && availabilityOn(prefs, d) === 2) day = d; }
+      const out = movie.date > today ? `opens ${dayLabel(movie.date, today)}` : "is in theatres";
+      return { kind: "movie", key: `movie:${movie.title}`.slice(0, 120), date: day ?? movie.date,
+        headline: `“${movie.title}” ${out} — see it with ${first}${day ? ` ${dayLabel(day, today)}` : ""}?`,
+        context: `The movie "${movie.title}" (${movie.genres.join(", ") || "new release"}) ${out} (released ${movie.date}). ${first} likes movies (${c.interests}). Suggest seeing it together${day ? ` on ${day} (${dayLabel(day, today)}), a day the user is free` : ""}.`,
+        invite: `have you seen ${movie.title} yet? wanna go${day ? ` ${dayLabel(day, today)}` : ""}?` };
+    }
+  }
+  // A holiday coming up (Boxing Day, New Year's Eve, Canada Day…)
+  // (far away → only the "send a note" kind; a hangout holiday isn't much use across the country)
+  const hol = upcomingHolidays(today, tz, 7, c.relationship).find((h) => !far || h.type === "greet");
+  if (hol) {
+    const when = dayLabel(hol.date, today);
+    const greet = hol.type === "greet" || far;
+    return { kind: "holiday", key: `holiday:${hol.name}:${hol.date}`, date: hol.date,
+      headline: greet ? `${hol.name} ${when} — send ${first} a note${far ? " or FaceTime" : ""}` : `${hol.name} ${when} — ${hol.idea} with ${first}?`.replace(/^the /, ""),
+      context: `${hol.name} is on ${hol.date} (${when}). Typical idea: ${hol.idea}. ${greet ? `Suggest a warm, personal message${far ? " or a FaceTime" : ""} for it.` : `Suggest getting together for it.`}${where ? ` ${where}` : ""}`,
+      invite: greet ? `${/^(Christmas|Easter|Thanksgiving|New Year's Day)$/.test(hol.name) ? `happy ${hol.name.replace("Christmas", "holidays").replace("New Year's Day", "new year")}` : `happy ${hol.name.replace(/^the /, "")}`} ${first}! hope you're doing well` : `${first} what are you up to for ${hol.name}? ${hol.idea}?` };
   }
   // Nothing special: suggest a low-key hangout on the next day the user is free (prefer "Free" days, then "Some time").
   let free: string | null = null;
@@ -117,5 +183,6 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
   const when = free ? dayLabel(free, today) : "this week";
   return { kind: "casual", key: `casual:${c.id}:${free ?? today}`, date: free,
     headline: `Free ${when} — ${what} with ${first}?`,
-    context: `Nothing special is coming up, so suggest a simple, low-key way to get together: ${what}${free ? ` on ${free} (${when}), a day the user is free` : " sometime this week"}. Keep it easy to say yes to.${where ? ` ${where}` : ""}` };
+    context: `Nothing special is coming up, so suggest a simple, low-key way to get together: ${what}${free ? ` on ${free} (${when}), a day the user is free` : " sometime this week"}. Keep it easy to say yes to.${where ? ` ${where}` : ""}`,
+    invite: `${first} you free ${when}? ${what}?` };
 }

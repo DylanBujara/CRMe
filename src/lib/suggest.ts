@@ -51,29 +51,11 @@ export async function learnWritingStyle(): Promise<WritingStyle & { version: num
   return { samples, traits, version: Math.floor(results.length ? results[0].id / 5 : 0) };
 }
 
-/** A ready-to-send invite for a plan idea, used when the AI isn't available. */
-function planTemplate(c: Contact, idea: PlanIdea): string | null {
-  const first = c.name.split(/\s+/)[0];
-  const m = idea.headline;
-  if (idea.kind === "visit+game") {
-    const g = m.split(" · ")[1] ?? "";
-    return `you're in town ${m.match(/in town (\S+)/)?.[1] ?? "soon"} right? ${g.toLowerCase()}, wanna grab a beer and watch?`;
-  }
-  if (idea.kind === "visit") return `${first}! you're in town ${m.match(/in town (\S+)/)?.[1] ?? "soon"} right? let's get together`;
-  if (idea.kind === "game") return `${m.replace(/ — watch it with .*$/, "").toLowerCase()}, wanna watch it together?`;
-  if (idea.kind === "casual") {
-    const what = m.match(/— (.+) with /)?.[1] ?? "a beer";
-    const when = m.match(/^Free (.+?) —/)?.[1] ?? "this week";
-    return `${first} you free ${when}? ${what}?`;
-  }
-  return null;
-}
-
 /** Casual fallback suggestions when the AI isn't available (also follows the owner's lowercase habit). */
 function templates(c: Contact, notes: Note[], style: WritingStyle, idea: PlanIdea | null): string[] {
   const first = c.name.split(/\s+/)[0];
   const out: string[] = [];
-  const invite = idea ? planTemplate(c, idea) : null;
+  const invite = idea?.invite || null;
   if (invite) out.push(invite);
   const bday = daysUntilBirthday(c.birthday);
   if (bday === 0) out.push(`happy birthday ${first}!! 🎂`);

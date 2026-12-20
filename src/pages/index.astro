@@ -54,15 +54,18 @@ import Layout from "../layouts/Layout.astro";
         <button class="back" id="chat-back" aria-label="Back">
           <svg viewBox="0 0 12 20" width="12" height="20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <button class="chat-title" id="chat-title"></button>
+        <div class="chat-center">
+          <!-- Left wheel: follow-up goal in days (swipe up/down or tap a number) -->
+          <div class="mini" id="fu-bar" hidden>
+            <div class="fu-wheel" id="fu-wheel" role="listbox" aria-label="Follow-up frequency in days" tabindex="0"><div class="fu-track" id="fu-track"></div></div>
+            <span class="mini-cap" id="fu-unit">goal</span>
+          </div>
+          <button class="chat-title" id="chat-title"></button>
+          <!-- Right wheel: days since you were last in touch (fills toward the goal, green → red) -->
+          <div class="mini" id="since-ring" hidden></div>
+        </div>
         <div class="chat-actions" id="chat-actions"></div>
       </header>
-      <!-- Rolodex dial: how often you want to follow up with this person (spin sideways or tap a number) -->
-      <div class="fu-bar" id="fu-bar" hidden>
-        <span class="fu-label">Follow up every</span>
-        <div class="fu-wheel" id="fu-wheel" role="listbox" aria-label="Follow-up frequency in days" tabindex="0"><div class="fu-track" id="fu-track"></div></div>
-        <span class="fu-unit" id="fu-unit">days</span>
-      </div>
       <div class="bubbles" id="bubbles"></div>
       <!-- Two message boxes that look the same but are colour-coded:
            green "To: <person>" = a real text to them (opens your Messages app, then it's logged here)
@@ -450,20 +453,27 @@ import Layout from "../layouts/Layout.astro";
   .back, .back-spacer { width: 40px; color: var(--blue); display: grid; place-items: center; height: 40px; }
   .chat-title { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
   .chat-title .t-avatar { flex: none; width: 40px; height: 40px; font-size: 15px; }
-  /* Follow-up dial (rolodex) under the chat header */
-  .fu-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 85%, transparent); font-size: 13.5px; color: var(--muted); }
-  .fu-bar[hidden] { display: none; }
-  .fu-bar.need { background: color-mix(in srgb, var(--yellow) 22%, var(--panel)); color: var(--text); font-weight: 600; }
-  .fu-label, .fu-unit { flex: none; white-space: nowrap; }
-  .fu-unit { min-width: 30px; }
-  .fu-wheel { position: relative; flex: 1; min-width: 0; max-width: 260px; height: 40px; margin: 0 auto; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; perspective: 260px;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
-    border-radius: 10px; background: linear-gradient(var(--blue), var(--blue)) center / 44px 100% no-repeat; background-color: color-mix(in srgb, var(--muted) 12%, transparent); outline: none; }
+  /* Two small wheels beside the picture in the chat header */
+  .chat-center { display: flex; align-items: flex-start; justify-content: center; gap: 12px; min-width: 0; }
+  .chat-center .chat-title { flex: 0 1 auto; min-width: 0; max-width: 110px; }
+  .chat-title span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini { flex: none; display: grid; justify-items: center; gap: 2px; width: 40px; }
+  .mini[hidden] { display: none; }
+  .mini-cap { font-size: 9.5px; font-weight: 600; color: var(--muted); letter-spacing: .2px; white-space: nowrap; }
+  .mini svg { display: block; }
+  .mini svg text { font-size: 14px; font-weight: 700; fill: var(--text); font-family: inherit; }
+  /* Left: a tiny vertical drum of numbers inside a ring (the follow-up goal) */
+  .fu-wheel { position: relative; width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--blue); overflow-x: hidden; overflow-y: auto;
+    scroll-snap-type: y mandatory; scrollbar-width: none; outline: none; overscroll-behavior: contain; touch-action: pan-y;
+    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent 2%, #000 32%, #000 68%, transparent 98%); }
   .fu-wheel::-webkit-scrollbar { display: none; }
-  .fu-track { display: flex; height: 100%; transform-style: preserve-3d; }
-  .fu-item { flex: none; width: 44px; height: 100%; display: grid; place-items: center; scroll-snap-align: center; font-size: 17px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; cursor: pointer; user-select: none; -webkit-user-select: none; transition: color .15s; }
-  .fu-item.on { color: #fff; }
-  .fu-pad { flex: none; height: 100%; }
+  .fu-wheel:focus-visible { box-shadow: inset 0 0 0 2.5px var(--blue), 0 0 0 2px color-mix(in srgb, var(--blue) 40%, transparent); }
+  .mini.need .fu-wheel { box-shadow: none; background: color-mix(in srgb, var(--yellow) 30%, transparent); -webkit-mask-image: none; mask-image: none; outline: 2px dashed var(--yellow); outline-offset: -2px; }
+  .mini.need .mini-cap { color: var(--text); }
+  .fu-track { display: flex; flex-direction: column; }
+  .fu-item { flex: none; height: 18px; display: grid; place-items: center; scroll-snap-align: center; font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; cursor: pointer; user-select: none; -webkit-user-select: none; line-height: 1; transition: font-size .12s, color .12s; }
+  .fu-item.on { font-size: 15px; font-weight: 700; color: var(--text); }
+  .fu-pad { flex: none; height: 11px; }
   /* Days-since-contact badge on each conversation row */
   .t-days { flex: none; display: grid; justify-items: center; gap: 1px; margin-left: 4px; color: var(--muted); font-size: 9.5px; font-weight: 600; letter-spacing: .2px; }
   .t-days svg { display: block; }
@@ -581,7 +591,7 @@ import Layout from "../layouts/Layout.astro";
   .toast { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px); background: color-mix(in srgb, var(--text) 85%, transparent); color: var(--bg); padding: 9px 16px; border-radius: 20px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   /* ───────── Contacts import + call/text ───────── */
-  .chat-head { display: grid; grid-template-columns: 84px 1fr 84px; }
+  .chat-head { display: grid; grid-template-columns: 78px 1fr 78px; }
   .chat-head .back { justify-self: start; }
   .chat-actions { display: flex; gap: 6px; justify-content: flex-end; }
   .chat-actions a { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
@@ -1332,6 +1342,7 @@ import Layout from "../layouts/Layout.astro";
     renderOrbit();
     renderThreads();
     if (contactsOpen) { renderContactsFilter(); renderContacts(); }
+    if (typeof currentThread === "number") { const c = state.contacts.find((x) => x.id === currentThread); if (c) { fuContact = c; renderSince(c); } }
     if (state.aiEnabled !== undefined && state.contacts.some((c) => c.summary_stale)) updateSummaries();
   }
 
@@ -1397,7 +1408,6 @@ import Layout from "../layouts/Layout.astro";
     renderChatActions(contact);
     showFollowUp(contact);
     loadSuggestions(contact);
-    const firstName = contact ? contact.name.split(/\s+/)[0] : "";
     $("to-crme").hidden = !contact; // the label only matters when there are two boxes
     ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `Update notes (not sent)` : "Text CRMe";
     $("bubbles").innerHTML = "";
@@ -1420,37 +1430,53 @@ import Layout from "../layouts/Layout.astro";
   // ── Follow-up dial (rolodex): how often to follow up with this person ──
   // 0 = "—" (not chosen yet; the person waits at the side of the circle)
   const FU_VALUES = [0, ...Array.from({ length: 30 }, (_, i) => i + 1), 45, 60, 90, 120, 180, 365];
-  const FU_W = 44;
+  const FU_W = 18; // height of one number on the little drum
   let fuContact: Contact | null = null;
   let fuIndex = -1;
   let fuTimer = 0;
   $("fu-track").innerHTML = `<span class="fu-pad"></span>` + FU_VALUES.map((v, i) => `<span class="fu-item" role="option" data-i="${i}">${v || "—"}</span>`).join("") + `<span class="fu-pad"></span>`;
   function fuPad() {
-    const pad = Math.max(0, ($("fu-wheel").clientWidth - FU_W) / 2);
-    $("fu-track").querySelectorAll<HTMLElement>(".fu-pad").forEach((p) => (p.style.width = `${pad}px`));
+    const pad = Math.max(0, ($("fu-wheel").clientHeight - FU_W) / 2);
+    $("fu-track").querySelectorAll<HTMLElement>(".fu-pad").forEach((p) => (p.style.height = `${pad}px`));
   }
-  /** Tilt the numbers like a rolodex drum and highlight the one in the middle. */
+  /** Highlight the number in the middle of the little drum. */
   function fuPaint() {
-    const wheel = $("fu-wheel");
-    const center = wheel.scrollLeft / FU_W;
+    const center = $("fu-wheel").scrollTop / FU_W;
     const items = $("fu-track").querySelectorAll<HTMLElement>(".fu-item");
     items.forEach((el, i) => {
-      const off = i - center;
-      const a = Math.max(-70, Math.min(70, off * 24));
-      el.style.transform = `rotateY(${a}deg) scale(${1 - Math.min(0.3, Math.abs(off) * 0.08)})`;
-      el.classList.toggle("on", Math.abs(off) < 0.5);
-      el.setAttribute("aria-selected", String(Math.abs(off) < 0.5));
+      const on = Math.abs(i - center) < 0.5;
+      el.classList.toggle("on", on);
+      el.setAttribute("aria-selected", String(on));
     });
     const v = FU_VALUES[Math.max(0, Math.min(FU_VALUES.length - 1, Math.round(center)))];
-    $("fu-unit").textContent = v === 0 ? "← pick" : v === 1 ? "day" : "days";
+    $("fu-unit").textContent = v === 0 ? "set goal" : "goal";
     $("fu-bar").classList.toggle("need", v === 0);
+    $("fu-bar").title = v === 0 ? "Swipe up to choose how often to follow up" : `Follow up every ${v} day${v === 1 ? "" : "s"}`;
   }
   function fuScrollTo(i: number, smooth: boolean) {
-    $("fu-wheel").scrollTo({ left: i * FU_W, behavior: smooth ? "smooth" : "auto" });
+    $("fu-wheel").scrollTo({ top: i * FU_W, behavior: smooth ? "smooth" : "auto" });
+  }
+  /** Right wheel: days since you were last in touch, filling toward their goal (same colours as the list badges). */
+  function renderSince(c: Contact | null) {
+    const el = $("since-ring");
+    el.hidden = !c;
+    if (!c) return;
+    const d = c.days_since_contact ?? c.days_apart;
+    const goal = c.follow_up_goal;
+    const R = 17.5, L = 2 * Math.PI * R, frac = goal ? Math.min(1, d / goal) : 0;
+    const tip = `${d} day${d === 1 ? "" : "s"} since you were last in touch${goal ? ` (goal: every ${goal})` : ""}`;
+    el.title = tip;
+    el.setAttribute("aria-label", tip);
+    el.innerHTML = `<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="${R}" fill="none" stroke="var(--line)" stroke-width="2.5"/>
+        <circle cx="20" cy="20" r="${R}" fill="none" stroke="${staleColor(c)}" stroke-width="2.5" stroke-linecap="round"
+          stroke-dasharray="${(L * frac).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 20 20)"/>
+        <text x="20" y="25" text-anchor="middle">${d > 99 ? "99+" : d}</text></svg><span class="mini-cap">days ago</span>`;
   }
   function showFollowUp(c: Contact | null) {
     fuContact = c;
     $("fu-bar").hidden = !c;
+    renderSince(c);
     if (!c) return;
     const goal = c.follow_up_goal ?? 0;
     // Nearest value on the dial ("—" when not chosen yet)
@@ -1459,7 +1485,7 @@ import Layout from "../layouts/Layout.astro";
     requestAnimationFrame(() => { fuPad(); fuScrollTo(fuIndex, false); fuPaint(); });
   }
   async function fuSave() {
-    const i = Math.max(0, Math.min(FU_VALUES.length - 1, Math.round($("fu-wheel").scrollLeft / FU_W)));
+    const i = Math.max(0, Math.min(FU_VALUES.length - 1, Math.round($("fu-wheel").scrollTop / FU_W)));
     if (!fuContact || i === fuIndex) return;
     fuIndex = i;
     const days = FU_VALUES[i];
@@ -1467,6 +1493,7 @@ import Layout from "../layouts/Layout.astro";
     const first = c.name.split(" ")[0];
     const wasWaiting = !c.follow_up_goal;
     c.follow_up_goal = days || null;
+    renderSince(c);
     if ("vibrate" in navigator) try { navigator.vibrate(10); } catch {}
     try {
       await api(`/api/contacts/${c.id}`, { method: "PUT", body: JSON.stringify({ follow_up_goal: days || null }) });
@@ -1487,7 +1514,7 @@ import Layout from "../layouts/Layout.astro";
     if (i !== undefined) fuScrollTo(Number(i), true);
   });
   $("fu-wheel").addEventListener("keydown", (e) => {
-    const cur = Math.round($("fu-wheel").scrollLeft / FU_W);
+    const cur = Math.round($("fu-wheel").scrollTop / FU_W);
     if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); fuScrollTo(Math.min(FU_VALUES.length - 1, cur + 1), true); }
     if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); fuScrollTo(Math.max(0, cur - 1), true); }
   });

@@ -6,5 +6,7 @@ declare namespace Cloudflare {
     ANTHROPIC_API_KEY?: string;
     OPENAI_API_KEY?: string; // optional: lets Settings → AI use ChatGPT (paid OpenAI API)
     APP_PASSWORD?: string;
+    TICKETMASTER_API_KEY?: string; // optional, free: concerts/shows near the owner for plan ideas
+    TMDB_API_KEY?: string; // optional, free: movies in theatres for plan ideas
   }
 }
