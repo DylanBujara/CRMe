@@ -225,12 +225,16 @@ export async function setFilter(keys: string[]) {
   await setSetting("gcal_filter", JSON.stringify(clean));
 }
 
-/** Events for the month line: only in the picked colours AND only plans with someone in CRMe. Never throws. */
+/**
+ * Events for the month line. A colour picked → EVERY plan in that colour (the colour is the owner's "this is a plan with
+ * someone" marker; the person's picture shows when they're in CRMe). No colour picked → only plans that name someone.
+ * Never throws.
+ */
 export async function monthEvents(from: string, to: string, tz: string): Promise<GEvent[]> {
   if (!gcalConfigured() || !(await isConnected())) return [];
   try {
     const [evs, filter] = await Promise.all([rawEvents(from, to, tz), getFilter()]);
-    return evs.filter((e) => e.contact_id && (!filter.length || filter.includes(e.key)));
+    return filter.length ? evs.filter((e) => filter.includes(e.key)) : evs.filter((e) => e.contact_id);
   } catch (err) {
     console.error("gcal month failed", err);
     return [];

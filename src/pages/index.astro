@@ -416,7 +416,7 @@ import Layout from "../layouts/Layout.astro";
       <section data-step="link">
         <div class="gw-hero">📅 <span>→</span> <span class="gw-logo">CRMe</span></div>
         <h3>Bring your plans into CRMe</h3>
-        <p>Link your Google Calendar once. Then any plan you colour a special colour shows up here, with your friend's picture.</p>
+        <p>Keep using Google Calendar as normal. Give your plans with people <b>one colour</b>, and they show up here — with your friend's picture.</p>
         <button type="button" class="gw-btn" id="gw-go"><span class="gw-g">G</span> Continue with Google</button>
         <p class="gw-small" id="gw-link-note">Google will ask you to sign in and press <b>Allow</b>. CRMe can only <b>look</b> at your calendar — it never changes anything.</p>
       </section>
@@ -429,7 +429,7 @@ import Layout from "../layouts/Layout.astro";
       </section>
       <section data-step="colour" hidden>
         <h3>🎉 Linked! Now pick your CRMe colour</h3>
-        <p>Only plans in this colour <b>with someone from CRMe</b> come in — like “Run with Pat”. Work meetings and dentist visits stay out.</p>
+        <p>Colour your plans with people this colour — like “Run with Pat”. <b>Only this colour</b> comes into CRMe; everything else in your calendar stays out.</p>
         <div class="gw-colours" id="gw-colours"></div>
         <div class="gw-demo" id="gw-demo"></div>
         <button type="button" class="gw-btn" id="gw-use">Use this colour</button>
@@ -2834,8 +2834,8 @@ import Layout from "../layouts/Layout.astro";
   const csDlg = $("calsetup-dlg") as HTMLDialogElement;
   $("ml-cal").addEventListener("click", (e) => {
     // Google user who hasn't linked yet → the step-by-step link (stays in CRMe) instead of leaving for Google
-    if (calSetup && calApp === "google" && calGReady && !calGLinked) { e.preventDefault(); gwizOpen("link"); return; }
-    if (calSetup && !calLinkSet && (calApp !== "google" || !calGReady)) { e.preventDefault(); iwOpen(calApp); return; }
+    if (calSetup && calApp === "google" && !calGLinked) { e.preventDefault(); gwizOpen("link"); return; }
+    if (calSetup && calApp !== "google" && !calLinkSet) { e.preventDefault(); iwOpen(calApp); return; }
     if (calSetup) return; // already set up → the link opens their calendar
     e.preventDefault();
     $("cs-step1").hidden = false; $("cs-step2").hidden = true;
@@ -2852,8 +2852,8 @@ import Layout from "../layouts/Layout.astro";
     renderMonth();
     let g: { configured: boolean; connected: boolean } | null = null;
     if (app === "google") { try { g = await api("/api/google?quick=1"); } catch {} }
-    if (app === "google" && g?.configured && !g.connected) { csDlg.close(); gwizOpen("link"); return; }
-    if (!calLinkSet && (app !== "google" || !g?.configured)) { csDlg.close(); iwOpen(app); return; }
+    if (app === "google" && !g?.connected) { csDlg.close(); gwizOpen("link"); return; }
+    if (app !== "google" && !calLinkSet) { csDlg.close(); iwOpen(app); return; }
     $("cs-note").textContent = app === "google" && g && !g.configured ? "Linking Google Calendar isn't switched on yet — you can still add CRMe's dates." : app === "google" && g?.connected ? "Your Google Calendar is already linked." : "You can change this any time in Settings → About you.";
     ($("cs-open") as HTMLElement).dataset.href = calAppLink(calMonth || calToday.slice(0, 7));
     $("cs-step1").hidden = true; $("cs-step2").hidden = false;
@@ -2995,7 +2995,7 @@ import Layout from "../layouts/Layout.astro";
   }
   $("cal-link-btn").addEventListener("click", () => {
     const app = prefs?.calendar_app ?? calApp;
-    if (app === "google" && calGReady) gwizOpen(calGLinked ? "colour" : "link"); else iwOpen(app);
+    if (app === "google") gwizOpen(calGLinked ? "colour" : "link"); else iwOpen(app);
   });
   $("cal-link-off").addEventListener("click", async () => {
     if (!confirm("Stop bringing plans in from your calendar? (Nothing in your calendar changes.)")) return;
@@ -3026,8 +3026,9 @@ import Layout from "../layouts/Layout.astro";
       ($("gw-go") as HTMLButtonElement).disabled = true;
       try { gwUrl = (await api<{ url?: string }>("/api/google/connect?json=1")).url ?? ""; } catch {}
       ($("gw-go") as HTMLButtonElement).disabled = !gwUrl;
+      if (!gwUrl) { try { isAdmin = (await api<{ isAdmin: boolean }>("/api/google?quick=1")).isAdmin; } catch {} }
       $("gw-link-note").innerHTML = gwUrl ? "Google will ask you to sign in and press <b>Allow</b>. CRMe can only <b>look</b> at your calendar — it never changes anything."
-        : "Linking Google Calendar isn't switched on yet. " + (isAdmin ? "Add the two Google keys in Cloudflare first." : "Check back soon!");
+        : isAdmin ? "Almost ready! One last step for you: add <b>GOOGLE_CLIENT_ID</b> and <b>GOOGLE_CLIENT_SECRET</b> in Cloudflare (Workers &amp; Pages → crme → Settings → Variables and Secrets). Then this button works." : "Linking Google Calendar isn't switched on yet — check back soon!";
       return;
     }
     // Colour step: recommend a colour that isn't used in their calendar yet (Grape if free)
@@ -3061,7 +3062,7 @@ import Layout from "../layouts/Layout.astro";
     const sw = `<span class="gw-sw" style="background:${hex}"></span> <b>${name}</b>`;
     $("gw-how").innerHTML = all
       ? `<li><span>Make a plan in Google Calendar with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>It shows up on CRMe's month line (above your messages) with ${esc(friend)}'s picture.</span></li><li><span>Want only some plans? Come back to <b>Settings → About you → Google Calendar</b> and pick a colour.</span></li>`
-      : `<li><span>In Google Calendar, make a plan with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>Tap the plan → ✏️ <b>Edit</b> → tap the <b>colour dot</b> → choose ${sw}. Save.</span></li><li><span>That's it! It shows up on CRMe's month line (above your messages) with ${esc(friend)}'s picture. Other colours — and plans without someone from CRMe, like “Dentist” — stay out.</span></li>`;
+      : `<li><span>In Google Calendar, make a plan with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>Tap the plan → ✏️ <b>Edit</b> → tap the <b>colour dot</b> → choose ${sw}. Save.</span></li><li><span>That's it! It shows up on CRMe's month line (above your messages) with ${esc(friend)}'s picture. Everything in other colours stays out.</span></li>`;
     gwStep("how");
   }
   $("gw-use").addEventListener("click", async () => {

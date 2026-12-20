@@ -76,7 +76,9 @@ app in a working, deployed-ready state.
   shows a small "✅ Linked — back to CRMe" page.
   **ONLY PLANS WITH PEOPLE come in** (owner's rule: physical plans — "run with Pat", "beer with Dan", "hockey with
   Dad"): `personMatcher` in `src/lib/calmatch.ts` (guest email, full name, unique first name, or a family word like
-  dad/mom/sister matching ONE person's relationship); events naming nobody in CRMe never reach the month line.
+  dad/mom/sister matching ONE person's relationship). Google: a colour picked = EVERY event in that colour comes in
+  (the colour is the marker; picture if the person matches, else a coloured dot); no colour = only events naming
+  someone. Calendar links: only events naming someone. Google users always get the Google wizard (never the link one).
   **Calendar link (Apple / Outlook / any app, `src/lib/ics.ts`)**: the owner makes a calendar named "CRMe" (that calendar
   IS the indicator), shares it as a link (iCloud Public Calendar / Outlook Publish ICS / Google secret iCal address) and
   pastes it in the `#icswiz` wizard ("Calendar link wizard" section, per-app steps `IW_STEPS`, Paste button) →
