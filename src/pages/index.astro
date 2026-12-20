@@ -151,11 +151,11 @@ import Layout from "../layouts/Layout.astro";
             <div class="dual" data-key="drive_pm"><div class="dual-track"><div class="dual-fill"></div></div><input type="range" class="lo" min="720" max="1380" step="15" aria-label="Start time" /><input type="range" class="hi" min="720" max="1380" step="15" aria-label="End time" /></div>
           </div>
           <div class="row stack">
-            <div class="sl-head"><span>📅 Your week</span><span class="sl-val">Slide each day</span></div>
-            <div class="week" id="s-week"><div class="day"><span>Mon</span><input type="range" class="tri" min="0" max="2" step="1" data-day="0" aria-label="Mon availability" /><span class="day-val" id="dv-0"></span></div><div class="day"><span>Tue</span><input type="range" class="tri" min="0" max="2" step="1" data-day="1" aria-label="Tue availability" /><span class="day-val" id="dv-1"></span></div><div class="day"><span>Wed</span><input type="range" class="tri" min="0" max="2" step="1" data-day="2" aria-label="Wed availability" /><span class="day-val" id="dv-2"></span></div><div class="day"><span>Thu</span><input type="range" class="tri" min="0" max="2" step="1" data-day="3" aria-label="Thu availability" /><span class="day-val" id="dv-3"></span></div><div class="day"><span>Fri</span><input type="range" class="tri" min="0" max="2" step="1" data-day="4" aria-label="Fri availability" /><span class="day-val" id="dv-4"></span></div><div class="day"><span>Sat</span><input type="range" class="tri" min="0" max="2" step="1" data-day="5" aria-label="Sat availability" /><span class="day-val" id="dv-5"></span></div><div class="day"><span>Sun</span><input type="range" class="tri" min="0" max="2" step="1" data-day="6" aria-label="Sun availability" /><span class="day-val" id="dv-6"></span></div></div>
+            <div class="sl-head"><span>📅 Your free time</span><span class="sl-val">Drag along a day</span></div>
+            <div class="week" id="s-week"><div class="wday"><span class="wname">Mon</span><div class="wbar" data-day="0" role="img" aria-label="Mon free time"></div><span class="wval" id="wv-0"></span></div><div class="wday"><span class="wname">Tue</span><div class="wbar" data-day="1" role="img" aria-label="Tue free time"></div><span class="wval" id="wv-1"></span></div><div class="wday"><span class="wname">Wed</span><div class="wbar" data-day="2" role="img" aria-label="Wed free time"></div><span class="wval" id="wv-2"></span></div><div class="wday"><span class="wname">Thu</span><div class="wbar" data-day="3" role="img" aria-label="Thu free time"></div><span class="wval" id="wv-3"></span></div><div class="wday"><span class="wname">Fri</span><div class="wbar" data-day="4" role="img" aria-label="Fri free time"></div><span class="wval" id="wv-4"></span></div><div class="wday"><span class="wname">Sat</span><div class="wbar" data-day="5" role="img" aria-label="Sat free time"></div><span class="wval" id="wv-5"></span></div><div class="wday"><span class="wname">Sun</span><div class="wbar" data-day="6" role="img" aria-label="Sun free time"></div><span class="wval" id="wv-6"></span></div><div class="wscale"><span>6am</span><span>noon</span><span>6pm</span><span>12am</span></div></div>
           </div>
         </div>
-        <p class="foot">CRMe uses this to suggest texts and calls at times that suit you (a call on your drive home, coffee on a free Saturday) and stays quiet on days you mark Busy.</p>
+        <p class="foot">CRMe uses this to suggest texts and calls at times that suit you (a call on your drive home, coffee on a free Saturday) and stays quiet on days with no free time. Drag your finger along a day to mark when you're free — you can mark several windows; drag over a green part to clear it.</p>
         </section>
         <section class="set-pane" data-pane="checkins" hidden>
         <h3>Check-ins</h3>
@@ -761,15 +761,22 @@ import Layout from "../layouts/Layout.astro";
   .dual input::-moz-range-track { background: none; }
   .legend3 i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 6px; vertical-align: 0; }
   .b0 { background: var(--red); } .b1 { background: var(--yellow); } .b2 { background: var(--green); }
-  .week { display: flex; flex-direction: column; gap: 2px; }
-  .day { display: grid; grid-template-columns: 34px 1fr 66px; align-items: center; gap: 8px; font-size: 15px; }
-  .day-val { font-size: 12px; font-weight: 600; text-align: right; white-space: nowrap; }
-  .day-val.v0 { color: var(--red); } .day-val.v1 { color: #c99a00; } .day-val.v2 { color: var(--green); }
-  .tri { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: none; margin: 0; }
-  .tri::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--red) 0 33%, var(--yellow) 33% 66%, var(--green) 66%); opacity: .9; }
-  .tri::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
-  .tri::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--red) 0 33%, var(--yellow) 33% 66%, var(--green) 66%); }
-  .tri::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  /* Your free time: one 6am→midnight bar per day; drag to paint free windows (green) */
+  .week { display: grid; grid-template-columns: 34px 1fr; column-gap: 8px; row-gap: 0; }
+  .wday { display: contents; }
+  .wname { grid-column: 1; align-self: center; font-size: 15px; padding-top: 2px; }
+  .wbar { grid-column: 2; position: relative; height: 28px; margin-top: 6px; border-radius: 8px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 6 - 1px), color-mix(in srgb, var(--muted) 30%, transparent) calc(100% / 6 - 1px) calc(100% / 6)), color-mix(in srgb, var(--muted) 14%, transparent); }
+  .wbar i { position: absolute; top: 0; bottom: 0; border-radius: 8px; background: var(--green); box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 10%, transparent); pointer-events: none; }
+  .wbar i::before, .wbar i::after { content: ""; position: absolute; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: rgba(255,255,255,.85); }
+  .wbar i::before { left: 4px; } .wbar i::after { right: 4px; }
+  .wbar.painting { outline: 2px solid color-mix(in srgb, var(--green) 45%, transparent); outline-offset: 1px; }
+  .wval { grid-column: 2; font-size: 11.5px; font-weight: 600; color: var(--green); min-height: 15px; padding: 2px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wval.busy { color: var(--muted); font-weight: 500; }
+  .wscale { grid-column: 2; position: relative; height: 14px; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .wscale span { position: absolute; transform: translateX(-50%); }
+  .wscale span:nth-child(1) { left: 0; transform: none; } .wscale span:nth-child(2) { left: 33.33%; }
+  .wscale span:nth-child(3) { left: 66.67%; } .wscale span:nth-child(4) { right: 0; transform: none; }
   /* Messages header: which group is showing */
   .h2-group { font-size: 15px; font-weight: 600; color: var(--muted); margin-left: 8px; }
   .h2-group i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
@@ -1796,7 +1803,7 @@ import Layout from "../layouts/Layout.astro";
     nudges_enabled: boolean; nudge_interval_days: number; nudges_per_day: number; birthday_lead_days: number;
     notify_hour: number; timezone: string; ai_provider: string; home_city: string;
     chat_start: number; chat_end: number; drive_am_on: boolean; drive_am_start: number; drive_am_end: number;
-    drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string;
+    drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string; week_free: string;
   }
   let prefs: Prefs | null = null;
   let pushKey = "";
@@ -2085,7 +2092,6 @@ import Layout from "../layouts/Layout.astro";
     const h = Math.floor(min / 60) % 24, m = min % 60;
     return min >= 1440 ? "midnight" : `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
   };
-  const DAY_LABEL = ["Busy", "Some time", "Free"];
   type DualKey = "chat" | "drive_am" | "drive_pm";
   function paintDual(el: HTMLElement) {
     const lo = el.querySelector<HTMLInputElement>(".lo")!, hi = el.querySelector<HTMLInputElement>(".hi")!;
@@ -2108,13 +2114,7 @@ import Layout from "../layouts/Layout.astro";
       }
       paintDual(el);
     }
-    document.querySelectorAll<HTMLInputElement>(".tri").forEach((t) => {
-      const v = Number(p.week_availability[Number(t.dataset.day)] ?? 1);
-      t.value = String(v);
-      const lab = $(`dv-${t.dataset.day}`);
-      lab.textContent = DAY_LABEL[v];
-      lab.className = `day-val v${v}`;
-    });
+    if (!weekPainting) { weekSlots = slotsFromPrefs(p); paintWeek(); }
   }
   for (const el of document.querySelectorAll<HTMLElement>(".dual")) {
     const lo = el.querySelector<HTMLInputElement>(".lo")!, hi = el.querySelector<HTMLInputElement>(".hi")!;
@@ -2136,16 +2136,89 @@ import Layout from "../layouts/Layout.astro";
   for (const key of ["drive_am", "drive_pm"] as const) {
     $(`s-${key}_on`).addEventListener("change", (e) => savePrefs({ [`${key}_on`]: (e.target as HTMLInputElement).checked }));
   }
-  $("s-week").addEventListener("input", (e) => {
-    const t = e.target as HTMLInputElement;
-    const lab = $(`dv-${t.dataset.day}`);
-    lab.textContent = DAY_LABEL[Number(t.value)];
-    lab.className = `day-val v${t.value}`;
-  });
-  $("s-week").addEventListener("change", () => {
-    const week = [...document.querySelectorAll<HTMLInputElement>(".tri")].map((t) => t.value).join("");
-    savePrefs({ week_availability: week });
-  });
+  // ── Your free time: 7 bars (6am → midnight, 30-minute slots). Drag to paint free time; start on green to erase. ──
+  const W_START = 360, W_END = 1440, W_STEP = 30, W_N = (W_END - W_START) / W_STEP;
+  let weekSlots: boolean[][] = Array.from({ length: 7 }, () => Array(W_N).fill(false));
+  let weekPainting = false;
+  function slotsFromPrefs(p: Prefs): boolean[][] {
+    const days = p.week_free ? p.week_free.split("|") : null;
+    return Array.from({ length: 7 }, (_, d) => {
+      const row = Array(W_N).fill(false);
+      const ws: [number, number][] = days?.length === 7
+        ? days[d].split(",").filter(Boolean).map((x) => x.split("-").map(Number) as [number, number])
+        : p.week_availability[d] === "0" ? [] : p.week_availability[d] === "1" ? [[1080, 1260]] : [[600, 1260]];
+      for (const [a, b] of ws) for (let i = 0; i < W_N; i++) { const t = W_START + i * W_STEP; if (t >= a && t < b) row[i] = true; }
+      return row;
+    });
+  }
+  const runsOf = (row: boolean[]) => {
+    const out: [number, number][] = [];
+    row.forEach((on, i) => { if (!on) return; const last = out[out.length - 1]; if (last && last[1] === i) last[1] = i + 1; else out.push([i, i + 1]); });
+    return out;
+  };
+  function paintWeek() {
+    document.querySelectorAll<HTMLElement>(".wbar").forEach((bar) => {
+      const d = Number(bar.dataset.day);
+      const runs = runsOf(weekSlots[d]);
+      bar.innerHTML = runs.map(([a, b]) => `<i style="left:${(a / W_N) * 100}%;width:${((b - a) / W_N) * 100}%"></i>`).join("");
+      const text = runs.map(([a, b]) => `${clock(W_START + a * W_STEP)}–${clock(W_START + b * W_STEP)}`).join(", ");
+      const val = $(`wv-${d}`);
+      val.textContent = text || "Busy — no free time";
+      val.classList.toggle("busy", !text);
+      bar.setAttribute("aria-label", `${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][d]}: ${text || "busy"}`);
+    });
+  }
+  function saveWeek() {
+    const week_free = weekSlots.map((row) => runsOf(row).map(([a, b]) => `${W_START + a * W_STEP}-${W_START + b * W_STEP}`).join(",")).join("|");
+    savePrefs({ week_free });
+  }
+  {
+    let day = -1, mode = true, last = -1, startX = 0, startY = 0, active = false, pid = -1;
+    const slotAt = (bar: HTMLElement, x: number) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(W_N - 1, Math.floor(((x - r.left) / r.width) * W_N))); };
+    const fill = (from: number, to: number) => { for (let i = Math.min(from, to); i <= Math.max(from, to); i++) weekSlots[day][i] = mode; };
+    $("s-week").addEventListener("pointerdown", (e) => {
+      const bar = (e.target as HTMLElement).closest<HTMLElement>(".wbar");
+      if (!bar) return;
+      day = Number(bar.dataset.day); pid = e.pointerId; startX = e.clientX; startY = e.clientY; active = false;
+      last = slotAt(bar, e.clientX);
+      mode = !weekSlots[day][last];
+    });
+    $("s-week").addEventListener("pointermove", (e) => {
+      if (day < 0 || e.pointerId !== pid) return;
+      const bar = document.querySelector<HTMLElement>(`.wbar[data-day="${day}"]`)!;
+      if (!active) {
+        if (Math.abs(e.clientX - startX) < 6) return;
+        if (Math.abs(e.clientY - startY) > Math.abs(e.clientX - startX)) { day = -1; return; } // a vertical scroll, not a paint
+        // Grabbing the end of a green block and pulling outward stretches it (instead of erasing)
+        if (weekSlots[day][last]) {
+          const run = runsOf(weekSlots[day]).find(([a, b]) => last >= a && last < b)!;
+          const dx = e.clientX - startX;
+          if ((dx > 0 && last >= run[1] - 2) || (dx < 0 && last <= run[0] + 1)) mode = true;
+        }
+        active = true; weekPainting = true; bar.classList.add("painting");
+        try { bar.setPointerCapture(pid); } catch {}
+        fill(last, last);
+      }
+      const i = slotAt(bar, e.clientX);
+      fill(last, i); last = i;
+      paintWeek();
+    });
+    const end = (e: PointerEvent) => {
+      if (day < 0 || e.pointerId !== pid) return;
+      const bar = document.querySelector<HTMLElement>(`.wbar[data-day="${day}"]`)!;
+      if (!active && e.type === "pointerup") {
+        // A tap: add (or remove) a 2-hour block starting at the tapped slot
+        const i = slotAt(bar, e.clientX);
+        if (weekSlots[day][i]) { const run = runsOf(weekSlots[day]).find(([a, b]) => i >= a && i < b)!; for (let k = run[0]; k < run[1]; k++) weekSlots[day][k] = false; }
+        else for (let k = i; k < Math.min(W_N, i + 4); k++) weekSlots[day][k] = true;
+        paintWeek(); saveWeek();
+      } else if (active) { saveWeek(); }
+      bar.classList.remove("painting");
+      day = -1; active = false; weekPainting = false;
+    };
+    $("s-week").addEventListener("pointerup", end);
+    $("s-week").addEventListener("pointercancel", end);
+  }
 
   // Check-ins, notification time
   $("s-nudges_enabled").addEventListener("change", (e) => savePrefs({ nudges_enabled: (e.target as HTMLInputElement).checked }));

@@ -10,7 +10,7 @@
  * Used by suggested texts (the green "To <name>" box), check-ins and push notifications.
  */
 import { type Contact, type Note, isoDate } from "./db";
-import { availabilityOn, type Prefs } from "./prefs";
+import { availabilityOn, freeWindowsOn, windowsText, type Prefs } from "./prefs";
 import { teamsIn, upcomingGames, sportsIn, localTeams, upcomingFights, type Game, type Team } from "./sports";
 import { upcomingHolidays, cityEvents, matchEvent, currentMovies, matchMovie } from "./happenings";
 
@@ -183,6 +183,6 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
   const when = free ? dayLabel(free, today) : "this week";
   return { kind: "casual", key: `casual:${c.id}:${free ?? today}`, date: free,
     headline: `Free ${when} — ${what} with ${first}?`,
-    context: `Nothing special is coming up, so suggest a simple, low-key way to get together: ${what}${free ? ` on ${free} (${when}), a day the user is free` : " sometime this week"}. Keep it easy to say yes to.${where ? ` ${where}` : ""}`,
+    context: `Nothing special is coming up, so suggest a simple, low-key way to get together: ${what}${free ? ` on ${free} (${when}), when the user is free ${windowsText(freeWindowsOn(prefs, free)) || ""}` : " sometime this week"}. Keep it easy to say yes to.${where ? ` ${where}` : ""}`,
     invite: `${first} you free ${when}? ${what}?` };
 }

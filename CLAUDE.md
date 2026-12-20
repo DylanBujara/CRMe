@@ -154,8 +154,12 @@ app in a working, deployed-ready state.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
   a text-only left-hand menu (`.set-nav`, `showPane`, last section remembered in localStorage `crme_settings_pane`) with panes:
   About you · Check-ins · Groups · Alerts (notifications) · Look (appearance) · Profile · Account. **About you** (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
-  and a 3-step Busy/Some time/Free slider per weekday; prefs `chat_*`, `drive_am_*`, `drive_pm_*`,
-  `week_availability` = 7 digits Mon→Sun, times in minutes after midnight). Used by: suggested texts
+  and "Your free time": one 6am→midnight bar per weekday (`#s-week` `.wbar`, 30-min slots) — drag to paint free
+  windows (several per day), drag over green to erase, pull a block's end outward to stretch it, tap = add 2 h / remove
+  a block. Saved as pref `week_free` ("start-end,start-end|…" Mon→Sun, minutes after midnight; `parseWeekFree`,
+  `weekWindows`, `freeWindowsOn`, `windowsText` in prefs.ts); saving also rewrites `week_availability` (7 digits:
+  0 = no free time, 1 = under 4 h, 2 = 4 h+) so `availabilityOn` keeps working. Empty `week_free` = derived from
+  `week_availability`. Prefs `chat_*`, `drive_am_*`, `drive_pm_*` are times in minutes after midnight). Used by: suggested texts
   (`describeAvailability` → may propose a time / a hands-free call on a drive) and busy days (`availabilityOn` = 0 →
   no check-ins in nudges.ts and no push in scheduled.ts). Then profile (name, change password), appearance (theme Auto/Light/Dark, accent colour — applied as CSS
   variables and cached in localStorage `crme_appearance` so `Layout.astro` applies them before first paint),

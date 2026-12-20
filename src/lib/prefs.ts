@@ -27,6 +27,12 @@ export const DEFAULT_PREFS = {
   drive_pm_end: 1080,
   /** One digit per day Mon→Sun: 0 = busy, 1 = some time, 2 = free. */
   week_availability: "1111122",
+  /**
+   * Free-time windows per day, Mon→Sun separated by "|", each day "start-end" in minutes after midnight, comma
+   * separated (e.g. "1080-1260|…|600-840,1080-1380"). "" = not set yet → worked out from week_availability.
+   * Saving it also rewrites week_availability (no windows = Busy, under 4 h = Some time, 4 h+ = Free).
+   */
+  week_free: "",
   // AI (Settings → AI): auto | llama | gpt_oss | claude | openai — see AI_CHOICES in ai.ts
   ai_provider: "auto",
   // Notifications
@@ -55,6 +61,13 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
   if (["auto", "llama", "gpt_oss", "claude", "openai"].includes(p.ai_provider as string)) out.ai_provider = p.ai_provider;
   for (const k of ["drive_am_on", "drive_pm_on"] as const) if (typeof p[k] === "boolean") out[k] = p[k];
   if (typeof p.week_availability === "string" && /^[012]{7}$/.test(p.week_availability)) out.week_availability = p.week_availability;
+  if (typeof p.week_free === "string") {
+    const days = parseWeekFree(p.week_free);
+    if (days) {
+      out.week_free = formatWeekFree(days);
+      out.week_availability = days.map((w) => { const m = w.reduce((t, [a, b]) => t + b - a, 0); return m === 0 ? 0 : m < 240 ? 1 : 2; }).join("");
+    }
+  }
   const ranges: [keyof Prefs, number, number][] = [
     ["nudge_interval_days", 1, 30],
     ["nudges_per_day", 1, 15],
@@ -82,6 +95,35 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
   }
   return out as Partial<Prefs>;
 }
+
+export type Window = [number, number];
+
+/** "a-b,c-d|…" → 7 sorted, merged lists of [start, end] (null if it isn't 7 days). */
+export function parseWeekFree(v: string): Window[][] | null {
+  const parts = v.split("|");
+  if (parts.length !== 7) return null;
+  return parts.map((d) => {
+    const ws = d.split(",").map((x) => x.split("-").map(Number)).filter((x): x is Window => x.length === 2 && x.every(Number.isFinite))
+      .map(([a, b]): Window => [Math.max(0, Math.min(1440, Math.round(a / 15) * 15)), Math.max(0, Math.min(1440, Math.round(b / 15) * 15))])
+      .filter(([a, b]) => b - a >= 15).sort((x, y) => x[0] - y[0]);
+    const merged: Window[] = [];
+    for (const w of ws) { const last = merged[merged.length - 1]; if (last && w[0] <= last[1]) last[1] = Math.max(last[1], w[1]); else merged.push([...w]); }
+    return merged.slice(0, 8);
+  });
+}
+export const formatWeekFree = (days: Window[][]) => days.map((w) => w.map(([a, b]) => `${a}-${b}`).join(",")).join("|");
+
+/** The owner's free windows for each weekday (Mon→Sun); before they've drawn any, a guess from Busy/Some/Free. */
+export function weekWindows(p: Prefs): Window[][] {
+  const set = p.week_free ? parseWeekFree(p.week_free) : null;
+  if (set) return set;
+  return [...p.week_availability.padEnd(7, "1")].slice(0, 7).map((d): Window[] => (d === "0" ? [] : d === "1" ? [[1080, 1260]] : [[600, 1260]]));
+}
+/** Free windows on a YYYY-MM-DD date. */
+export function freeWindowsOn(p: Prefs, isoDate: string): Window[] {
+  return weekWindows(p)[(new Date(`${isoDate}T12:00:00Z`).getUTCDay() + 6) % 7] ?? [];
+}
+export const windowsText = (ws: Window[]) => ws.map(([a, b]) => `${clock(a)}–${b >= 1440 ? "midnight" : clock(b)}`).join(", ");
 
 export async function getPrefs(): Promise<Prefs> {
   const { results } = await db()
@@ -137,16 +179,14 @@ export function clock(min: number) {
 
 /** Plain-English summary of when the owner is free, for the AI (e.g. suggesting a time to call). */
 export function describeAvailability(p: Prefs, todayIso: string): string {
-  const free = DAYS.filter((_, i) => p.week_availability[i] === "2");
-  const some = DAYS.filter((_, i) => p.week_availability[i] === "1");
-  const busy = DAYS.filter((_, i) => p.week_availability[i] === "0");
+  const week = weekWindows(p);
   const today = DAYS[(new Date(`${todayIso}T12:00:00Z`).getUTCDay() + 6) % 7];
+  const busy = DAYS.filter((_, i) => !week[i]?.length);
   const lines = [
     `Today is ${today}.`,
     `Best time for the user to chat: ${clock(p.chat_start)}–${clock(p.chat_end)}.`,
-    free.length ? `Usually free: ${free.join(", ")}.` : "",
-    some.length ? `Some free time: ${some.join(", ")}.` : "",
-    busy.length ? `Busy: ${busy.join(", ")}.` : "",
+    `When the user is free to hang out: ${DAYS.map((d, i) => (week[i]?.length ? `${d} ${windowsText(week[i])}` : "")).filter(Boolean).join("; ") || "not set"}.`,
+    busy.length ? `Busy all day: ${busy.join(", ")}.` : "",
   ];
   const drives = [
     p.drive_am_on ? `${clock(p.drive_am_start)}–${clock(p.drive_am_end)}` : "",
