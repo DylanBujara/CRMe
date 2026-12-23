@@ -1,4 +1,5 @@
 ---
+import InstallApp from "../components/InstallApp.astro";
 import Layout from "../layouts/Layout.astro";
 ---
 <Layout>
@@ -283,6 +284,7 @@ import Layout from "../layouts/Layout.astro";
         <div class="group usage" id="s-usage"></div>
         <p class="foot">Daily limits keep the pilot free for everyone. They reset every day.</p>
         <div class="group" style="margin-top:12px">
+          <InstallApp label="Download the app to this phone" class="row link-row" />
           <button class="row link-row" type="button" id="s-share-setup">Add from iPhone Contacts<span class="chev">›</span></button>
           <a class="row link-row" href="/api/export" download>Export my data<span class="chev">›</span></a>
           <a class="row link-row" href="/welcome?tour=1">Replay the welcome tour<span class="chev">›</span></a>

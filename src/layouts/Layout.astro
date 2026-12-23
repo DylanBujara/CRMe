@@ -16,6 +16,12 @@ const { title = "MeRM" } = Astro.props;
     <link rel="manifest" href="/manifest.webmanifest?v=2" />
     <meta name="apple-mobile-web-app-title" content="MeRM" />
     <title>{title}</title>
+    <!-- "Download the app" (InstallApp.astro): Android/desktop Chrome offer installing; keep the offer for our button.
+         The service worker is registered on every page so the site counts as an installable app. -->
+    <script is:inline>
+      window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__crmeInstall = e; document.dispatchEvent(new Event("crme-install-ready")); });
+      if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+    </script>
     <!-- Apply saved theme + colours (Settings → Appearance) before first paint, to avoid a flash. -->
     <script is:inline>
       try {

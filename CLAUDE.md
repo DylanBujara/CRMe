@@ -263,6 +263,12 @@ app in a working, deployed-ready state.
   colours (steps 1–2 draw example people `TUT_DEMO` — Mom/Sam/Alex/Jordan at different distances and green→red rings, `tutDemo`, never saved), tap a group, tap Me → MeRM chat, the composer, back, Settings, Done, tap + → the sheet shows `#tut-final`
   ("Last step: add your first person" — From my contacts = contact picker, or on iPhone highlights the import box;
   Type it in = focus Name). Skip ends it. Admin accounts were marked done when it shipped.
+- **"Download the app" button** (`src/components/InstallApp.astro`, use ONCE per page; on the welcome page, the login
+  page and Settings → Account): Android / computer Chrome & Edge → the browser's own install prompt (`beforeinstallprompt`
+  captured in Layout.astro as `window.__crmeInstall`; Layout also registers `/sw.js` on every page); iPhone → a sheet with
+  3 simple steps (Share → Add to Home Screen → Add; Chrome on iPhone: Share is in the address bar; Instagram/Facebook
+  in-app browsers → "Open in Safari first" + Copy link); Android without the prompt → ⋮ → Install app. Hidden when
+  already opened from the Home Screen (display-mode standalone / navigator.standalone).
 - **First-time welcome** (`src/pages/welcome.astro`, slogan under the name: "CRM for your personal life"; "Stay close to the people who matter" is only the secondary line): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device
   (localStorage `crme_intro_done`; `/welcome?tour=1` replays it). `/login` sends first-time visitors there.
 - **Accounts (multi-user pilot, migration 0011)** — `src/lib/auth.ts`, `src/lib/user.ts`, `src/middleware.ts`:
@@ -310,6 +316,7 @@ app in a working, deployed-ready state.
 src/pages/index.astro          the whole app UI (circle, list, chat, person sheet) + client script
 src/pages/welcome.astro        first-time landing page + full-screen animated tour
 src/pages/login.astro          create account / log in page
+src/components/InstallApp.astro  "Download the app" button + Home Screen how-to
 src/pages/api/*                JSON endpoints (state, chat, nudges, contacts, groups, notes, threads, search, settings, push, login, signup, logout)
 src/lib/db.ts                  all database queries (every one filtered by the signed-in user) + birthday/staleness helpers
 src/lib/user.ts                who is signed in (AsyncLocalStorage: asUser / uid)

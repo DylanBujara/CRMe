@@ -1,6 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { userCount } from "../lib/auth";
+import InstallApp from "../components/InstallApp.astro";
 
 // No accounts yet → "Create your account" (the first one is the admin). Otherwise "Log in", or "Join" with an invite.
 const first = (await userCount()) === 0;
@@ -62,12 +63,14 @@ const ERRORS: Record<string, string> = {
       </>
     )}
     {error && ERRORS[error] && <p class="err">{ERRORS[error]}</p>}
+    <InstallApp class="get-app" />
   </main>
   <script is:inline>
     try { var t = document.getElementById("tz"); if (t) t.value = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}
   </script>
 </Layout>
 <style>
+  :global(.get-app) { margin-top: 14px; padding: 10px 18px; border-radius: 999px; background: var(--panel); color: var(--blue); font-weight: 600; font-size: 15px; border: 0; }
   .logo { border-radius: 18px; box-shadow: 0 6px 18px rgba(10, 92, 255, .25); }
   .auth { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px 16px; text-align: center; }
   h1 { margin: 10px 0 0; font-size: 28px; letter-spacing: -.3px; }
