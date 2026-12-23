@@ -6,7 +6,7 @@ import { json } from "../../../lib/http";
 export const POST: APIRoute = async () => {
   const result = await sendToAll({
     title: "MeRM",
-    body: "Notifications are working! 🎉 You'll get your check-ins here.",
+    body: "Notifications are working. Your check-ins will show up here.",
     url: "/",
     tag: "test",
   });

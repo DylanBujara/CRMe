@@ -87,6 +87,22 @@ async function webIdea(c: Contact, prefs: Prefs, today: string, mode: "full" | "
   return pick;
 }
 
+/**
+ * Outside events (web finds, shows, movies) are an occasional treat, not daily (owner's rule): the same idea may show
+ * for up to 2 days, then no new outside event for this person for 14 days. Interest-matched only (see callers).
+ */
+const EVENT_SHOW_MS = 2 * 86_400_000, EVENT_GAP_MS = 14 * 86_400_000;
+async function outsideEventOk(contactId: number, key: string): Promise<boolean> {
+  const ck = `event_idea:${contactId}`;
+  let rec: { key: string; at: number } | null = null;
+  try { rec = JSON.parse((await getSetting(ck)) ?? "null"); } catch {}
+  const now = Date.now();
+  if (rec && rec.key === key && now - rec.at < EVENT_SHOW_MS) return true;
+  if (rec && now - rec.at < EVENT_GAP_MS) return false;
+  await setSetting(ck, JSON.stringify({ key, at: now }));
+  return true;
+}
+
 export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: string, opts: { web?: "full" | "cached" } = {}): Promise<PlanIdea> {
   const first = c.name.split(/\s+/)[0];
   const home = prefs.home_city ?? "";
@@ -164,10 +180,10 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
       context: `Coming up for ${first} on ${ev.event_date} (${dayLabel(ev.event_date!, today)}): "${ev.content}". Suggest reaching out around it, or a plan to celebrate / catch up after.`,
       invite: `hey ${first}, ${ev.content.replace(/[.!]+$/, "").toLowerCase()} ${dayLabel(ev.event_date!, today)} right? how are you feeling about it?` };
   }
-  if (!far) {
+  if (!far && opts.web !== "cached") { // outside events only for the suggestion box, never check-ins
     // Something real from the web (events, markets, shows…) that fits their interests — needs TAVILY_API_KEY
     const web = await webIdea(c, prefs, today, opts.web ?? "full").catch(() => null);
-    if (web && (!web.date || web.date <= horizon)) {
+    if (web && (!web.date || web.date <= horizon) && (await outsideEventOk(c.id, `web:${web.url || web.headline}`.slice(0, 120)))) {
       const when = web.date ? ` ${dayLabel(web.date, today)}` : "";
       return { kind: "web", key: `web:${web.url || web.headline}`.slice(0, 120), date: web.date || null,
         headline: `${web.headline.replace(/\s*[·—-]\s*$/, "")}${web.date && !/\b(mon|tue|wed|thu|fri|sat|sun|today|tomorrow)/i.test(web.headline) ? ` ·${when}` : ""} — with ${first}?`,
@@ -177,7 +193,7 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
     // A concert / comedy show / festival in the user's city that fits their interests
     const shows = await cityEvents(home, today).catch(() => []);
     const show = matchEvent(shows.filter((e) => ok(e.date)), c.interests, notesText, today, horizon);
-    if (show) {
+    if (show && (await outsideEventOk(c.id, `show:${show.name}:${show.date}`.slice(0, 120)))) {
       const when = `${dayLabel(show.date, today)}${show.time ? ` ${show.time}` : ""}`;
       return { kind: "show", key: `show:${show.name}:${show.date}`.slice(0, 120), date: show.date,
         headline: `${show.name} ${when}${show.venue ? ` at ${show.venue}` : ""} — go with ${first}?`,
@@ -186,7 +202,7 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
     }
     // A movie they'd like
     const movie = matchMovie(await currentMovies(tz, today).catch(() => []), c.interests, notesText);
-    if (movie) {
+    if (movie && (await outsideEventOk(c.id, `movie:${movie.title}`.slice(0, 120)))) {
       let day: string | null = null;
       for (let i = 0; i <= 7 && !day; i++) { const d = addDays(today, i); if (d >= movie.date && availabilityOn(prefs, d) === 2) day = d; }
       const out = movie.date > today ? `opens ${dayLabel(movie.date, today)}` : "is in theatres";

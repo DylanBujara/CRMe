@@ -19,6 +19,7 @@ import {
 } from "./db";
 import { hasAI, writeNudge } from "./ai";
 import { sendToAll } from "./webpush";
+import { reachOutPush } from "./pushtext";
 import { availabilityOn, getPrefs, localNow, type Prefs } from "./prefs";
 import { planIdea, type PlanIdea } from "./plans";
 
@@ -126,7 +127,7 @@ async function pickPeople(
       // A real reason to get together soon (they're visiting / their team plays) beats a plain check-in
       const notes = await listNotes(c.id, 25);
       const idea = await planIdea(c, notes, prefs, today, { web: "cached" }).catch(() => null);
-      if (idea && !["casual", "event"].includes(idea.kind) && !askedPlans.has(`asked_plan:${idea.key}`) && plansLeft > 0) {
+      if (idea && !["casual", "event", "web", "show", "movie"].includes(idea.kind) && !askedPlans.has(`asked_plan:${idea.key}`) && plansLeft > 0) {
         scored.push({ contact: c, score: 850 + Math.min(40, since / goal), kind: "plan", plan: idea,
           reason: `MAKE A PLAN: ${idea.context}\nNudge the user to invite ${c.name.split(/\s+/)[0]} — lead with the plan (who, what, when), e.g. "${idea.headline}". End by offering the ready-made text in the chat.` });
       } else if (ids.length || since >= goal) {
@@ -246,6 +247,7 @@ export async function sendSampleCheckin() {
     picked = [{ contact: c, score: 0, kind: "regular", reason: `no update logged in ${daysSince(c.last_contacted_at ?? c.created_at) ?? 0} days` }];
   }
   const [made] = await createCheckins(picked, groups, memberships, today);
-  const result = await sendToAll({ title: `MeRM · ${made.contact.name}`, body: made.message, url: "/", tag: `sample-${Date.now()}` });
+  const push = await reachOutPush(made.contact);
+  const result = await sendToAll({ ...push, url: "/", tag: `sample-${Date.now()}` });
   return { ...result, name: made.contact.name, message: made.message };
 }

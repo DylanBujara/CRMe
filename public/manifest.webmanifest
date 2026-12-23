@@ -1,7 +1,7 @@
 {
   "name": "MeRM",
   "short_name": "MeRM",
-  "description": "Stay close to the people who matter.",
+  "description": "CRM for your personal life.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

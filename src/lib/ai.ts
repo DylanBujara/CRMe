@@ -447,6 +447,32 @@ Good examples:
   return msg;
 }
 
+const PUSH_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["action", "hook"],
+  properties: { action: { type: "string" }, hook: { type: "string" } },
+} as const;
+
+/**
+ * A phone notification nudging the owner to reach out to ONE person: a short action ("Call Pat", "Check in on Dad")
+ * + a one-line hook. No emoji (owner: "cheap looking"). Throws if the AI's answer isn't usable.
+ */
+export async function writePushLine(c: Contact, notes: Note[], days: number, goal: number): Promise<{ action: string; hook: string }> {
+  const first = c.name.split(/\s+/)[0];
+  const system = `Write a phone notification that nudges the user to reach out to ${first}${c.relationship ? ` (their ${c.relationship})` : ""}.
+It's been ${days} days since they were in touch (their goal: every ${goal} days).
+- action: 2-4 words, an imperative naming ${first}: "Call ${first}", "Text ${first}" or "Check in on ${first}".
+- hook: max 12 words, ONE short reason to reach out right now, warm and specific — use the newest note if there is one
+  (e.g. "Ask how the job interview went.", "The move was last week, see how it's going."), else something like
+  "It's been a while, they'd love to hear from you."
+- Plain text: NO emoji, no hashtags, no quotes, no exclamation-mark spam. Never invent facts that aren't in the notes.`;
+  const r = await askJSON<{ action: string; hook: string }>(system, [{ role: "user", content: describeContact(c, notes, [], goal) }], PUSH_SCHEMA);
+  const action = String(r?.action ?? "").trim(), hook = String(r?.hook ?? "").trim();
+  if (!action || !hook || !action.toLowerCase().includes(first.toLowerCase()) || action.length > 40 || hook.length > 110) throw new Error("Unusable push line");
+  return { action, hook };
+}
+
 const SUGGEST_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -480,10 +506,13 @@ export async function writeTextSuggestions(
   const traits = style.traits.length ? `\nNoticed about their style: ${style.traits.join("; ")}.` : "";
   const system = `You ghost-write text messages that the user will send from their own phone to ${c.name}. Today is ${today}.
 Write 3 different texts the user could send to ${first}, based on what's going on in ${first}'s life.
-The whole point of the app is getting people TOGETHER more (even just a beer with a buddy), so the FIRST text must be a
-concrete invite — an activity + a day (and time if known) — built on the PLAN IDEA below and ${first}'s interests.
-E.g. "bruins play thursday at 7, wanna grab a beer and watch?" or "you're in town tues right? golf wednesday?".
-${plan ? `\nPLAN IDEA (facts you can use):\n${plan}\n` : ""}
+Ground them in the MOST RECENT updates about ${first} (the notes, newest first): follow up on their latest news, ask how
+something went, react to it. The app's goal is getting people TOGETHER more (even just a beer with a buddy), so the FIRST
+text should connect over something they share — their latest news or an interest/hobby they have — and lead to a
+concrete invite (an activity + a day) when it fits naturally. E.g. "how'd the race go?? let's grab a beer sat and you can
+tell me" or "bruins play thursday at 7, wanna watch?". Never suggest a random event that isn't tied to ${first}'s
+interests or recent news.
+${plan ? `\nPLAN IDEA (facts you can use; only if it fits their interests/news):\n${plan}\n` : ""}
 Sound like a real person texting someone they know — NOT like an assistant, a card or an email:
 - Relaxed and informal. Short: usually 3-15 words. Contractions. It's fine to skip greetings or punctuation.
 - Never use stiff phrases like "I hope you're doing well", "Just wanted to check in", "I wanted to reach out",
@@ -547,8 +576,11 @@ export async function pickWebIdea(c: Contact, city: string, today: string, resul
   const system = `Today is ${today}. The user lives in ${city || "an unknown city"} and wants a concrete reason to get together with
 ${first} (interests: ${c.interests || "unknown"}) in the next 10 days. Below are web search results. Pick ONE real, specific
 thing from them that ${first} would enjoy doing WITH the user: an event, game, concert, market, show, festival, opening or
-release in or near ${city || "their city"} (or something to watch together). Rules: use ONLY facts in the results, never
-invent names, dates or places; skip anything that already happened, is far away, or is only loosely related.
+release in or near ${city || "their city"} (or something to watch together). It MUST be directly about one of ${first}'s
+listed interests or hobbies (e.g. interest "golf" → a golf event; "country music" → a country concert). Generic city
+happenings (markets, festivals, holiday events, "things to do this weekend") do NOT count unless an interest names them.
+Rules: use ONLY facts in the results, never invent names, dates or places; skip anything that already happened, is far
+away, or is only loosely related. When in doubt, found=false.
 Set found=false if nothing fits. headline: max 60 characters, like "Christmas Market at the Distillery · Sat" (no name of
 ${first}). date: YYYY-MM-DD if the results give one, else "". what: one plain sentence of facts for writing an invite.
 url: the result's URL.`;

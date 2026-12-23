@@ -241,15 +241,13 @@ export async function webSearch(query: string, topic: "general" | "news" = "gene
   return (await cached(ck, 3 * DAY, load)) ?? [];
 }
 
-/** The searches worth running for someone: things to do in the user's city around their top interests. */
+/** The searches worth running for someone: events in the user's city around their top interests (nothing generic). */
 export function webQueries(interests: string, city: string, monthName: string): string[] {
   const topics = splitInterests(interests).map((w) => w.trim()).filter((w) => w.length >= 3 && !/^(family|friends|travel|reading|tv)$/i.test(w)).slice(0, 2);
   const where = city.trim();
   if (!where) return [];
-  return [
-    ...topics.map((t) => `${t} events in ${where} this week ${monthName}`),
-    `things to do in ${where} this weekend ${monthName}`,
-  ].slice(0, 3);
+  // Only their own interests — never a generic "things to do in <city>" (owner: no random local events)
+  return topics.map((t) => `${t} events in ${where} this week ${monthName}`);
 }
 
 /**

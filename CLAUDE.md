@@ -132,11 +132,14 @@ app in a working, deployed-ready state.
   latest note if AI fails. **Sample**: Settings → Notifications → "Send me a sample check-in" (`/api/push/sample`,
   `sendSampleCheckin`), or set the `send_sample_push` setting to any value in the prod DB and the next hourly run sends
   one and deletes the flag (use this when the owner asks you to "send me a test check-in").
-- **Plan ideas** (the app's main goal: get people together): `src/lib/plans.ts` `planIdea(contact, notes, prefs, today)`
+- **Plan ideas** (the app's main goal: get people together): **Outside events (web/show/movie) are rare and interest-only** (owner, Dec 2026): `pickWebIdea` must match a listed
+  interest/hobby; `outsideEventOk` in plans.ts lets one show for ≤2 days, then none for that person for 14 days
+  (`event_idea:<id>`); check-ins (`web:"cached"`) never get outside events and never post web/show/movie plans into chats.
+  The suggested texts are grounded in the person's MOST RECENT notes first (`writeTextSuggestions` prompt). `src/lib/plans.ts` `planIdea(contact, notes, prefs, today)`
   picks the best reason to meet in the next ~10 days → `{headline, context, kind, key, invite}` (invite = template
   text when there's no AI). Every idea names a REAL thing — never a vague "the game". Order: visit (+game) → game →
   their own dated note → a WEB pick (`webIdea` in plans.ts: Tavily searches from `webQueries` — "<interest> events in
-  <city> this week", "things to do in <city> this weekend" — via `webSearch` in happenings.ts, cached 3 days per query
+  <city> this week", (interest-ONLY: no generic "things to do in <city>" — owner: no random local events) — via `webSearch` in happenings.ts, cached 3 days per query
   text in `tavily:*` so people with the same interest/city share searches; then `pickWebIdea` in ai.ts picks ONE real
   thing or nothing, cached 2 days per person in `webidea:<id>`; needs the optional `TAVILY_API_KEY` + an AI; check-ins use
   `{web:"cached"}` = never search; Settings → AI → "Test web search" → `/api/web/test`, saved as `last_web_test`; or set the `run_web_test` setting in prod and the next 15-min run tests it) → a show in the owner's city (`happenings.ts` `cityEvents`/`matchEvent`, Ticketmaster, ONLY if
@@ -220,7 +223,10 @@ app in a working, deployed-ready state.
   check-ins (on/off, interval, people per run, birthday heads-up), Groups (add/edit/delete, colour, goal), notifications,
   export data (`/api/export`), replay tour, log out. Values live in the `settings` table via `src/lib/prefs.ts`
   (`DEFAULT_PREFS` + `validate`) and `/api/settings` (GET/PUT); password via `/api/settings/password`.
-- **Push notifications**: Web Push implemented by hand with WebCrypto (`src/lib/push-crypto.ts` = encryption,
+- **Push notifications**: **Wording rule (owner, Dec 2026): ONE person per notification, short with a hook, NO emoji** —
+  `src/lib/pushtext.ts` `reachOutPush` (AI `writePushLine` → title "Call Pat" / "Check in on Dad" + one-line hook; template
+  fallback) and `noEmoji`. The check-ins push picks the most overdue person among unread check-ins (never "4 check-ins");
+  heads-up = title "Heads-up", the top item + "(+n more)". Web Push implemented by hand with WebCrypto (`src/lib/push-crypto.ts` = encryption,
   `src/lib/webpush.ts` = VAPID keys auto-generated into `settings`, subscriptions table, sending). Service worker
   `public/sw.js`, `public/manifest.webmanifest` + PNG icons (iPhone needs "Add to Home Screen" before push works).
   **App icon** = "Bubble" design (white chat bubble with a bullseye + coloured dots on a blue gradient):
@@ -246,7 +252,7 @@ app in a working, deployed-ready state.
   colours (steps 1–2 draw example people `TUT_DEMO` — Mom/Sam/Alex/Jordan at different distances and green→red rings, `tutDemo`, never saved), tap a group, tap Me → MeRM chat, the composer, back, Settings, Done, tap + → the sheet shows `#tut-final`
   ("Last step: add your first person" — From my contacts = contact picker, or on iPhone highlights the import box;
   Type it in = focus Name). Skip ends it. Admin accounts were marked done when it shipped.
-- **First-time welcome** (`src/pages/welcome.astro`): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device
+- **First-time welcome** (`src/pages/welcome.astro`, slogan under the name: "CRM for your personal life"; "Stay close to the people who matter" is only the secondary line): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device
   (localStorage `crme_intro_done`; `/welcome?tour=1` replays it). `/login` sends first-time visitors there.
 - **Accounts (multi-user pilot, migration 0011)** — `src/lib/auth.ts`, `src/lib/user.ts`, `src/middleware.ts`:
   tables `users` (email UNIQUE NOCASE, name, PBKDF2 `password_hash`, `is_admin`, `disabled`), `sessions` (SHA-256 of
@@ -309,6 +315,7 @@ src/lib/share.ts               private key for the iPhone "Add to MeRM" Shortcut
 src/lib/suggest.ts             suggested texts (AI + templates, cached per person, learns writing style)
 src/lib/sports.ts / happenings.ts   real games (ESPN), holidays, shows, movies for plan ideas (plans.ts)
 src/lib/gcal.ts                Google Calendar link (OAuth, colour filter, events for the month line)
+src/lib/pushtext.ts            push notification wording (one person, no emoji)
 src/lib/summaries.ts           one-line "what's going on" summaries for the conversation list
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
 src/worker.ts                  Worker entry: fetch = Astro, scheduled = hourly job

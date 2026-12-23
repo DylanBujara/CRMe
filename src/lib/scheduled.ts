@@ -16,6 +16,7 @@ import { testWebSearch } from "./happenings";
 import { type AiEngine, testEngine } from "./ai";
 import { availabilityOn, checkinMinute, driveMinutes, getPrefs, localNow } from "./prefs";
 import { countSubscriptions, sendToAll } from "./webpush";
+import { noEmoji, reachOutPush } from "./pushtext";
 import { asUser, type User } from "./user";
 import { db } from "./db";
 
@@ -29,16 +30,16 @@ async function timeSensitive(today: string, tomorrow: string, now: Date): Promis
   const first = (c: Pick<Contact, "name">) => c.name.split(/\s+/)[0];
   const dated = await datedNotes(today, tomorrow);
   for (const r of dated.filter((r) => r.kind === "reminder" && r.event_date === today)) {
-    items.push(`⏰ ${r.content.replace(/[.!]+$/, "")}`);
+    items.push(`Reminder: ${r.content.replace(/[.!]+$/, "")}`);
     await addMessage(r.contact_id, "assistant", `⏰ Reminder: ${r.content.replace(/[.!]+$/, "")} — today.`, false, "reminder");
   }
   for (const c of await listContacts()) {
     const d = daysUntilBirthday(c.birthday, now);
-    if (d === 0) items.push(`🎂 It's ${first(c)}'s birthday today!`);
-    else if (d === 1) items.push(`🎂 ${first(c)}'s birthday is tomorrow`);
+    if (d === 0) items.push(`It's ${first(c)}'s birthday today`);
+    else if (d === 1) items.push(`${first(c)}'s birthday is tomorrow`);
   }
   for (const r of dated.filter((r) => r.kind !== "reminder")) {
-    items.push(`📅 ${r.name.split(/\s+/)[0]}: ${r.content.replace(/[.!]+$/, "")} — ${r.event_date === today ? "today" : "tomorrow"}`);
+    items.push(`${r.name.split(/\s+/)[0]}: ${r.content.replace(/[.!]+$/, "")} — ${r.event_date === today ? "today" : "tomorrow"}`);
   }
   return items;
 }
@@ -96,8 +97,9 @@ async function runForAccount(now: Date) {
     const items = await timeSensitive(date, tomorrow, now);
     if (items.length && hasDevices) {
       const result = await sendToAll({
-        title: items.length === 1 ? "MeRM · Heads-up" : `MeRM · ${items.length} heads-ups`,
-        body: items.slice(0, 3).join("\n"),
+        // One thing per notification, no emoji (owner): the most important item, plus a count of the rest
+        title: "Heads-up",
+        body: noEmoji(items[0]) + (items.length > 1 ? ` (+${items.length - 1} more)` : ""),
         url: "/",
         tag: `headsup-${date}`,
       });
@@ -122,8 +124,8 @@ async function runForAccount(now: Date) {
     const first = who.name.split(/\s+/)[0];
     const days = daysSince(who.last_contacted_at ?? who.created_at, now) ?? 0;
     const result = await sendToAll({
-      title: `Call ${first}?`,
-      body: `${days} days since you caught up. Say “Hey Siri, call ${first}”.`,
+      title: `Call ${first} on your drive`,
+      body: `It's been ${days} days. Just say "Hey Siri, call ${first}".`,
       url: "/", tag: `drive-${date}-${d.slot}`,
     });
     console.log("Drive push", { who: who.id, ...result });
@@ -142,8 +144,11 @@ async function runForAccount(now: Date) {
   await setSetting("last_push_at", now.toISOString());
   if (!unread.length) return;
 
-  const first = unread[unread.length - 1];
-  const title = unread.length === 1 ? `MeRM · ${first.name ?? "Check-in"}` : `MeRM · ${unread.length} check-ins`;
-  const result = await sendToAll({ title, body: first.content, url: "/", tag: `checkins-${date}` });
+  // ONE person, short with a hook ("Call Pat" / "It's been a while…"), never "4 check-ins" or emoji (owner, Dec 2026)
+  const ids = new Set(unread.map((m) => m.contact_id).filter((x): x is number => !!x));
+  const who = (await listContacts()).filter((c) => ids.has(c.id))
+    .sort((a, b) => (staleness(b, b.follow_up_goal, now) ?? 0) - (staleness(a, a.follow_up_goal, now) ?? 0))[0];
+  const { title, body } = who ? await reachOutPush(who, now) : { title: "MeRM", body: noEmoji(unread[0].content).slice(0, 120) };
+  const result = await sendToAll({ title, body, url: "/", tag: `checkins-${date}` });
   console.log("Check-ins push", { unread: unread.length, ...result });
 }
