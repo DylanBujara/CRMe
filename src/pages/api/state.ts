@@ -13,6 +13,7 @@ import {
 import { cachedSummaries } from "../../lib/summaries";
 import { aiProvider, hasAI } from "../../lib/ai";
 import { json } from "../../lib/http";
+import { ringStatus } from "../../lib/rings";
 import { getSetting } from "../../lib/db";
 
 const ACTIVITY_WINDOW_DAYS = 90;
@@ -32,7 +33,9 @@ export const GET: APIRoute = async () => {
   ]);
   const homeCity = (await getSetting("home_city")) ?? "";
   const tutorialDone = !!(await getSetting("tutorial_done"));
+  const rings = await ringStatus().catch((err) => { console.error("ringStatus failed", err); return []; });
   return json({
+    rings, // goal rings around the circle (rings.ts)
     tutorialDone, // first-use tutorial seen (once per account)
     homeCity, // the owner's city (Settings → About you); new people default to it
     aiEnabled: hasAI(),

@@ -45,6 +45,11 @@ export const DEFAULT_PREFS = {
   calendar_app: "apple",
   /** Set once the owner has gone through the "which calendar?" setup (first tap on "Calendar ›"). */
   calendar_setup_done: false,
+  /**
+   * Rings around the home circle (like activity rings): JSON list of up to 3 goals
+   * {period: day|week|month|year, target, kind: any|call|text|meet} — "connect with 5 people a week". See rings.ts.
+   */
+  rings: '[{"period":"week","target":5,"kind":"any"}]',
 };
 
 export type Prefs = typeof DEFAULT_PREFS;
@@ -91,6 +96,10 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
       if (n !== undefined) out[k] = n;
     }
   }
+  if (typeof p.rings === "string" || Array.isArray(p.rings)) {
+    const r = cleanRings(p.rings);
+    if (r) out.rings = JSON.stringify(r);
+  }
   if (["apple", "google", "outlook"].includes(p.calendar_app as string)) out.calendar_app = p.calendar_app;
   if (typeof p.home_city === "string") out.home_city = p.home_city.replace(/\s+/g, " ").trim().slice(0, 60);
   if (typeof p.timezone === "string") {
@@ -100,6 +109,26 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
     } catch {}
   }
   return out as Partial<Prefs>;
+}
+
+export type RingPeriod = "day" | "week" | "month" | "year";
+export type RingKind = "any" | "call" | "text" | "meet";
+export interface Ring { period: RingPeriod; target: number; kind: RingKind }
+const RING_MAX: Record<RingPeriod, number> = { day: 20, week: 50, month: 150, year: 1000 };
+
+/** Valid ring goals from untrusted input (JSON text or a list), max 3; null if it isn't a list. [] = rings off. */
+export function cleanRings(v: unknown): Ring[] | null {
+  let list: unknown = v;
+  if (typeof v === "string") { try { list = JSON.parse(v); } catch { return null; } }
+  if (!Array.isArray(list)) return null;
+  const out: Ring[] = [];
+  for (const r of list as any[]) {
+    if (!r || !["day", "week", "month", "year"].includes(r.period)) continue;
+    const kind = ["any", "call", "text", "meet"].includes(r.kind) ? r.kind : "any";
+    const target = int(r.target, 1, RING_MAX[r.period as RingPeriod]);
+    if (target) out.push({ period: r.period, target, kind });
+  }
+  return out.slice(0, 3);
 }
 
 export type Window = [number, number];

@@ -15,6 +15,7 @@ import {
 } from "../../lib/db";
 import { clock, getPrefs, localNow } from "../../lib/prefs";
 import { chat, hasAI } from "../../lib/ai";
+import { logConnection } from "../../lib/rings";
 import { json } from "../../lib/http";
 import { LimitReached, useQuota } from "../../lib/limits";
 
@@ -113,11 +114,14 @@ export const POST: APIRoute = async ({ request }) => {
   // 3) Notes
   let noteCount = 0;
   const touched = new Set<number>();
+  const met = new Set<number>();
   for (const n of result.notes) {
     const c = await resolve(n.contact_name);
     if (!c) continue;
     await addNote(c.id, n.kind, n.content, n.event_date, typeof n.with_user === "boolean" ? n.with_user : null);
     touched.add(c.id);
+    // Rings: they were together (not a future plan) → counts as seeing them in person
+    if (n.with_user === true && (!isoDate(n.event_date) || isoDate(n.event_date)! <= today)) met.add(c.id);
     noteCount++;
   }
 
@@ -133,8 +137,11 @@ export const POST: APIRoute = async ({ request }) => {
   // 4) Mark people as caught up with (resets their "overdue" color on the circle)
   for (const name of result.caught_up_with) {
     const c = await resolve(name);
-    if (c) touched.add(c.id);
+    if (!c) continue;
+    touched.add(c.id);
+    if (!met.has(c.id)) await logConnection(c.id, "catchup");
   }
+  for (const id of met) await logConnection(id, "meet"); // in person (also counts for "anyone" rings)
   const now = new Date().toISOString();
   for (const id of touched) await updateContact(id, { last_contacted_at: now });
 

@@ -53,6 +53,17 @@ app in a working, deployed-ready state.
   fast flick (release speed > `SLOT_MIN_SPEED`) or a tap on an empty spot (`slotGo`) spins, highlights whoever passes
   under the pointer, then snaps the nearest person to the top (`slotStop`), pulses a gold ring (`.winner`) and shows
   `#slot-card` ("🎰 Reach out to X!", summary, Spin again / Message → `openThread`). Respects the group filter. **Idle nudge** ("Idle nudge" script section): when the home screen sits idle 20 s (once per visit, at most once a day — every 3 days once localStorage `crme_spins` ≥ 3; last shown in `crme_hint_at`) the circle wiggles and `#spin-hint` ("Psst… spin the circle to pick someone") appears; tapping it spins. Never while chat/settings/contacts/a dialog/the slot card is open. Positions are set by `layoutOrbit()` via `translate` on each `<g>`.
+- **Rings** (owner, Dec 2026 — gamify connecting, like activity rings): up to 3 coloured goal rings drawn AROUND the
+  circle (`ringsSVG` in the "Rings" script section of index.astro; the orbit viewBox widens to -44 488 when there are
+  rings so "Me" stays centred). Each ring = pref `rings` (JSON `[{period: day|week|month|year, target, kind:
+  any|call|text|meet}]`, `cleanRings` in prefs.ts, default "5 people a week") and counts DIFFERENT people reached in
+  the current period in the owner's time zone (weeks Mon–Sun) from table `connections` (migration 0012: user_id,
+  contact_id, kind call|text|catchup|meet). Logged by `logConnection` (rings.ts, same person+kind within 10 min = once):
+  tapping any 📞/💬 tel:/sms: link (document click listener → POST reached-out `{kind}`), Send in the green box, the
+  chat bot's `caught_up_with` (catchup) and notes with `with_user` true dated today or earlier (meet). `/api/state`
+  returns `rings` (`ringStatus`: count, people, daysLeft, streak, best, start). Tap a ring → `#rings-dlg` (progress,
+  🔥 streak, who you reached, "Try X, Y" = most overdue not counted yet, Edit → Settings → Rings `#s-rings` editor).
+  A ring closing pops + toast once per period per device (localStorage `crme_rings_closed`).
 - **Month timeline** (top of the conversation half, `#mline`, "Month timeline" script section, `/api/calendar?month=YYYY-MM`
   → `monthItems` in `src/lib/calendar.ts`): one line for the month, shaded weekends, blue "today" tick + past part
   filled. Shows ONLY in-person plans (owner's request): dated notes with `notes.in_person = 1` (migration 0010;
@@ -209,7 +220,7 @@ app in a working, deployed-ready state.
   tapping a row opens the person card (`openSheet`); "＋ Add" opens a new person. Re-renders on `refresh()`.
 - **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
   a text-only left-hand menu (`.set-nav`, `showPane`, last section remembered in localStorage `crme_settings_pane`) with panes:
-  About you · Check-ins · Groups · Alerts (notifications) · Look (appearance) · Profile · Account. **About you** (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
+  About you · Rings · Check-ins · AI · Groups · Alerts (notifications) · Look (appearance) · Profile · Account. **About you** (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
   and "Your free time": one 6am→midnight bar per weekday (`#s-week` `.wbar`, 30-min slots) — drag to paint free
   windows (several per day), drag over green to erase, pull a block's end outward to stretch it, tap = add 2 h / remove
   a block. Bars are `touch-action: none` (the drag never stops while the browser decides to scroll; scroll the pane on
@@ -315,6 +326,7 @@ src/lib/share.ts               private key for the iPhone "Add to MeRM" Shortcut
 src/lib/suggest.ts             suggested texts (AI + templates, cached per person, learns writing style)
 src/lib/sports.ts / happenings.ts   real games (ESPN), holidays, shows, movies for plan ideas (plans.ts)
 src/lib/gcal.ts                Google Calendar link (OAuth, colour filter, events for the month line)
+src/lib/rings.ts               goal rings around the circle (connections log, progress, streaks)
 src/lib/pushtext.ts            push notification wording (one person, no emoji)
 src/lib/summaries.ts           one-line "what's going on" summaries for the conversation list
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)

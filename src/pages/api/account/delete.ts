@@ -18,6 +18,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const d = db();
   await d.batch([
     d.prepare("DELETE FROM contact_groups WHERE contact_id IN (SELECT id FROM contacts WHERE user_id = ?)").bind(me.id),
+    d.prepare("DELETE FROM connections WHERE user_id = ?").bind(me.id),
     d.prepare("DELETE FROM notes WHERE user_id = ?").bind(me.id),
     d.prepare("DELETE FROM messages WHERE user_id = ?").bind(me.id),
     d.prepare("DELETE FROM contacts WHERE user_id = ?").bind(me.id),
