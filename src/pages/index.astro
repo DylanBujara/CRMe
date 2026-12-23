@@ -196,6 +196,9 @@ import Layout from "../layouts/Layout.astro";
         <h3>Your rings</h3>
         <div id="s-rings"></div>
         <button class="row link-row add-group-row" id="s-add-ring" type="button">＋ Add a ring</button>
+        <div class="group" style="margin-top:12px">
+          <label class="row">Remind me when a ring is almost closed<input type="checkbox" class="switch" id="s-ring_nudges" /></label>
+        </div>
         <p class="foot">Rings go around the circle on your home screen and fill up as you connect with people, like activity rings. Each person counts once per ring. A call counts when you tap Call in MeRM, a text when you tap Text or Send, and a catch-up or meet-up when you tell MeRM about it. Up to 3 rings, from daily to yearly. Close them all!</p>
         </section>
         <section class="set-pane" data-pane="checkins" hidden>
@@ -1576,6 +1579,7 @@ import Layout from "../layouts/Layout.astro";
     const goals = ringGoals(), g = goals[Number(card.dataset.i)];
     if (g) { g.kind = sel.value as RingGoal["kind"]; saveRings(goals); }
   });
+  $("s-ring_nudges").addEventListener("change", (e) => savePrefs({ ring_nudges: (e.target as HTMLInputElement).checked }));
   $("s-add-ring").addEventListener("click", () => {
     const goals = ringGoals();
     if (goals.length >= 3) return;
@@ -2497,7 +2501,7 @@ import Layout from "../layouts/Layout.astro";
     nudges_enabled: boolean; nudge_interval_days: number; nudges_per_day: number; birthday_lead_days: number;
     notify_hour: number; timezone: string; ai_provider: string; home_city: string;
     chat_start: number; chat_end: number; drive_am_on: boolean; drive_am_start: number; drive_am_end: number;
-    drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string; week_free: string; calendar_app: string; calendar_setup_done: boolean; rings: string;
+    drive_pm_on: boolean; drive_pm_start: number; drive_pm_end: number; week_availability: string; week_free: string; calendar_app: string; calendar_setup_done: boolean; rings: string; ring_nudges: boolean;
   }
   let prefs: Prefs | null = null;
   let pushKey = "";
@@ -2600,6 +2604,7 @@ import Layout from "../layouts/Layout.astro";
     if (!prefs) return;
     const p = prefs;
     renderRingEditor();
+    ($("s-ring_nudges") as HTMLInputElement).checked = p.ring_nudges;
     $("s-theme").querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === p.theme)));
     $("s-accent").querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === p.accent)));
     ($("s-nudges_enabled") as HTMLInputElement).checked = p.nudges_enabled;

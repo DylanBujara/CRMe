@@ -17,6 +17,7 @@ import { type AiEngine, testEngine } from "./ai";
 import { availabilityOn, checkinMinute, driveMinutes, getPrefs, localNow } from "./prefs";
 import { countSubscriptions, sendToAll } from "./webpush";
 import { noEmoji, reachOutPush } from "./pushtext";
+import { ringNudge } from "./ringpush";
 import { asUser, type User } from "./user";
 import { db } from "./db";
 
@@ -131,6 +132,21 @@ async function runForAccount(now: Date) {
     console.log("Drive push", { who: who.id, ...result });
   }
 
+  // 2c) Ring almost closed (Settings → Rings): one short push naming who would close it, at most once a day and once per
+  //     ring per period, in the evening part of your free time (a while after the check-ins push).
+  if (prefs.ring_nudges && hasDevices) {
+    const ringAt = Math.min(21 * 60 + 30, Math.max(prefs.chat_start + 30, (checkinMinute(prefs, date) ?? 0) + 120));
+    if (minute >= ringAt && minute <= ringAt + 60 && (await getSetting("last_ring_push")) !== date) {
+      await setSetting("last_ring_push", date);
+      const push = await ringNudge(now);
+      if (push) {
+        await setSetting("last_ring_push_for", push.key);
+        const result = await sendToAll({ title: push.title, body: push.body, url: "/", tag: `ring-${date}` });
+        console.log("Ring push", { ring: push.key, ...result });
+      }
+    }
+  }
+
   const at = checkinMinute(prefs, date);
   if (at === null || minute < at) return;
   if ((await getSetting("last_push_date")) === date) return;
@@ -152,3 +168,4 @@ async function runForAccount(now: Date) {
   const result = await sendToAll({ title, body, url: "/", tag: `checkins-${date}` });
   console.log("Check-ins push", { unread: unread.length, ...result });
 }
+

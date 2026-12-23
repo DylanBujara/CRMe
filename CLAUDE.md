@@ -64,6 +64,12 @@ app in a working, deployed-ready state.
   returns `rings` (`ringStatus`: count, people, daysLeft, streak, best, start). Tap a ring → `#rings-dlg` (progress,
   🔥 streak, who you reached, "Try X, Y" = most overdue not counted yet, Edit → Settings → Rings `#s-rings` editor).
   A ring closing pops + toast once per period per device (localStorage `crme_rings_closed`).
+  **Ring nudge push** (pref `ring_nudges`, toggle in Settings → Rings; `src/lib/ringpush.ts` `ringNudge`, sent from
+  scheduled.ts step 2c): when a ring is ≤30% (min 1) from closing near the end of its period (days left ≤ 1 day / 3 week /
+  7 month / 30 year), one push "One more person closes your weekly ring" + who (most overdue not counted yet; "Call Pat. …"
+  via `reachOutPush`, or "Give Pat a call tonight" / "Send … a quick text" / "Make a plan to see …" for call/text/meet
+  rings). At most once a day (`last_ring_push`) and once per ring per period (`last_ring_push_for`), only on available
+  days, at max(chat_start + 30 min, check-in minute + 2 h), never after 9:30pm.
 - **Month timeline** (top of the conversation half, `#mline`, "Month timeline" script section, `/api/calendar?month=YYYY-MM`
   → `monthItems` in `src/lib/calendar.ts`): one line for the month, shaded weekends, blue "today" tick + past part
   filled. Shows ONLY in-person plans (owner's request): dated notes with `notes.in_person = 1` (migration 0010;
@@ -334,6 +340,7 @@ src/lib/suggest.ts             suggested texts (AI + templates, cached per perso
 src/lib/sports.ts / happenings.ts   real games (ESPN), holidays, shows, movies for plan ideas (plans.ts)
 src/lib/gcal.ts                Google Calendar link (OAuth, colour filter, events for the month line)
 src/lib/rings.ts               goal rings around the circle (connections log, progress, streaks)
+src/lib/ringpush.ts            "ring almost closed" push wording
 src/lib/pushtext.ts            push notification wording (one person, no emoji)
 src/lib/summaries.ts           one-line "what's going on" summaries for the conversation list
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
