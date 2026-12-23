@@ -1,6 +1,8 @@
-# CRMe — instructions for Claude Code
+# MeRM — instructions for Claude Code
 
-CRMe is a personal CRM that looks like the iPhone Messages app. The owner is **not technical** and edits this
+> **Name:** the app is branded **MeRM** (renamed from CRMe, Dec 2026). Internal names stay `crme` on purpose — worker `crme`, databases, cookie `crme_auth`, localStorage `crme_*`, CSS/ids like `.crow.crme`/`#to-crme`, ICS UIDs `@crme` — renaming those would log people out, reset settings or duplicate calendar events. Old `CRME-` invite codes still work; new ones are `MERM-`.
+
+MeRM is a personal CRM that looks like the iPhone Messages app. The owner is **not technical** and edits this
 project only through Claude Code. Explain what you changed in plain language, avoid jargon, and always leave the
 app in a working, deployed-ready state.
 
@@ -24,7 +26,7 @@ app in a working, deployed-ready state.
   an iPhone Contacts-style card from the top: big preview + name, round "Emoji" tile (an invisible text box
   over it — tapping it opens the phone keyboard; nothing opens on its own) and "Initials" tile (monogram). NO "recently
   used" row: every person should have a DIFFERENT emoji, so the tip warns "🐶 is already Sam's". On a computer
-  (`edIsPC` = fine pointer, no touch) "Emoji" opens CRMe's own emoji keyboard `#ed-kb` (`ED_CATS` category tabs,
+  (`edIsPC` = fine pointer, no touch) "Emoji" opens MeRM's own emoji keyboard `#ed-kb` (`ED_CATS` category tabs,
   emojis already used dimmed). On phones the owner picks ANY emoji from the keyboard's 😀 key. "Initials" clears it; "Contact details ›" opens the person card. From the chat, Done saves at once (PUT
   `{emoji}`). In the person card (add or edit) the "Picture" row (`#emoji-row`) opens the same picker and fills the
   hidden `#emoji-value` (name="emoji"), saved with the card. Server keeps one emoji only (`cleanEmoji` in db.ts).
@@ -60,32 +62,32 @@ app in a working, deployed-ready state.
   Reminders never show. → the person's picture above the line (max 2 + "+n"). Birthdays and follow-up goals are NOT on it (`allMonthItems` kept, unused; the feed has them). ‹ › change month. Slide a finger
   along it (`touch-action: none`) → bubble `.mtip` with that day's details; on release it stays open: tap a person =
   their chat, "＋ Calendar" = add that one item to the owner's calendar app. "Calendar ›" opens the app. Pref
-  `calendar_app` (apple | google | outlook, Settings → About you → Calendar) + "Add CRMe dates to my calendar" =
+  `calendar_app` (apple | google | outlook, Settings → About you → Calendar) + "Add MeRM dates to my calendar" =
   subscribe to `/api/calendar/feed.ics?key=…` (PUBLIC route whitelisted in middleware, guarded by setting
   `calendar_key`, `/api/calendar/key` GET/POST rotate; webcal:// for Apple, Google `?cid=`, Outlook addfromweb).
   Single events for Apple: `/api/calendar/event.ics`. **First tap on "Calendar ›"** (until pref `calendar_setup_done`)
   opens `#calsetup-dlg` instead: pick Google / Apple / Outlook (saves `calendar_app`), then "Link my Google Calendar"
-  "Add CRMe's dates to my calendar" (`subscribeCalendar`), "Open my calendar ›". Choosing Google (keys set, not
+  "Add MeRM's dates to my calendar" (`subscribeCalendar`), "Open my calendar ›". Choosing Google (keys set, not
   linked) — or tapping "Calendar ›" later as a Google user who isn't linked — opens the **link wizard** `#gwiz`
   ("Link Google Calendar wizard" script section): link (fetches `/api/google/connect?json=1` first, then opens Google
   in the SAME tap with window.open) → wait (polls `/api/google?quick=1` every 2 s + on return to the app + postMessage
   from the callback page) → pick ONE event colour (`GW_COLOURS`, recommends an unused one, live example) → "How to use
-  it" 3 steps. Settings → Google Calendar's "Link" / "My CRMe colour & how it works" open it too.
+  it" 3 steps. Settings → Google Calendar's "Link" / "My MeRM colour & how it works" open it too.
   The callback is PUBLIC (middleware): iPhone home-screen apps open Google in a sheet WITHOUT the login cookie, so the
   account comes from the one-time state (global setting `gcal_state:<state>` = user id, `userForState`, 15 min) and it
-  shows a small "✅ Linked — back to CRMe" page.
+  shows a small "✅ Linked — back to MeRM" page.
   **ONLY PLANS WITH PEOPLE come in** (owner's rule: physical plans — "run with Pat", "beer with Dan", "hockey with
   Dad"): `personMatcher` in `src/lib/calmatch.ts` (guest email, full name, unique first name, or a family word like
   dad/mom/sister matching ONE person's relationship). Google: a colour picked = EVERY event in that colour comes in
   (the colour is the marker; picture if the person matches, else a coloured dot); no colour = only events naming
   someone. Calendar links: only events naming someone. Google users always get the Google wizard (never the link one).
-  **Calendar link (Apple / Outlook / any app, `src/lib/ics.ts`)**: the owner makes a calendar named "CRMe" (that calendar
+  **Calendar link (Apple / Outlook / any app, `src/lib/ics.ts`)**: the owner makes a calendar named "MeRM" (that calendar
   IS the indicator), shares it as a link (iCloud Public Calendar / Outlook Publish ICS / Google secret iCal address) and
   pastes it in the `#icswiz` wizard ("Calendar link wizard" section, per-app steps `IW_STEPS`, Paste button) →
   PUT `/api/calendar/link` (checks it, saves `ics:url`, returns plans found). `parseICS` + `icsToEvents` (TZID/UTC/all-day,
   simple RRULE daily/weekly BYDAY/monthly/yearly, EXDATE), cached 15 min in `ics:cache`. `/api/calendar` merges Google +
   link events into `google` (each has `source`). "Calendar ›" opens this wizard when nothing is linked (Apple/Outlook, or
-  Google while the Google keys aren't set). Settings → About you → Calendar: "Bring my plans with people into CRMe" / stop.
+  Google while the Google keys aren't set). Settings → About you → Calendar: "Bring my plans with people into MeRM" / stop.
   **Google Calendar link (per account, read-only)** — `src/lib/gcal.ts`, `/api/google` (GET status + colour choices,
   PUT `{filter}`, DELETE unlink), `/api/google/connect` → Google OAuth (scope calendar.readonly, offline) →
   `/api/google/callback` → back to `/?gcal=connected#gcal` (opens Settings → About you → Google Calendar). Tokens in
@@ -105,7 +107,7 @@ app in a working, deployed-ready state.
   days since last contact, filling toward their follow-up goal, coloured green/yellow/red) that scrolls on its own; the group filter applies here too
   (`renderThreads`: only that group's people, incl. members with no messages yet; header shows "● Group"), with a search bar (people by
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
-  a general "CRMe" thread (`contact_id IS NULL`). **Swipe right on a row** ("Swipe right on a conversation" script section, `li[data-swipe]`, only rows with messages) past 72 px → blue "Read"/"Unread" action toggles it: POST `/api/threads/[key]` `{read}` (`markThreadRead` / `markThreadUnread` = newest message back to unread). Swipe left: nothing yet. Rows of people past their follow-up goal (staleness ≥ 1) show a "Follow up" pill
+  a general "MeRM" thread (`contact_id IS NULL`). **Swipe right on a row** ("Swipe right on a conversation" script section, `li[data-swipe]`, only rows with messages) past 72 px → blue "Read"/"Unread" action toggles it: POST `/api/threads/[key]` `{read}` (`markThreadRead` / `markThreadUnread` = newest message back to unread). Swipe left: nothing yet. Rows of people past their follow-up goal (staleness ≥ 1) show a "Follow up" pill
   (`.t-due`, yellow/orange/red) beside the name instead of the time. Tapping a person on the circle or a row opens the chat screen.
 - **AI bot** (`src/lib/ai.ts`): **Settings → AI** (pref `ai_provider`, pane `data-pane="ai"`, `renderAi`) picks the engine:
   `auto` (Claude if `ANTHROPIC_API_KEY` set, else Llama) · `llama` (free Workers AI `FREE_MODEL` Llama 3.3) ·
@@ -164,8 +166,8 @@ app in a working, deployed-ready state.
   group each → `/api/contacts/import` (no duplicates by name; fills missing phone/email/birthday). Contacts have
   `phone` and `email` (migration 0003). Chat header shows 💬/📞 and the person sheet shows message/call/mail, as
   `sms:` / `tel:` / `mailto:` links that open the phone's own apps.
-- **iPhone "Add to CRMe" share option**: a web app can't open the Contacts app or appear in its Share menu, so the
-  owner builds a one-time Apple Shortcut ("Add to CRMe", Show in Share Sheet, receives Contacts → Get Contents of
+- **iPhone "Add to MeRM" share option**: a web app can't open the Contacts app or appear in its Share menu, so the
+  owner builds a one-time Apple Shortcut ("Add to MeRM", Show in Share Sheet, receives Contacts → Get Contents of
   URL POST with Request Body = File = Shortcut Input → Show Result). Instructions + private link live in the
   "Add from iPhone Contacts" dialog (Settings → Account, and the 📲 button in the + sheet on iPhone). The link is
   `/api/share/contact?key=…` — a PUBLIC route (whitelisted in `src/middleware.ts`) guarded by the `share_key`
@@ -184,7 +186,7 @@ app in a working, deployed-ready state.
   "Text via Messages", ✦ button `#sg-next` = suggest / another idea, green ↑ `#sg-send` (an `sms:` link — a web app
   can't send SMS silently, the owner taps send in Messages); logs "📤 Texted …", empties the box, shows `#crow-hint`.
   `sgDirty` = never overwrite what you typed. Phone box `#sg-extra` only when no number is saved. (2) BLUE
-  `.crow.crme` (`#composer`): pill "To CRMe" (`#to-crme`, hidden in the general CRMe thread), placeholder
+  `.crow.crme` (`#composer`): pill "To MeRM" (`#to-crme`, hidden in the general MeRM thread), placeholder
   "Update notes (not sent)", mic inside the field, blue ↑. NOTE: don't use a class named `empty` (global `.empty` pads).
   **Suggested texts** (`loadSuggestions` in index.astro): the green cell is pre-filled with a ready-to-send text written AS the owner TO that person, based on their notes/birthday
   (`writeTextSuggestions` in `src/lib/ai.ts`; templates if no AI). `src/lib/suggest.ts` caches 3 ideas per person in
@@ -195,7 +197,7 @@ app in a working, deployed-ready state.
   If no number is saved, the card shows a phone box; the
   typed number goes into the sms: link and is saved via reached-out (so Send always opens their conversation).
   **Writing style**: `learnWritingStyle()` in suggest.ts reads the owner's own messages (texts actually sent via
-  Send — the "📤 Texted X: “…”" rows, often edited — first, then what they type to CRMe), derives traits
+  Send — the "📤 Texted X: “…”" rows, often edited — first, then what they type to MeRM), derives traits
   (lowercase, punctuation, emoji, length, slang) and passes samples + traits to the AI, whose prompt insists on a
   casual, non-formal voice. Templates follow the lowercase habit too.
 - **Contacts list** (👥 button left of ⚙️ → slide-over `#contacts`, "Contacts list" script section): every person
@@ -241,14 +243,14 @@ app in a working, deployed-ready state.
   an account that hasn't done the tutorial and whose device hasn't seen the tour is sent there too. Then
   "First-use tutorial" script section in index.astro: `#tut` dims everything except a highlighted spot (`.tut-hole`;
   four `.tut-block`s block taps elsewhere, `.tut-cover` blocks the spot on explain-only steps). Steps (`TUT`): circle,
-  colours (steps 1–2 draw example people `TUT_DEMO` — Mom/Sam/Alex/Jordan at different distances and green→red rings, `tutDemo`, never saved), tap a group, tap Me → CRMe chat, the composer, back, Settings, Done, tap + → the sheet shows `#tut-final`
+  colours (steps 1–2 draw example people `TUT_DEMO` — Mom/Sam/Alex/Jordan at different distances and green→red rings, `tutDemo`, never saved), tap a group, tap Me → MeRM chat, the composer, back, Settings, Done, tap + → the sheet shows `#tut-final`
   ("Last step: add your first person" — From my contacts = contact picker, or on iPhone highlights the import box;
   Type it in = focus Name). Skip ends it. Admin accounts were marked done when it shipped.
 - **First-time welcome** (`src/pages/welcome.astro`): landing page + full-screen animated tour (4 slides, mini phone mock with a "finger" tapping through the app; edit `SLIDES` in the script), shown ONCE per device
   (localStorage `crme_intro_done`; `/welcome?tour=1` replays it). `/login` sends first-time visitors there.
 - **Accounts (multi-user pilot, migration 0011)** — `src/lib/auth.ts`, `src/lib/user.ts`, `src/middleware.ts`:
   tables `users` (email UNIQUE NOCASE, name, PBKDF2 `password_hash`, `is_admin`, `disabled`), `sessions` (SHA-256 of
-  the cookie `crme_auth`, one row per device), `invites` (codes like CRME-XXXX-XXXX, one use, `used_at`),
+  the cookie `crme_auth`, one row per device), `invites` (codes like MERM-XXXX-XXXX, one use, `used_at`),
   `user_settings` (user_id, key, value) and `usage` (daily counters). Login = email + password (6 wrong tries → 10 min
   lock, `login_fail:*` in global settings). Sign-up (`/api/signup`, login.astro "Create your account") needs an unused
   invite code, except the very first account, which becomes the admin; `/login?invite=CODE` pre-fills it. New
@@ -303,7 +305,7 @@ src/lib/prefs.ts               user settings: defaults, validation, load/save
 src/lib/scheduled.ts           hourly job (check-ins + daily push)
 src/lib/vcard.ts               .vcf contact card reader (used in the browser and by /api/share/contact)
 src/lib/importer.ts            add people without duplicates (import + share Shortcut)
-src/lib/share.ts               private key for the iPhone "Add to CRMe" Shortcut
+src/lib/share.ts               private key for the iPhone "Add to MeRM" Shortcut
 src/lib/suggest.ts             suggested texts (AI + templates, cached per person, learns writing style)
 src/lib/sports.ts / happenings.ts   real games (ESPN), holidays, shows, movies for plan ideas (plans.ts)
 src/lib/gcal.ts                Google Calendar link (OAuth, colour filter, events for the month line)

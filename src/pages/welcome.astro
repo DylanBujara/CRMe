@@ -5,7 +5,7 @@ import Layout from "../layouts/Layout.astro";
 // Each tour slide is a mini mock of the real app with a "finger" that taps through it
 // (see SLIDES in the script below: `html` = the mock screen, `play` = the animation timeline).
 ---
-<Layout title="Welcome to CRMe">
+<Layout title="Welcome to MeRM">
   <script is:inline>
     try {
       if (localStorage.getItem("crme_intro_done") && !location.search.includes("tour=1")) location.replace("/login" + (location.search.includes("join") ? "?join=1&from=welcome" : ""));
@@ -25,9 +25,9 @@ import Layout from "../layouts/Layout.astro";
       <text x="100" y="105" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Me</text>
     </svg>
 
-    <h1>CRMe</h1>
+    <h1>MeRM</h1>
     <p class="tagline">Stay close to the people who matter.</p>
-    <p class="blurb">Text updates about your family and friends. CRMe remembers the details and nudges you to keep in touch.</p>
+    <p class="blurb">Text updates about your family and friends. MeRM remembers the details and nudges you to keep in touch.</p>
 
     <div class="actions">
       <button class="primary" id="start">Get started</button>
@@ -36,7 +36,7 @@ import Layout from "../layouts/Layout.astro";
   </main>
 
   <!-- ───────── Full-screen animated tour ───────── -->
-  <section class="tour" id="tour" hidden aria-roledescription="carousel" aria-label="How CRMe works">
+  <section class="tour" id="tour" hidden aria-roledescription="carousel" aria-label="How MeRM works">
     <header class="tour-top">
       <div class="bars" id="bars"></div>
       <button class="skip" id="skip">Skip</button>
@@ -249,7 +249,7 @@ import Layout from "../layouts/Layout.astro";
     {
       title: "You're at the center",
       text: "Family, inner circle and friends orbit around you. The outline shows who's due for a catch-up: green, yellow, then red.",
-      html: `<div class="m-title">CRMe</div>${orbitSVG}
+      html: `<div class="m-title">MeRM</div>${orbitSVG}
         <div class="m-legend" id="legend"><span><i style="background:var(--green)"></i>Up to date</span><span><i style="background:var(--yellow)"></i>Due</span><span><i style="background:var(--red)"></i>Overdue</span></div>
         <div class="m-tip" id="tip" style="right:10px;top:264px">Chris · no update in 45 days</div>`,
       play: (s) => {
@@ -261,8 +261,8 @@ import Layout from "../layouts/Layout.astro";
     },
     {
       title: "Just text the news",
-      text: "Tap anyone and tell CRMe what's new. It replies like a friend and saves the details for you.",
-      html: `<div class="m-title">CRMe</div>
+      text: "Tap anyone and tell MeRM what's new. It replies like a friend and saves the details for you.",
+      html: `<div class="m-title">MeRM</div>
         <div class="m-panel" style="top:150px"><div class="m-h">Messages</div>
           ${row("r1", "MW", C.family, "Marsha White", "What's Marsha been up to lately?", true)}
           ${row("r2", "SL", C.inner, "Sam Lee", "You: He's training for a marathon")}
@@ -311,8 +311,8 @@ import Layout from "../layouts/Layout.astro";
     },
     {
       title: "Gentle nudges",
-      text: "Each day CRMe checks in about people you haven't mentioned lately, and reminds you of birthdays.",
-      html: `<div class="m-title">CRMe</div>
+      text: "Each day MeRM checks in about people you haven't mentioned lately, and reminds you of birthdays.",
+      html: `<div class="m-title">MeRM</div>
         <div class="m-panel" style="top:110px"><div class="m-h">Messages</div>
           ${row("new1", "SL", C.inner, "Sam Lee", "How did Sam's marathon go? 🏃", true, "new")}
           ${row("new2", "M", C.family, "Mom", "🎂 Mom's birthday is Friday! Any plans?", true, "new")}

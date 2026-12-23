@@ -160,7 +160,7 @@ async function pickPeople(
 
 const trim = (t: string) => t.replace(/[.!]+$/, "");
 
-/** Used when the AI isn't available — still specific, using what CRMe knows. */
+/** Used when the AI isn't available — still specific, using what MeRM knows. */
 function templateNudge(p: Chosen, notes: Note[]) {
   const c = p.contact, n = first(c);
   if (p.kind === "birthday") {
@@ -246,6 +246,6 @@ export async function sendSampleCheckin() {
     picked = [{ contact: c, score: 0, kind: "regular", reason: `no update logged in ${daysSince(c.last_contacted_at ?? c.created_at) ?? 0} days` }];
   }
   const [made] = await createCheckins(picked, groups, memberships, today);
-  const result = await sendToAll({ title: `CRMe · ${made.contact.name}`, body: made.message, url: "/", tag: `sample-${Date.now()}` });
+  const result = await sendToAll({ title: `MeRM · ${made.contact.name}`, body: made.message, url: "/", tag: `sample-${Date.now()}` });
   return { ...result, name: made.contact.name, message: made.message };
 }

@@ -1,5 +1,5 @@
 /**
- * Plan ideas: turn what CRMe knows about a person into a concrete reason to get together soon.
+ * Plan ideas: turn what MeRM knows about a person into a concrete reason to get together soon.
  *   • a visit — "Blair's in town Thursday" (a dated note in the next 10 days that sounds like a visit)
  *   • a game — their team plays soon (real schedules from ESPN: NHL/NBA/NFL/MLB/MLS, European soccer, UFC cards;
  *     "loves hockey" with no team named → your city's team), see sports.ts

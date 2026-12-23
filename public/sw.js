@@ -1,4 +1,4 @@
-// CRMe service worker: shows push notifications and opens the app when one is tapped.
+// MeRM service worker: shows push notifications and opens the app when one is tapped.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
@@ -6,7 +6,7 @@ self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
   event.waitUntil(
-    self.registration.showNotification(data.title || "CRMe", {
+    self.registration.showNotification(data.title || "MeRM", {
       body: data.body || "You have new check-ins.",
       icon: "/icon-192.png",
       badge: "/icon-192.png",

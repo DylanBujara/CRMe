@@ -6,7 +6,7 @@ import Layout from "../layouts/Layout.astro";
     <!-- ───────── TOP HALF: your circles ───────── -->
     <section class="circles">
       <header class="topbar">
-        <h1>CRMe</h1>
+        <h1>MeRM</h1>
         <span class="topbar-spacer"></span>
         <button class="icon-btn" id="contacts-btn" aria-label="Contacts" title="Contacts">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -80,7 +80,7 @@ import Layout from "../layouts/Layout.astro";
       <div class="bubbles" id="bubbles"></div>
       <!-- Two message boxes that look the same but are colour-coded:
            green "To: <person>" = a real text to them (opens your Messages app, then it's logged here)
-           blue  "To: CRMe"     = an update for CRMe's notes (never sent to the person) -->
+           blue  "To: MeRM"     = an update for MeRM's notes (never sent to the person) -->
       <div class="compose-stack">
         <div class="sg-extra" id="sg-extra" hidden>
           <label class="sg-phone" id="sg-phone-row" hidden>
@@ -102,13 +102,13 @@ import Layout from "../layouts/Layout.astro";
         </div>
         <form class="crow crme" id="composer">
           <div class="crow-field">
-            <span class="crow-to" id="to-crme">To <b>CRMe</b></span>
-            <textarea id="composer-input" rows="1" placeholder="Text CRMe" autocomplete="off"></textarea>
+            <span class="crow-to" id="to-crme">To <b>MeRM</b></span>
+            <textarea id="composer-input" rows="1" placeholder="Text MeRM" autocomplete="off"></textarea>
             <button type="button" id="mic-btn" class="crow-icon mic-btn" aria-label="Speak your message" aria-pressed="false" hidden>
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
             </button>
           </div>
-          <button type="submit" id="send-btn" class="crow-send" aria-label="Send to CRMe"><svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="currentColor"/><path d="M12 17V7m0 0-4 4m4-4 4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="submit" id="send-btn" class="crow-send" aria-label="Send to MeRM"><svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="currentColor"/><path d="M12 17V7m0 0-4 4m4-4 4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </form>
         <p class="crow-hint" id="crow-hint" hidden></p>
       </div>
@@ -146,7 +146,7 @@ import Layout from "../layouts/Layout.astro";
         <div class="group">
           <label class="row">City you live in<input id="s-home_city" placeholder="e.g. Toronto" autocomplete="address-level2" /></label>
         </div>
-        <p class="foot">New people start in this city. CRMe uses it to tell who's nearby (meet up) from who's far away (call, or plan around a visit).</p>
+        <p class="foot">New people start in this city. MeRM uses it to tell who's nearby (meet up) from who's far away (call, or plan around a visit).</p>
         <div class="group about">
           <div class="row stack">
             <div class="sl-head"><span>💬 Best time to chat</span><span class="sl-val" id="v-chat"></span></div>
@@ -166,29 +166,29 @@ import Layout from "../layouts/Layout.astro";
             <div class="week" id="s-week"><div class="wday"><span class="wname">Mon</span><div class="wbar" data-day="0" role="img" aria-label="Mon free time"></div><span class="wval" id="wv-0"></span></div><div class="wday"><span class="wname">Tue</span><div class="wbar" data-day="1" role="img" aria-label="Tue free time"></div><span class="wval" id="wv-1"></span></div><div class="wday"><span class="wname">Wed</span><div class="wbar" data-day="2" role="img" aria-label="Wed free time"></div><span class="wval" id="wv-2"></span></div><div class="wday"><span class="wname">Thu</span><div class="wbar" data-day="3" role="img" aria-label="Thu free time"></div><span class="wval" id="wv-3"></span></div><div class="wday"><span class="wname">Fri</span><div class="wbar" data-day="4" role="img" aria-label="Fri free time"></div><span class="wval" id="wv-4"></span></div><div class="wday"><span class="wname">Sat</span><div class="wbar" data-day="5" role="img" aria-label="Sat free time"></div><span class="wval" id="wv-5"></span></div><div class="wday"><span class="wname">Sun</span><div class="wbar" data-day="6" role="img" aria-label="Sun free time"></div><span class="wval" id="wv-6"></span></div><div class="wscale"><span>6am</span><span>noon</span><span>6pm</span><span>12am</span></div></div>
           </div>
         </div>
-        <p class="foot">CRMe uses this to suggest texts and calls at times that suit you (a call on your drive home, coffee on a free Saturday) and stays quiet on days with no free time. Press and slide along a day to mark when you're free (the bubble shows the time under your finger) — you can mark several windows; slide over a green part to clear it, or pull its end to stretch it. To scroll this page, drag on the day names.</p>
+        <p class="foot">MeRM uses this to suggest texts and calls at times that suit you (a call on your drive home, coffee on a free Saturday) and stays quiet on days with no free time. Press and slide along a day to mark when you're free (the bubble shows the time under your finger) — you can mark several windows; slide over a green part to clear it, or pull its end to stretch it. To scroll this page, drag on the day names.</p>
         <h4 class="sub-h">Calendar</h4>
         <div class="group">
           <label class="row">My calendar app<select id="s-calendar_app"><option value="apple">Apple Calendar</option><option value="google">Google Calendar</option><option value="outlook">Outlook</option></select></label>
-          <button type="button" class="row link" id="cal-link-btn">Bring my plans with people into CRMe</button>
+          <button type="button" class="row link" id="cal-link-btn">Bring my plans with people into MeRM</button>
           <button type="button" class="row link danger-link" id="cal-link-off" hidden>Stop bringing plans in from my calendar</button>
-          <button type="button" class="row link" id="cal-subscribe">Add CRMe dates to my calendar</button>
+          <button type="button" class="row link" id="cal-subscribe">Add MeRM dates to my calendar</button>
           <button type="button" class="row link" id="cal-rotate">Make a new calendar link</button>
         </div>
-        <p class="foot">Subscribes your calendar app to CRMe's dates — plans and reminders, birthdays and follow-up goals — and keeps them up to date. The month line on the home screen opens this app. "Make a new link" stops old subscriptions from updating.</p>
+        <p class="foot">Subscribes your calendar app to MeRM's dates — plans and reminders, birthdays and follow-up goals — and keeps them up to date. The month line on the home screen opens this app. "Make a new link" stops old subscriptions from updating.</p>
         <h4 class="sub-h" id="gcal">Google Calendar</h4>
         <div class="group">
           <div class="row" id="gcal-status"><span>Google Calendar</span><span class="muted" id="gcal-state">Not linked</span></div>
           <button type="button" class="row link" id="gcal-connect">Link my Google Calendar</button>
-          <button type="button" class="row link" id="gcal-howto" hidden>My CRMe colour &amp; how it works</button>
+          <button type="button" class="row link" id="gcal-howto" hidden>My MeRM colour &amp; how it works</button>
           <button type="button" class="row link danger-link" id="gcal-disconnect" hidden>Unlink Google Calendar</button>
         </div>
-        <p class="foot" id="gcal-foot">Bring events from your own Google Calendar onto CRMe's month line. You choose which colours come in — for example only your brown events.</p>
+        <p class="foot" id="gcal-foot">Bring events from your own Google Calendar onto MeRM's month line. You choose which colours come in — for example only your brown events.</p>
         <div id="gcal-pick" hidden>
           <h4 class="sub-h">Colours to bring in</h4>
           <div class="group" id="gcal-colours"></div>
           <button type="button" class="gc-more" id="gcal-more">Show every colour</button>
-          <p class="foot">Only events in the ticked colours show up in CRMe. Nothing ticked = everything. In Google Calendar, give an event a colour (tap the event → edit → colour) or a whole calendar its colour. Someone's name in the title puts their picture on it.</p>
+          <p class="foot">Only events in the ticked colours show up in MeRM. Nothing ticked = everything. In Google Calendar, give an event a colour (tap the event → edit → colour) or a whole calendar its colour. Someone's name in the title puts their picture on it.</p>
         </div>
         </section>
         <section class="set-pane" data-pane="checkins" hidden>
@@ -202,15 +202,15 @@ import Layout from "../layouts/Layout.astro";
           </div>
           <label class="row">Birthday heads-up<select id="s-birthday_lead_days"><option value="0">On the day</option><option value="1">1 day before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option></select></label>
         </div>
-        <p class="foot">CRMe asks you about people you haven't mentioned lately, and about upcoming birthdays.</p>
+        <p class="foot">MeRM asks you about people you haven't mentioned lately, and about upcoming birthdays.</p>
 
         <h4 class="sub-h">Check-ins each week, by group</h4>
         <div class="group" id="s-quotas"></div>
-        <p class="foot">How many follow-ups you want each week for each group. CRMe picks the people in that group you've been in touch with least. Birthdays always come through, and someone in two groups counts toward both.</p>
+        <p class="foot">How many follow-ups you want each week for each group. MeRM picks the people in that group you've been in touch with least. Birthdays always come through, and someone in two groups counts toward both.</p>
         </section>
         <section class="set-pane" data-pane="ai" hidden>
         <h3>AI assistant</h3>
-        <div class="group ai-list" id="s-ai-list" role="radiogroup" aria-label="Which AI CRMe uses"></div>
+        <div class="group ai-list" id="s-ai-list" role="radiogroup" aria-label="Which AI MeRM uses"></div>
         <p class="foot" id="s-ai-now"></p>
         <div class="group" style="margin-top:12px">
           <button class="row link-row" id="s-ai-test" type="button">Test the selected AI</button>
@@ -221,9 +221,9 @@ import Layout from "../layouts/Layout.astro";
           <button class="row link-row" id="s-web-test" type="button">Test web search</button>
         </div>
         <p class="foot" id="s-web-result" hidden></p>
-        <p class="foot admin-only" hidden>Lets CRMe look up real things happening near you — events, markets, games, shows — that fit each person's interests, for plan ideas. Free: make an account at tavily.com, copy your API key (starts with “tvly-”), then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as a Secret named <code>TAVILY_API_KEY</code>. Searches are shared and saved for 3 days, so the free monthly allowance goes a long way.</p>
+        <p class="foot admin-only" hidden>Lets MeRM look up real things happening near you — events, markets, games, shows — that fit each person's interests, for plan ideas. Free: make an account at tavily.com, copy your API key (starts with “tvly-”), then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as a Secret named <code>TAVILY_API_KEY</code>. Searches are shared and saved for 3 days, so the free monthly allowance goes a long way.</p>
         <p class="foot" id="s-usage-ai"></p>
-        <p class="foot admin-only" hidden>The AI writes your check-ins, suggested texts and summaries, and remembers what you tell it. <b>Free</b> options run on Cloudflare's free daily allowance. <b>Paid</b> options need a key: on the company's website (console.anthropic.com for Claude, platform.openai.com for ChatGPT) create an API key and add some credit, then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>. The free ChatGPT app/website can't be connected to other apps — “OpenAI gpt-oss” is OpenAI's free model instead. If a choice ever fails, CRMe quietly uses the free Llama.</p>
+        <p class="foot admin-only" hidden>The AI writes your check-ins, suggested texts and summaries, and remembers what you tell it. <b>Free</b> options run on Cloudflare's free daily allowance. <b>Paid</b> options need a key: on the company's website (console.anthropic.com for Claude, platform.openai.com for ChatGPT) create an API key and add some credit, then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>. The free ChatGPT app/website can't be connected to other apps — “OpenAI gpt-oss” is OpenAI's free model instead. If a choice ever fails, MeRM quietly uses the free Llama.</p>
         </section>
         <section class="set-pane" data-pane="groups" hidden>
         <h3>Groups</h3>
@@ -327,7 +327,7 @@ import Layout from "../layouts/Layout.astro";
       </div>
     </div>
 
-    <!-- ───────── iPhone: "Add to CRMe" in the Contacts share menu (via an Apple Shortcut) ───────── -->
+    <!-- ───────── iPhone: "Add to MeRM" in the Contacts share menu (via an Apple Shortcut) ───────── -->
     <dialog id="share-dialog" class="small-dialog share-dialog">
       <header class="sheet-head">
         <span></span>
@@ -335,8 +335,8 @@ import Layout from "../layouts/Layout.astro";
         <button type="button" class="link bold" id="share-close">Done</button>
       </header>
       <div class="share-body">
-        <p class="share-intro">Set this up once and CRMe appears in the <b>Share</b> menu of the Contacts app:</p>
-        <div class="share-use">Contacts → pick someone → <b>Share Contact</b> → <b>Add to CRMe</b></div>
+        <p class="share-intro">Set this up once and MeRM appears in the <b>Share</b> menu of the Contacts app:</p>
+        <div class="share-use">Contacts → pick someone → <b>Share Contact</b> → <b>Add to MeRM</b></div>
 
         <h4>One-time setup (about 2 minutes)</h4>
         <div class="share-link">
@@ -348,7 +348,7 @@ import Layout from "../layouts/Layout.astro";
         <p class="steps-note">Written for the latest iPhone software (iOS 26). Button names in <i>grey italics</i> are what older versions call them.</p>
         <ol class="share-steps" start="2">
           <li><b>Make a new shortcut:</b> open the <b>Shortcuts</b> app, go to the <b>Shortcuts</b> tab and tap <b>+</b> (top right). <button type="button" class="mini-btn" id="share-open-shortcuts">Open Shortcuts</button></li>
-          <li><b>Name it:</b> tap the name at the top (“New Shortcut”) → <b>Rename</b> → type <b>Add to CRMe</b>.</li>
+          <li><b>Name it:</b> tap the name at the top (“New Shortcut”) → <b>Rename</b> → type <b>Add to MeRM</b>.</li>
           <li><b>Put it in the Share menu:</b> tap the name at the top again → <b>Details</b> <i>(or the ⓘ button at the bottom)</i> → turn on <b>Show in Share Sheet</b> → <b>Done</b>.</li>
           <li><b>Only for contacts:</b> a new block appears at the top: “Receive <b>Any</b> input from Share Sheet”. Tap the blue <b>Any</b> <i>(or “Images and 18 more”)</i> → tap <b>Clear</b> <i>(or “Deselect All”)</i> → tick <b>Contacts</b> → <b>Done</b>.</li>
           <li><b>Add the sending step:</b> tap the search bar at the bottom <i>(“Search for apps and actions” / “Search Actions”)</i>, type <b>Get Contents of URL</b> and tap it.</li>
@@ -357,8 +357,8 @@ import Layout from "../layouts/Layout.astro";
           <li><b>See the result:</b> search actions again for <b>Show Result</b>, add it, then tap <b>Done</b> (or ✓) to save.</li>
         </ol>
         <h4>Using it</h4>
-        <p class="steps-note">In Contacts, open someone → scroll down → <b>Share Contact</b> → in the row of app and action icons, tap <b>Add to CRMe</b>. Don't see it? Scroll the row, or tap <b>More</b> / <b>Edit Actions</b> and add it to your favourites so it's always at the top.</p>
-        <p class="foot">The first time you use it, iPhone asks to allow the shortcut to connect to CRMe: tap <b>Always Allow</b> (or <b>Allow</b>). New people go into <b>Friends</b>; change their groups any time on their card. Your link can only add people — it can't read anything.</p>
+        <p class="steps-note">In Contacts, open someone → scroll down → <b>Share Contact</b> → in the row of app and action icons, tap <b>Add to MeRM</b>. Don't see it? Scroll the row, or tap <b>More</b> / <b>Edit Actions</b> and add it to your favourites so it's always at the top.</p>
+        <p class="foot">The first time you use it, iPhone asks to allow the shortcut to connect to MeRM: tap <b>Always Allow</b> (or <b>Allow</b>). New people go into <b>Friends</b>; change their groups any time on their card. Your link can only add people — it can't read anything.</p>
         <button type="button" class="link small-link" id="share-rotate">Make a new link (stops old shortcuts working)</button>
       </div>
     </dialog>
@@ -402,7 +402,7 @@ import Layout from "../layouts/Layout.astro";
         <button type="button" class="ed-opt" id="ed-initials"><span class="ed-tile mono" id="ed-mono"></span><span>Initials</span></button>
       </div>
       <p class="ed-tip" id="ed-tip">Tap <b>Emoji</b>, then the 😀 key on your keyboard.</p>
-      <!-- On a computer there's no emoji key, so CRMe shows its own emoji keyboard -->
+      <!-- On a computer there's no emoji key, so MeRM shows its own emoji keyboard -->
       <div class="ed-kb" id="ed-kb" hidden>
         <div class="ed-kb-tabs" id="ed-kb-tabs" role="tablist"></div>
         <div class="ed-kb-grid" id="ed-kb-grid"></div>
@@ -414,22 +414,22 @@ import Layout from "../layouts/Layout.astro";
     <dialog id="gwiz" class="ed-sheet gw" aria-label="Link Google Calendar">
       <div class="ed-head"><button type="button" class="link" id="gw-close">Close</button><strong id="gw-title">Google Calendar</strong><span class="gw-dots" id="gw-dots"><i></i><i></i><i></i></span></div>
       <section data-step="link">
-        <div class="gw-hero">📅 <span>→</span> <span class="gw-logo">CRMe</span></div>
-        <h3>Bring your plans into CRMe</h3>
+        <div class="gw-hero">📅 <span>→</span> <span class="gw-logo">MeRM</span></div>
+        <h3>Bring your plans into MeRM</h3>
         <p>Keep using Google Calendar as normal. Give your plans with people <b>one colour</b>, and they show up here — with your friend's picture.</p>
         <button type="button" class="gw-btn" id="gw-go"><span class="gw-g">G</span> Continue with Google</button>
-        <p class="gw-small" id="gw-link-note">Google will ask you to sign in and press <b>Allow</b>. CRMe can only <b>look</b> at your calendar — it never changes anything.</p>
+        <p class="gw-small" id="gw-link-note">Google will ask you to sign in and press <b>Allow</b>. MeRM can only <b>look</b> at your calendar — it never changes anything.</p>
       </section>
       <section data-step="wait" hidden>
         <div class="gw-spin"></div>
         <h3>Finish in Google</h3>
-        <p>Sign in and press <b>Allow</b>. If Google says <i>“hasn't verified this app”</i>, tap <b>Advanced</b> → <b>Go to CRMe</b>.</p>
+        <p>Sign in and press <b>Allow</b>. If Google says <i>“hasn't verified this app”</i>, tap <b>Advanced</b> → <b>Go to MeRM</b>.</p>
         <p class="gw-small">When you see ✅, tap <b>Done</b> or close that window — this screen moves on by itself.</p>
         <button type="button" class="gw-link" id="gw-retry">Start again</button>
       </section>
       <section data-step="colour" hidden>
-        <h3>🎉 Linked! Now pick your CRMe colour</h3>
-        <p>Colour your plans with people this colour — like “Run with Pat”. <b>Only this colour</b> comes into CRMe; everything else in your calendar stays out.</p>
+        <h3>🎉 Linked! Now pick your MeRM colour</h3>
+        <p>Colour your plans with people this colour — like “Run with Pat”. <b>Only this colour</b> comes into MeRM; everything else in your calendar stays out.</p>
         <div class="gw-colours" id="gw-colours"></div>
         <div class="gw-demo" id="gw-demo"></div>
         <button type="button" class="gw-btn" id="gw-use">Use this colour</button>
@@ -443,13 +443,13 @@ import Layout from "../layouts/Layout.astro";
       </section>
     </dialog>
 
-    <!-- Apple / Outlook / other: a calendar called "CRMe" shared as a link → plans with people come onto the month line -->
-    <dialog id="icswiz" class="ed-sheet gw" aria-label="Bring plans into CRMe">
+    <!-- Apple / Outlook / other: a calendar called "MeRM" shared as a link → plans with people come onto the month line -->
+    <dialog id="icswiz" class="ed-sheet gw" aria-label="Bring plans into MeRM">
       <div class="ed-head"><button type="button" class="link" id="iw-close">Close</button><strong>Your calendar</strong><span class="gw-dots" id="iw-dots"><i></i><i></i></span></div>
       <section data-step="steps">
-        <div class="gw-hero">📅 <span>→</span> <span class="gw-logo">CRMe</span></div>
+        <div class="gw-hero">📅 <span>→</span> <span class="gw-logo">MeRM</span></div>
         <h3>Your plans with people, right here</h3>
-        <p>Make one calendar called <b>CRMe</b>. Put plans with people in it — like <b>“Run with Pat”</b> or <b>“Beer with Dan”</b> — and they show up on CRMe's month line with their picture.</p>
+        <p>Make one calendar called <b>MeRM</b>. Put plans with people in it — like <b>“Run with Pat”</b> or <b>“Beer with Dan”</b> — and they show up on MeRM's month line with their picture.</p>
         <ol class="gw-how" id="iw-how"></ol>
         <div class="iw-paste">
           <input id="iw-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the link here" />
@@ -468,7 +468,7 @@ import Layout from "../layouts/Layout.astro";
       </section>
     </dialog>
 
-    <!-- First tap on "Calendar ›": which calendar app, then link Google / add CRMe dates -->
+    <!-- First tap on "Calendar ›": which calendar app, then link Google / add MeRM dates -->
     <dialog id="calsetup-dlg" class="emoji-dlg cs-dlg" aria-label="Set up your calendar">
       <div class="ed-head"><button type="button" class="link" id="cs-later">Not now</button><strong>Your calendar</strong><span style="width:64px"></span></div>
       <div id="cs-step1">
@@ -481,18 +481,18 @@ import Layout from "../layouts/Layout.astro";
       </div>
       <div id="cs-step2" hidden>
         <div class="cs-opts">
-          <button type="button" class="cs-opt" id="cs-subscribe"><b>➕ Add CRMe's dates to my calendar</b><span>Plans, reminders, birthdays and follow-ups show up in your calendar and stay up to date.</span></button>
+          <button type="button" class="cs-opt" id="cs-subscribe"><b>➕ Add MeRM's dates to my calendar</b><span>Plans, reminders, birthdays and follow-ups show up in your calendar and stay up to date.</span></button>
         </div>
         <p class="ed-tip" id="cs-note"></p>
         <button type="button" class="ed-details" id="cs-open">Open my calendar ›</button>
       </div>
     </dialog>
 
-    <!-- Asked once if the owner hasn't told CRMe their city yet (new accounts are asked at sign-up) -->
+    <!-- Asked once if the owner hasn't told MeRM their city yet (new accounts are asked at sign-up) -->
     <dialog id="city-dlg" class="emoji-dlg" aria-label="Your city">
       <form id="city-form" method="dialog">
         <div class="ed-head"><button type="button" class="link" id="city-later">Later</button><strong>Your city</strong><button type="submit" class="link bold">Save</button></div>
-        <p class="ed-tip">What city do you live in? New people start there, and CRMe uses it to suggest meeting up with friends nearby.</p>
+        <p class="ed-tip">What city do you live in? New people start there, and MeRM uses it to suggest meeting up with friends nearby.</p>
         <div class="city-wrap"><input id="city-input" placeholder="e.g. Toronto" autocomplete="address-level2" required /></div>
       </form>
     </dialog>
@@ -516,7 +516,7 @@ import Layout from "../layouts/Layout.astro";
         </div>
         <div class="import-box" id="import-box">
           <button type="button" class="import-btn" id="share-setup-btn" hidden>
-            <span class="ib-icon">📲</span><span><strong>Add from the Contacts app</strong><small>Contacts → Share Contact → Add to CRMe. Tap to set up.</small></span>
+            <span class="ib-icon">📲</span><span><strong>Add from the Contacts app</strong><small>Contacts → Share Contact → Add to MeRM. Tap to set up.</small></span>
           </button>
           <button type="button" class="import-btn" id="pick-contacts" hidden>
             <span class="ib-icon">👥</span><span><strong>Choose from my contacts</strong><small>Pick one or more people from your phone</small></span>
@@ -547,7 +547,7 @@ import Layout from "../layouts/Layout.astro";
           <label>Birthday<input name="birthday" placeholder="MM-DD or YYYY-MM-DD" pattern="(\d{4}-)?\d{2}-\d{2}" /></label>
           <label>Hobbies<input name="interests" id="f-interests" placeholder="At least 2 — golf, Bruins, coffee" /></label>
         </div>
-        <p class="foot hobby-hint" id="hobby-hint" hidden>Add at least 2 hobbies or interests, separated by commas — CRMe uses them to suggest plans to get together.</p>
+        <p class="foot hobby-hint" id="hobby-hint" hidden>Add at least 2 hobbies or interests, separated by commas — MeRM uses them to suggest plans to get together.</p>
 
         <!-- After picking several contacts: choose a circle for each -->
         <div class="import-review" id="import-review" hidden>
@@ -671,7 +671,7 @@ import Layout from "../layouts/Layout.astro";
   .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
   .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
   @keyframes blink { 0%, 60%, 100% { opacity: .3 } 30% { opacity: 1 } }
-  /* ── Message boxes: same shape, colour tells you who it goes to (green = the person, blue = CRMe) ── */
+  /* ── Message boxes: same shape, colour tells you who it goes to (green = the person, blue = MeRM) ── */
   .compose-stack { flex: none; display: flex; flex-direction: column; gap: 7px; padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); border-top: 1px solid var(--line); background: var(--bg); }
   .crow { --c: var(--blue); display: flex; align-items: flex-end; gap: 7px; margin: 0; }
   .crow.them { --c: var(--green); }
@@ -1689,7 +1689,7 @@ import Layout from "../layouts/Layout.astro";
     ul.innerHTML = threads.map((t) => {
       const c = t.contact_id === null ? null : byId.get(t.contact_id) ?? null;
       if (t.contact_id !== null && !c) return "";
-      // People: AI overview of what's going on + what's next / last contact. The CRMe thread: its last message.
+      // People: AI overview of what's going on + what's next / last contact. The MeRM thread: its last message.
       const preview = c
         ? `<span class="t-sum ${c.summary ? "" : "none"}">${esc(c.summary || "Nothing saved yet — tap to add news")}</span>
            <span class="t-meta">${esc(metaLine(c))}</span>`
@@ -1700,7 +1700,7 @@ import Layout from "../layouts/Layout.astro";
         <button data-thread="${t.contact_id ?? "general"}">
         <span class="dot ${t.unread ? "" : "off"}"></span>
         ${avatarHTML(c)}
-        <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "CRMe"}</span>${c && (c.staleness ?? 0) >= 1 ? `<span class="t-due" style="--due:${staleColor(c)}">Follow up</span>` : `<span class="t-time">${t.last_at ? timeLabel(t.last_at) : ""}</span>`}</span>
+        <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "MeRM"}</span>${c && (c.staleness ?? 0) >= 1 ? `<span class="t-due" style="--due:${staleColor(c)}">Follow up</span>` : `<span class="t-time">${t.last_at ? timeLabel(t.last_at) : ""}</span>`}</span>
         ${preview}</span>
         ${c ? daysBadge(c) : ""}
       </button></li>`;
@@ -1778,12 +1778,12 @@ import Layout from "../layouts/Layout.astro";
   async function openThread(key: "general" | number, reload = false) {
     currentThread = key;
     const contact = key === "general" ? null : state.contacts.find((c) => c.id === key) ?? null;
-    $("chat-title").innerHTML = `${avatarHTML(contact, 40)}<span>${contact ? esc(contact.name) : "CRMe"} ›</span>`;
+    $("chat-title").innerHTML = `${avatarHTML(contact, 40)}<span>${contact ? esc(contact.name) : "MeRM"} ›</span>`;
     renderChatActions(contact);
     showFollowUp(contact);
     loadSuggestions(contact);
     $("to-crme").hidden = !contact; // the label only matters when there are two boxes
-    ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `Update notes (not sent)` : "Text CRMe";
+    ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `Update notes (not sent)` : "Text MeRM";
     $("bubbles").innerHTML = "";
     $("chat").classList.add("open");
     $("chat").setAttribute("aria-hidden", "false");
@@ -2015,7 +2015,7 @@ import Layout from "../layouts/Layout.astro";
       renderContactActions(contact);
       $("notes").innerHTML = notes.length
         ? notes.map((n) => `<li><span class="n-text">${esc(n.content)}<span class="n-meta">${n.kind.replace("_", " ")} · ${new Date(n.created_at).toLocaleDateString()}${n.event_date ? ` · for ${n.event_date}` : ""}</span></span><button type="button" class="n-del" data-note="${n.id}" aria-label="Delete note">×</button></li>`).join("")
-        : `<li class="empty">No notes yet — text CRMe about them!</li>`;
+        : `<li class="empty">No notes yet — text MeRM about them!</li>`;
     }
     paintEmojiRow();
     ($("sheet") as HTMLDialogElement).showModal();
@@ -2054,7 +2054,7 @@ import Layout from "../layouts/Layout.astro";
       : edIsPC ? "Click <b>Emoji</b> to choose one." : "Tap <b>Emoji</b>, then the 😀 key on your keyboard.";
     if (!$("ed-kb").hidden) edKbPaint();
   }
-  // Computer (mouse/trackpad, no touch): no emoji key on the keyboard → CRMe's own emoji keyboard
+  // Computer (mouse/trackpad, no touch): no emoji key on the keyboard → MeRM's own emoji keyboard
   const edIsPC = matchMedia("(hover: hover) and (pointer: fine)").matches && !("ontouchstart" in window);
   const ED_CATS: [string, string][] = [
     ["😀", "😀😃😄😁😆😅🤣😂🙂🙃😉😊😇🥰😍🤩😘😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬😌😔😪🤤😴😷🤒🤕🤢🤮🥵🥶🥴😵🤯🤠🥳🥸😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈👿💀☠️💩🤡👹👺👻👽👾🤖😺😸😹😻😼😽🙀😿😾"],
@@ -2325,7 +2325,7 @@ import Layout from "../layouts/Layout.astro";
         <span class="ai-desc">${o.desc}</span></span></button>`;
     }).join("");
     const chosen = AI_OPTS.find((o) => o.id === sel);
-    const fallback = chosen?.key && !aiInfo.ready[sel] ? ` ${chosen.name} needs its key (${chosen.key}) — until it's added, CRMe uses the free Llama.` : "";
+    const fallback = chosen?.key && !aiInfo.ready[sel] ? ` ${chosen.name} needs its key (${chosen.key}) — until it's added, MeRM uses the free Llama.` : "";
     $("s-ai-now").textContent = `In use right now: ${aiInfo.activeName || "Not connected"}.${fallback}`;
   }
   $("s-ai-list").addEventListener("click", async (e) => {
@@ -2392,7 +2392,7 @@ import Layout from "../layouts/Layout.astro";
   // ── Account: who's signed in, today's usage vs the daily limits, delete account; Pilot pane for the admin ──
   type Usage = Record<"ai" | "chat" | "web" | "voice", { used: number; limit: number }>;
   let isAdmin = false;
-  const USAGE_NAMES = { chat: "Messages to CRMe", ai: "AI requests (all features)", web: "Web searches", voice: "Voice recordings" };
+  const USAGE_NAMES = { chat: "Messages to MeRM", ai: "AI requests (all features)", web: "Web searches", voice: "Voice recordings" };
   function renderAccount(email: string, usage: Usage) {
     $("s-whoami").textContent = `Signed in as ${email}${isAdmin ? " · admin" : ""}`;
     $("s-usage").innerHTML = (Object.keys(USAGE_NAMES) as (keyof Usage)[]).map((k) => {
@@ -2400,7 +2400,7 @@ import Layout from "../layouts/Layout.astro";
       return `<div class="u-row"><span>${USAGE_NAMES[k]}</span><span class="u-n">${u.used} / ${u.limit}</span>
         <span class="u-bar"><i class="${pct >= 100 ? "full" : ""}" style="width:${pct}%"></i></span></div>`;
     }).join("");
-    $("s-usage-ai").textContent = `Today: ${usage.ai.used} of ${usage.ai.limit} AI requests used. If the limit is reached, CRMe keeps working with simpler built-in text until tomorrow.`;
+    $("s-usage-ai").textContent = `Today: ${usage.ai.used} of ${usage.ai.limit} AI requests used. If the limit is reached, MeRM keeps working with simpler built-in text until tomorrow.`;
     document.querySelectorAll<HTMLElement>(".admin-only").forEach((el) => (el.hidden = !isAdmin));
     $("s-del-wrap").hidden = isAdmin;
     if (isAdmin) loadPilot();
@@ -2409,7 +2409,7 @@ import Layout from "../layouts/Layout.astro";
   $("s-del-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.currentTarget as HTMLFormElement, msg = $("s-del-msg");
-    if (!confirm("Delete your CRMe account and everything in it? This can't be undone.")) return;
+    if (!confirm("Delete your MeRM account and everything in it? This can't be undone.")) return;
     try {
       const r = await api<{ ok?: boolean; error?: string }>("/api/account/delete", { method: "POST", body: JSON.stringify({ password: (f.elements.namedItem("password") as HTMLInputElement).value }) });
       if (!r.ok) throw new Error(r.error);
@@ -2446,7 +2446,7 @@ import Layout from "../layouts/Layout.astro";
   });
   async function copyInvite(code: string) {
     const link = `${location.origin}/login?invite=${encodeURIComponent(code)}`;
-    try { await navigator.clipboard.writeText(`Join the CRMe pilot: ${link} (invite code ${code})`); toast(`Invite ${code} copied`); }
+    try { await navigator.clipboard.writeText(`Join the MeRM pilot: ${link} (invite code ${code})`); toast(`Invite ${code} copied`); }
     catch { prompt("Send this invite link:", link); }
   }
   $("s-invites").addEventListener("click", async (e) => {
@@ -2643,7 +2643,7 @@ import Layout from "../layouts/Layout.astro";
   });
   $("group-delete").addEventListener("click", async () => {
     const g = editingGroup;
-    if (!g || !confirm(`Delete the group “${g.name}”? The people in it stay in CRMe.`)) return;
+    if (!g || !confirm(`Delete the group “${g.name}”? The people in it stay in MeRM.`)) return;
     await api(`/api/groups/${g.id}`, { method: "DELETE" });
     ($("group-dialog") as HTMLDialogElement).close();
     if (filter === g.id) setFilter("all");
@@ -2688,7 +2688,7 @@ import Layout from "../layouts/Layout.astro";
   function addToCalendarLink(it: CalItem, title: string) {
     const d = it.date.replace(/-/g, "");
     const next = new Date(Date.parse(`${it.date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
-    if (calApp === "google") return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${d}/${next}&details=${encodeURIComponent("From CRMe")}`;
+    if (calApp === "google") return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${d}/${next}&details=${encodeURIComponent("From MeRM")}`;
     if (calApp === "outlook") return `https://outlook.live.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(title)}&startdt=${it.date}&enddt=${it.date}&allday=true`;
     return `/api/calendar/event.ics?date=${it.date}&title=${encodeURIComponent(title)}`;
   }
@@ -2824,16 +2824,16 @@ import Layout from "../layouts/Layout.astro";
     const webcal = url.replace(/^https?:/, "webcal:");
     const app = prefs?.calendar_app ?? calApp;
     if (app === "google") window.open(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`, "_blank");
-    else if (app === "outlook") window.open(`https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(url)}&name=CRMe`, "_blank");
+    else if (app === "outlook") window.open(`https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(url)}&name=MeRM`, "_blank");
     else location.href = webcal;
   }
   $("cal-subscribe").addEventListener("click", () => subscribeCalendar());
   $("cal-rotate").addEventListener("click", () => { if (confirm("Make a new calendar link? Calendars subscribed with the old one stop updating.")) subscribeCalendar(true); });
 
-  // First tap on "Calendar ›" (home screen): pick the calendar app, then link Google / add CRMe's dates
+  // First tap on "Calendar ›" (home screen): pick the calendar app, then link Google / add MeRM's dates
   const csDlg = $("calsetup-dlg") as HTMLDialogElement;
   $("ml-cal").addEventListener("click", (e) => {
-    // Google user who hasn't linked yet → the step-by-step link (stays in CRMe) instead of leaving for Google
+    // Google user who hasn't linked yet → the step-by-step link (stays in MeRM) instead of leaving for Google
     if (calSetup && calApp === "google" && !calGLinked) { e.preventDefault(); gwizOpen("link"); return; }
     if (calSetup && calApp !== "google" && !calLinkSet) { e.preventDefault(); iwOpen(calApp); return; }
     if (calSetup) return; // already set up → the link opens their calendar
@@ -2854,7 +2854,7 @@ import Layout from "../layouts/Layout.astro";
     if (app === "google") { try { g = await api("/api/google?quick=1"); } catch {} }
     if (app === "google" && !g?.connected) { csDlg.close(); gwizOpen("link"); return; }
     if (app !== "google" && !calLinkSet) { csDlg.close(); iwOpen(app); return; }
-    $("cs-note").textContent = app === "google" && g && !g.configured ? "Linking Google Calendar isn't switched on yet — you can still add CRMe's dates." : app === "google" && g?.connected ? "Your Google Calendar is already linked." : "You can change this any time in Settings → About you.";
+    $("cs-note").textContent = app === "google" && g && !g.configured ? "Linking Google Calendar isn't switched on yet — you can still add MeRM's dates." : app === "google" && g?.connected ? "Your Google Calendar is already linked." : "You can change this any time in Settings → About you.";
     ($("cs-open") as HTMLElement).dataset.href = calAppLink(calMonth || calToday.slice(0, 7));
     $("cs-step1").hidden = true; $("cs-step2").hidden = false;
     $("cs-later").textContent = "Done";
@@ -2887,8 +2887,8 @@ import Layout from "../layouts/Layout.astro";
         ? `Needs a one-time setup: add <b>GOOGLE_CLIENT_ID</b> and <b>GOOGLE_CLIENT_SECRET</b> in Cloudflare (ask Claude Code for the steps). Redirect address to give Google: <b>${esc(g.redirectUri)}</b>`
         : "Linking Google Calendar isn't switched on yet — check back soon.")
       : g.error ? esc(g.error)
-      : g.connected ? "Linked (read-only — CRMe never changes your Google Calendar)."
-      : "Bring events from your own Google Calendar onto CRMe's month line. You choose which colours come in — for example only your brown events.";
+      : g.connected ? "Linked (read-only — MeRM never changes your Google Calendar)."
+      : "Bring events from your own Google Calendar onto MeRM's month line. You choose which colours come in — for example only your brown events.";
     $("gcal-pick").hidden = !g.connected || !g.choices.length;
     const used = g.choices.filter((c) => c.count > 0 || g.filter.includes(c.key));
     const list = gcalAll || !used.length ? g.choices : used;
@@ -2912,29 +2912,29 @@ import Layout from "../layouts/Layout.astro";
   });
   $("gcal-more").addEventListener("click", () => { gcalAll = true; renderGcal(); });
   $("gcal-disconnect").addEventListener("click", async () => {
-    if (!confirm("Unlink Google Calendar? Its events leave CRMe's month line (nothing in Google changes).")) return;
+    if (!confirm("Unlink Google Calendar? Its events leave MeRM's month line (nothing in Google changes).")) return;
     await api("/api/google", { method: "DELETE" });
     toast("Google Calendar unlinked");
     await loadGcal();
     loadMonth();
   });
   // ── Calendar link wizard (Apple / Outlook / other) ──
-  // Steps for their app → paste the "CRMe" calendar's link → Connect (server checks it) → what it found + how to use it.
+  // Steps for their app → paste the "MeRM" calendar's link → Connect (server checks it) → what it found + how to use it.
   const iwiz = $("icswiz") as HTMLDialogElement;
   const IW_STEPS: Record<string, string[]> = {
     apple: [
-      "Open the <b>Calendar</b> app → tap <b>Calendars</b> at the bottom → <b>Add Calendar</b>. Name it <b>CRMe</b>, pick a colour you like, tap <b>Done</b>.",
-      "Still in <b>Calendars</b>, tap the <b>ⓘ</b> next to <b>CRMe</b> → turn on <b>Public Calendar</b> → <b>Share Link…</b> → <b>Copy</b>.",
+      "Open the <b>Calendar</b> app → tap <b>Calendars</b> at the bottom → <b>Add Calendar</b>. Name it <b>MeRM</b>, pick a colour you like, tap <b>Done</b>.",
+      "Still in <b>Calendars</b>, tap the <b>ⓘ</b> next to <b>MeRM</b> → turn on <b>Public Calendar</b> → <b>Share Link…</b> → <b>Copy</b>.",
       "Come back here and tap <b>Paste</b>, then <b>Connect</b>.",
     ],
     outlook: [
-      "On <b>outlook.com</b> (easiest on a computer): open <b>Calendar</b> → <b>Add calendar</b> → <b>Create blank calendar</b>. Name it <b>CRMe</b>.",
-      "⚙️ <b>Settings</b> → <b>Calendar</b> → <b>Shared calendars</b> → <b>Publish a calendar</b>: pick <b>CRMe</b>, “Can view all details” → <b>Publish</b> → copy the <b>ICS</b> link.",
+      "On <b>outlook.com</b> (easiest on a computer): open <b>Calendar</b> → <b>Add calendar</b> → <b>Create blank calendar</b>. Name it <b>MeRM</b>.",
+      "⚙️ <b>Settings</b> → <b>Calendar</b> → <b>Shared calendars</b> → <b>Publish a calendar</b>: pick <b>MeRM</b>, “Can view all details” → <b>Publish</b> → copy the <b>ICS</b> link.",
       "Paste it here and tap <b>Connect</b>.",
     ],
     google: [
-      "On a computer, open <b>calendar.google.com</b> → ⚙️ <b>Settings</b> → <b>Add calendar</b> → <b>Create new calendar</b>. Name it <b>CRMe</b> → <b>Create calendar</b>.",
-      "On the left, under <b>Settings for my calendars</b>, click <b>CRMe</b> → scroll to <b>Integrate calendar</b> → copy the <b>Secret address in iCal format</b>.",
+      "On a computer, open <b>calendar.google.com</b> → ⚙️ <b>Settings</b> → <b>Add calendar</b> → <b>Create new calendar</b>. Name it <b>MeRM</b> → <b>Create calendar</b>.",
+      "On the left, under <b>Settings for my calendars</b>, click <b>MeRM</b> → scroll to <b>Integrate calendar</b> → copy the <b>Secret address in iCal format</b>.",
       "Paste it here and tap <b>Connect</b>. (Google refreshes this link slowly — new plans can take a few hours to appear.)",
     ],
   };
@@ -2957,7 +2957,7 @@ import Layout from "../layouts/Layout.astro";
   $("iw-save").addEventListener("click", async () => {
     const url = ($("iw-url") as HTMLInputElement).value.trim();
     const err = $("iw-err");
-    if (!url) { err.textContent = "Paste your CRMe calendar's link first."; err.hidden = false; return; }
+    if (!url) { err.textContent = "Paste your MeRM calendar's link first."; err.hidden = false; return; }
     const btn = $("iw-save") as HTMLButtonElement;
     btn.disabled = true; btn.textContent = "Checking…";
     try {
@@ -2968,12 +2968,12 @@ import Layout from "../layouts/Layout.astro";
       const found = r.withPeople ?? [];
       $("iw-found").innerHTML = found.length
         ? `Found ${found.length === 1 ? "a plan" : `${found.length} plans`} with people: <b>${found.map(esc).join("</b>, <b>")}</b>.`
-        : "Your CRMe calendar is linked. It has no plans with people yet — add one and it'll show up.";
+        : "Your MeRM calendar is linked. It has no plans with people yet — add one and it'll show up.";
       const friend = state.contacts[0]?.name.split(/\s+/)[0] ?? "Pat";
       $("iw-use").innerHTML = [
-        `Add plans with people to your <b>CRMe</b> calendar — like <b>“Run with ${esc(friend)}”</b> on Saturday morning.`,
+        `Add plans with people to your <b>MeRM</b> calendar — like <b>“Run with ${esc(friend)}”</b> on Saturday morning.`,
         `They show up on the month line above your messages, with ${esc(friend)}'s picture. Tap the line to see them.`,
-        "Only plans that name someone in CRMe come in (first name, full name, or “Dad”, “Mom”…). New plans can take a few minutes to appear.",
+        "Only plans that name someone in MeRM come in (first name, full name, or “Dad”, “Mom”…). New plans can take a few minutes to appear.",
       ].map((t) => `<li><span>${t}</span></li>`).join("");
       iwStep("done");
       loadMonth();
@@ -2991,7 +2991,7 @@ import Layout from "../layouts/Layout.astro";
   // Settings → About you → Calendar: start it / stop it
   function refreshCalLinkRow() {
     $("cal-link-off").hidden = !calLinkSet;
-    $("cal-link-btn").textContent = calLinkSet ? "Change my calendar link" : "Bring my plans with people into CRMe";
+    $("cal-link-btn").textContent = calLinkSet ? "Change my calendar link" : "Bring my plans with people into MeRM";
   }
   $("cal-link-btn").addEventListener("click", () => {
     const app = prefs?.calendar_app ?? calApp;
@@ -3027,7 +3027,7 @@ import Layout from "../layouts/Layout.astro";
       try { gwUrl = (await api<{ url?: string }>("/api/google/connect?json=1")).url ?? ""; } catch {}
       ($("gw-go") as HTMLButtonElement).disabled = !gwUrl;
       if (!gwUrl) { try { isAdmin = (await api<{ isAdmin: boolean }>("/api/google?quick=1")).isAdmin; } catch {} }
-      $("gw-link-note").innerHTML = gwUrl ? "Google will ask you to sign in and press <b>Allow</b>. CRMe can only <b>look</b> at your calendar — it never changes anything."
+      $("gw-link-note").innerHTML = gwUrl ? "Google will ask you to sign in and press <b>Allow</b>. MeRM can only <b>look</b> at your calendar — it never changes anything."
         : isAdmin ? "Almost ready! One last step for you: add <b>GOOGLE_CLIENT_ID</b> and <b>GOOGLE_CLIENT_SECRET</b> in Cloudflare (Workers &amp; Pages → crme → Settings → Variables and Secrets). Then this button works." : "Linking Google Calendar isn't switched on yet — check back soon!";
       return;
     }
@@ -3049,7 +3049,7 @@ import Layout from "../layouts/Layout.astro";
     }).join("");
     const friend = state.contacts[0];
     const first = friend ? friend.name.split(/\s+/)[0] : "Sam";
-    $("gw-demo").innerHTML = `In Google Calendar:<div class="gw-ev" style="background:${hex}">Dinner with ${esc(first)}<small>Fri 7 pm</small></div><div class="gw-arrow">⬇️</div>Shows up in CRMe:<div class="gw-line"><span style="box-shadow:0 0 0 3px ${hex};background:color-mix(in srgb, ${hex} 16%, var(--bg));color:var(--text)">${esc(friend?.emoji || initials(friend?.name ?? first))}</span></div>`;
+    $("gw-demo").innerHTML = `In Google Calendar:<div class="gw-ev" style="background:${hex}">Dinner with ${esc(first)}<small>Fri 7 pm</small></div><div class="gw-arrow">⬇️</div>Shows up in MeRM:<div class="gw-line"><span style="box-shadow:0 0 0 3px ${hex};background:color-mix(in srgb, ${hex} 16%, var(--bg));color:var(--text)">${esc(friend?.emoji || initials(friend?.name ?? first))}</span></div>`;
     $("gw-use").textContent = `Use ${name}`;
   }
   $("gw-colours").addEventListener("click", (e) => {
@@ -3061,8 +3061,8 @@ import Layout from "../layouts/Layout.astro";
     const friend = state.contacts[0]?.name.split(/\s+/)[0] ?? "Sam";
     const sw = `<span class="gw-sw" style="background:${hex}"></span> <b>${name}</b>`;
     $("gw-how").innerHTML = all
-      ? `<li><span>Make a plan in Google Calendar with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>It shows up on CRMe's month line (above your messages) with ${esc(friend)}'s picture.</span></li><li><span>Want only some plans? Come back to <b>Settings → About you → Google Calendar</b> and pick a colour.</span></li>`
-      : `<li><span>In Google Calendar, make a plan with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>Tap the plan → ✏️ <b>Edit</b> → tap the <b>colour dot</b> → choose ${sw}. Save.</span></li><li><span>That's it! It shows up on CRMe's month line (above your messages) with ${esc(friend)}'s picture. Everything in other colours stays out.</span></li>`;
+      ? `<li><span>Make a plan in Google Calendar with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>It shows up on MeRM's month line (above your messages) with ${esc(friend)}'s picture.</span></li><li><span>Want only some plans? Come back to <b>Settings → About you → Google Calendar</b> and pick a colour.</span></li>`
+      : `<li><span>In Google Calendar, make a plan with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>Tap the plan → ✏️ <b>Edit</b> → tap the <b>colour dot</b> → choose ${sw}. Save.</span></li><li><span>That's it! It shows up on MeRM's month line (above your messages) with ${esc(friend)}'s picture. Everything in other colours stays out.</span></li>`;
     gwStep("how");
   }
   $("gw-use").addEventListener("click", async () => {
@@ -3307,14 +3307,14 @@ import Layout from "../layouts/Layout.astro";
       cb.checked = false;
       cb.disabled = true;
       note.textContent = isIOS && !isStandalone
-        ? "On iPhone, first add CRMe to your Home Screen (tap Share → Add to Home Screen), then open it from there to turn on notifications."
+        ? "On iPhone, first add MeRM to your Home Screen (tap Share → Add to Home Screen), then open it from there to turn on notifications."
         : "This browser doesn't support notifications.";
       return;
     }
     cb.disabled = false;
     cb.checked = !!(await currentSubscription());
     if (Notification.permission === "denied") {
-      note.textContent = "Notifications are blocked for CRMe. Allow them in your phone or browser settings, then try again.";
+      note.textContent = "Notifications are blocked for MeRM. Allow them in your phone or browser settings, then try again.";
     } else {
       const free = prefs ? `${clock(prefs.chat_start)}–${clock(prefs.chat_end)}` : "";
       note.textContent = `Check-ins arrive only when you're available: at the start of your best time to chat (${free}, set in About you), never during your drives or on Busy days. Birthdays and plans happening today or tomorrow get a heads-up at ${hour}, even on busy days. ${pushDevices} device${pushDevices === 1 ? "" : "s"} signed up.`;
@@ -3404,7 +3404,7 @@ import Layout from "../layouts/Layout.astro";
       html += `<div class="sr-h">Messages</div><ul class="threads sr-list">` + msgs.map((m) => {
         const c = m.contact_id === null ? null : byId.get(m.contact_id)!;
         return `<li><button data-thread="${m.contact_id ?? "general"}">${avatarHTML(c)}
-          <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "CRMe"}</span><span class="t-time">${timeLabel(m.created_at)}</span></span>
+          <span class="t-body"><span class="t-row"><span class="t-name">${c ? esc(c.name) : "MeRM"}</span><span class="t-time">${timeLabel(m.created_at)}</span></span>
           <span class="t-preview">${m.role === "user" ? "You: " : ""}${snippet(m.content, q)}</span></span></button></li>`;
       }).join("") + `</ul>`;
     }
@@ -3415,7 +3415,7 @@ import Layout from "../layouts/Layout.astro";
   $("search-clear").addEventListener("click", () => { ($("search") as HTMLInputElement).value = ""; runSearch(); ($("search") as HTMLInputElement).blur(); });
   $("search-results").addEventListener("click", (e) => { const t = threadFromEvent(e); if (t !== null) openThread(t); });
 
-  // ───────── iPhone: "Add to CRMe" share-menu setup ─────────
+  // ───────── iPhone: "Add to MeRM" share-menu setup ─────────
   async function openShareSetup(rotate = false) {
     const d = $("share-dialog") as HTMLDialogElement;
     if (!d.open) d.showModal();
@@ -3430,14 +3430,14 @@ import Layout from "../layouts/Layout.astro";
   });
   $("share-open-shortcuts").addEventListener("click", () => { location.href = "shortcuts://create-shortcut"; });
   $("share-rotate").addEventListener("click", () => {
-    if (confirm("Make a new link? Your current Add to CRMe shortcut will stop working until you paste the new link into it.")) openShareSetup(true);
+    if (confirm("Make a new link? Your current Add to MeRM shortcut will stop working until you paste the new link into it.")) openShareSetup(true);
   });
   $("share-close").addEventListener("click", () => ($("share-dialog") as HTMLDialogElement).close());
   $("s-share-setup").addEventListener("click", () => openShareSetup());
   $("share-setup-btn").addEventListener("click", () => { ($("sheet") as HTMLDialogElement).close(); openShareSetup(); });
 
   // ───────── "To: <person>" cell — write your own text or take an AI suggestion, send it from your own phone ─────────
-  // Separate from the CRMe composer below it: this one goes to the person (via the Messages app), that one to CRMe.
+  // Separate from the MeRM composer below it: this one goes to the person (via the Messages app), that one to MeRM.
   let sgTexts: string[] = [];
   let sgIndex = 0;
   let sgContact: Contact | null = null;
@@ -3588,7 +3588,7 @@ import Layout from "../layouts/Layout.astro";
         if (e.error === "service-not-allowed" && canRecord) {
           failed = true; // this browser blocks live recognition — use recording from now on
           voiceMode = "record";
-        } else if (e.error === "not-allowed") toast("Allow microphone access for CRMe to use voice");
+        } else if (e.error === "not-allowed") toast("Allow microphone access for MeRM to use voice");
         else if (e.error !== "aborted" && e.error !== "no-speech") toast("Couldn't hear that — try again");
       };
       rec.onend = () => {
@@ -3636,7 +3636,7 @@ import Layout from "../layouts/Layout.astro";
           else if (!d.text) toast("Didn't catch any words — try again");
           else insert(d.text, box.value.trim() ? box.value.trim() + " " : "");
         } catch {
-          toast("Couldn't reach CRMe — try again");
+          toast("Couldn't reach MeRM — try again");
         } finally {
           busy = false;
           mic.classList.remove("busy");
@@ -3847,10 +3847,10 @@ import Layout from "../layouts/Layout.astro";
   const isOpen = (id: string) => $(id).classList.contains("open");
   const TUT: TutStep[] = [
     { el: () => $("orbit"), title: "This is your circle", text: "You're “Me” in the middle. The people you add orbit around you: the closer they sit, the more recently you've been in touch. Mom (4 days) is close; Jordan (5 months) is far out. These are examples." },
-    { el: () => $("orbit"), title: "Colours show who's due", text: "The outer ring shows if a catch-up is due: green = on track (Mom), yellow = due (Sam), orange = late (Alex), red = very late (Jordan). The inner colour is their group. Drag the circle to spin it and CRMe picks someone to reach out to." },
+    { el: () => $("orbit"), title: "Colours show who's due", text: "The outer ring shows if a catch-up is due: green = on track (Mom), yellow = due (Sam), orange = late (Alex), red = very late (Jordan). The inner colour is their group. Drag the circle to spin it and MeRM picks someone to reach out to." },
     { el: () => $("gfilter"), title: "Your groups", text: "Family, Inner circle and Friends to start — rename them or add more any time. Tap a group to filter your circle.", tap: "Tap a group", done: () => tutTapped },
-    { el: () => document.querySelector('#orbit [data-thread="general"]'), title: "Talk to CRMe", text: "This is your chat with CRMe. Tap “Me” to open it.", tap: "Tap Me", done: () => isOpen("chat") },
-    { el: () => $("composer"), title: "Just tell it the news", text: "Type or speak updates like “Sam got a new job and moves in May.” CRMe saves notes, birthdays and reminders, and checks in with you later. In each person's own chat, a green box suggests a text to send them." },
+    { el: () => document.querySelector('#orbit [data-thread="general"]'), title: "Talk to MeRM", text: "This is your chat with MeRM. Tap “Me” to open it.", tap: "Tap Me", done: () => isOpen("chat") },
+    { el: () => $("composer"), title: "Just tell it the news", text: "Type or speak updates like “Sam got a new job and moves in May.” MeRM saves notes, birthdays and reminders, and checks in with you later. In each person's own chat, a green box suggests a text to send them." },
     { el: () => $("chat-back"), title: "Back to your circle", text: "Tap back to return home.", tap: "Tap back", done: () => !isOpen("chat") },
     { el: () => $("settings-btn"), title: "Make it yours", text: "Settings is where you set your free time, so check-ins arrive when you're actually free.", tap: "Tap Settings", done: () => isOpen("settings") },
     { el: () => $("settings-done"), title: "Look around any time", text: "About you, check-ins, groups, alerts and more live here. Tap Done for now.", tap: "Tap Done", done: () => !isOpen("settings") },

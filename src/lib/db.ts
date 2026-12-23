@@ -470,7 +470,7 @@ export async function upcomingEvents(todayIso: string): Promise<Map<number, { da
   return new Map(results.map((r) => [r.contact_id, { date: r.date, content: r.content }]));
 }
 
-/** contact id → when CRMe last asked a check-in about them, for check-ins since `sinceIso`. */
+/** contact id → when MeRM last asked a check-in about them, for check-ins since `sinceIso`. */
 export async function recentCheckins(sinceIso: string): Promise<{ contact_id: number; created_at: string }[]> {
   const { results } = await db()
     .prepare("SELECT contact_id, created_at FROM messages WHERE user_id = ? AND kind = 'checkin' AND contact_id IS NOT NULL AND created_at > ?")

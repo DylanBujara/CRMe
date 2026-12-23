@@ -22,7 +22,7 @@ export const GET: APIRoute = async () => {
     {
       headers: {
         "content-type": "application/json",
-        "content-disposition": `attachment; filename="crme-export-${date}.json"`,
+        "content-disposition": `attachment; filename="merm-export-${date}.json"`,
       },
     },
   );

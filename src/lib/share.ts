@@ -2,7 +2,7 @@ import { db, getSetting, setSetting } from "./db";
 import type { User } from "./user";
 
 /**
- * Private key for the iPhone "Add to CRMe" Shortcut (Contacts → Share Contact → Add to CRMe).
+ * Private key for the iPhone "Add to MeRM" Shortcut (Contacts → Share Contact → Add to MeRM).
  * Each account has its own; it only allows ADDING people to that account — it can't read anything. The owner can
  * make a new one in Settings, which stops old Shortcuts from working.
  */

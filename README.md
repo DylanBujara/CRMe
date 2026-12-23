@@ -1,4 +1,4 @@
-# CRMe
+# MeRM
 
 A personal CRM that feels like texting. Your family, inner circle and friends orbit around you at the top;
 below is a Messages-style inbox where an AI assistant asks about the people in your life and remembers

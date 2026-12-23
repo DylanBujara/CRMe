@@ -4,7 +4,7 @@ import { getPrefs, localNow } from "../../../lib/prefs";
 import { json } from "../../../lib/http";
 
 /**
- * Calendar link from Apple / Outlook / any calendar app (a calendar called "CRMe" shared as a link).
+ * Calendar link from Apple / Outlook / any calendar app (a calendar called "MeRM" shared as a link).
  *   GET → { linked }   PUT { url } → checks + saves, { name, total, withPeople }   DELETE → forget it
  */
 export const GET: APIRoute = async () => json({ linked: !!(await getLink()) });

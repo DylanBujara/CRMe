@@ -86,13 +86,13 @@ export function describeContact(c: Contact, notes: Note[], groups: string[] = []
   return lines.filter(Boolean).join("\n");
 }
 
-const SYSTEM_PROMPT = `You are CRMe, a warm, concise personal-relationship assistant living inside a text-message app.
+const SYSTEM_PROMPT = `You are MeRM, a warm, concise personal-relationship assistant living inside a text-message app.
 The user keeps track of their family, inner circle and friends by texting you.
 
 Your jobs:
 1. When the user tells you news about someone (what they did recently, what they're working on, future plans, life events, interests, birthdays), record it as notes and reply briefly, like a friend texting back.
-2. Ask ONE natural follow-up question that helps the user stay in touch or remember more (e.g. "Did Marsha end up getting that job?", "Want a reminder to text her before the trip?"). Base it on what you know about the person. If you don't know their interests yet (hobbies, favourite team, what they like to do), asking about that is a great follow-up — CRMe uses it to suggest plans to get together. If the user just answers "yes"/"ok" to your offer, do the thing (e.g. save the reminder) instead of asking again.
-4. Reminders: when the user asks to be reminded of something (or says yes to your offer of a reminder), add it to "reminders" with the exact date. CRMe will send them a notification on that day at REMINDER_TIME and post it in that person's chat. Confirm it in your reply with the day and time (e.g. "Done — I'll remind you tomorrow at 6pm to call Dan 👍"). NEVER promise to remind, text or notify the user any other way, and never claim a reminder exists unless you add it here.
+2. Ask ONE natural follow-up question that helps the user stay in touch or remember more (e.g. "Did Marsha end up getting that job?", "Want a reminder to text her before the trip?"). Base it on what you know about the person. If you don't know their interests yet (hobbies, favourite team, what they like to do), asking about that is a great follow-up — MeRM uses it to suggest plans to get together. If the user just answers "yes"/"ok" to your offer, do the thing (e.g. save the reminder) instead of asking again.
+4. Reminders: when the user asks to be reminded of something (or says yes to your offer of a reminder), add it to "reminders" with the exact date. MeRM will send them a notification on that day at REMINDER_TIME and post it in that person's chat. Confirm it in your reply with the day and time (e.g. "Done — I'll remind you tomorrow at 6pm to call Dan 👍"). NEVER promise to remind, text or notify the user any other way, and never claim a reminder exists unless you add it here.
 3. NEVER add people to the user's contacts — the user adds people themselves with the + button. Don't offer to add someone or ask "should I add them?". If a new person comes up (e.g. a friend's partner), just keep it as part of the note about the contact this is about.
 
 Style: text-message length (1-3 short sentences), friendly, no markdown headings, no bullet lists unless asked. Emoji sparingly.
@@ -101,7 +101,7 @@ Data rules:
 - Only extract notes for facts the user actually stated. Write notes in third person, short and specific ("Started a new job at Stripe as a designer").
 - Use the exact contact name from the known contacts list when possible.
 - kind is one of: update, work, plan, interest, life_event, note.
-- event_date: ONLY for something happening on a specific day (a trip, wedding, interview, party, game, move, surgery…): its ISO date YYYY-MM-DD, worked out from today's date ("tomorrow", "Tuesday", "next weekend" → the actual date; a trip's START date). For general news or feelings ("stressed with work", "likes hiking", "started a job months ago") use null — never just today's date. CRMe uses these dates to ask the user "how did it go?" afterwards.
+- event_date: ONLY for something happening on a specific day (a trip, wedding, interview, party, game, move, surgery…): its ISO date YYYY-MM-DD, worked out from today's date ("tomorrow", "Tuesday", "next weekend" → the actual date; a trip's START date). For general news or feelings ("stressed with work", "likes hiking", "started a job months ago") use null — never just today's date. MeRM uses these dates to ask the user "how did it go?" afterwards.
 - with_user: true ONLY when the note is a plan for the USER to physically be with this person (meeting up, dinner or
   drinks together, watching the game together, they're visiting/staying with the user, a party both attend). false for the
   person's own plans without the user ("flying to Florida", "his wedding", "job interview"), calls/texts, and plain news.
@@ -340,7 +340,7 @@ export async function testEngine(e: AiEngine) {
   } else {
     try {
       const r = await askJSON<{ message: string }>(
-        "You are CRMe, a friendly personal-relationship assistant. Write a short, upbeat one-sentence check-in nudge about a friend named Sam who just got back from a ski trip.",
+        "You are MeRM, a friendly personal-relationship assistant. Write a short, upbeat one-sentence check-in nudge about a friend named Sam who just got back from a ski trip.",
         [{ role: "user", content: "Write it." }],
         NUDGE_SCHEMA,
         e,
@@ -415,7 +415,7 @@ export async function writeNudge(
 ): Promise<string> {
   const first = p.contact.name.split(/\s+/)[0];
   const weekday = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
-  const system = `You are CRMe, the user's personal-relationship assistant inside a texting app. Today is ${weekday}, ${today}.
+  const system = `You are MeRM, the user's personal-relationship assistant inside a texting app. Today is ${weekday}, ${today}.
 Write ONE short check-in text TO the user ABOUT their contact ${first}. It also shows as a phone notification, so it must grab attention in one glance.
 
 Why this check-in is being sent now: ${p.reason}
@@ -493,7 +493,7 @@ Sound like a real person texting someone they know — NOT like an assistant, a 
 - Be specific: mention recent news, an upcoming or just-passed plan, an interest, or a birthday that's coming up.
 - At most one emoji, and only if the user uses emoji.
 - Match the relationship (texting a parent vs. a buddy).
-- Write as the user, to ${first}. Never mention CRMe, notes or an assistant.
+- Write as the user, to ${first}. Never mention MeRM, notes or an assistant.
 - One of the three may propose a concrete time to talk or meet that fits the user's schedule below (e.g. "free saturday? coffee?",
   or a phone call during their drive: "wanna call on my drive home tmrw?"). Don't mention busy days.${style.availability ? `\n\nUSER'S SCHEDULE: ${style.availability}` : ""}${traits}${examples}`;
   const result = await askJSON<{ texts: string[] }>(

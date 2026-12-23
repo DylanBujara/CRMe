@@ -11,7 +11,7 @@ const PUBLIC_PATHS = [
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   if (PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/_astro/")) return next();
-  // The iPhone "Add to CRMe" Shortcut and calendar apps can't log in; those routes find the account from their own
+  // The iPhone "Add to MeRM" Shortcut and calendar apps can't log in; those routes find the account from their own
   // private key (each account has its own) and set it themselves.
   if (pathname === "/api/share/contact" || pathname === "/api/calendar/feed.ics") return next();
   // Google's return trip after linking a calendar: finds the account from its one-time sign-in code.

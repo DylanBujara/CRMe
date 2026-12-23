@@ -18,7 +18,7 @@ const ERRORS: Record<string, string> = {
   invite: "That invite code isn't valid or was already used.",
 };
 ---
-<Layout title={creating ? "CRMe · Create account" : "CRMe · Log in"}>
+<Layout title={creating ? "MeRM · Create account" : "MeRM · Log in"}>
   <!-- First visit on this device? Show the welcome tour first (only once). -->
   <script is:inline>
     try {
@@ -33,7 +33,7 @@ const ERRORS: Record<string, string> = {
     {creating ? (
       <>
         <h1>Create your account</h1>
-        <p class="sub">{first ? "You're the first one here — this account will manage the pilot." : "CRMe is in a private pilot. Use the invite code you were given."}</p>
+        <p class="sub">{first ? "You're the first one here — this account will manage the pilot." : "MeRM is in a private pilot. Use the invite code you were given."}</p>
         <form method="post" action="/api/signup" class="card">
           {!first && <input name="invite" placeholder="Invite code" value={invite} autocapitalize="characters" autocomplete="off" required />}
           <input name="name" placeholder="Your first name" autocomplete="given-name" required />
@@ -44,7 +44,7 @@ const ERRORS: Record<string, string> = {
           <input type="hidden" name="tz" id="tz" />
           <button type="submit">Create account</button>
         </form>
-        <p class="fine">Your people and notes are private to your account. To write replies and summaries, CRMe sends the
+        <p class="fine">Your people and notes are private to your account. To write replies and summaries, MeRM sends the
           notes involved to an AI service; nothing is used for ads. You can download or delete everything in Settings → Account.</p>
         {!first && <a class="switch" href="/login?from=welcome">I already have an account</a>}
       </>

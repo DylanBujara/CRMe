@@ -20,7 +20,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 
 /**
  * Learns how the owner writes, from their own messages: texts they actually sent from a suggestion (often edited
- * by them — the strongest signal) come first, then what they type to CRMe. Re-learned as they keep using the app.
+ * by them — the strongest signal) come first, then what they type to MeRM. Re-learned as they keep using the app.
  */
 export async function learnWritingStyle(): Promise<WritingStyle & { version: number }> {
   const { results } = await db()

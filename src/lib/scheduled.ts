@@ -96,7 +96,7 @@ async function runForAccount(now: Date) {
     const items = await timeSensitive(date, tomorrow, now);
     if (items.length && hasDevices) {
       const result = await sendToAll({
-        title: items.length === 1 ? "CRMe · Heads-up" : `CRMe · ${items.length} heads-ups`,
+        title: items.length === 1 ? "MeRM · Heads-up" : `MeRM · ${items.length} heads-ups`,
         body: items.slice(0, 3).join("\n"),
         url: "/",
         tag: `headsup-${date}`,
@@ -143,7 +143,7 @@ async function runForAccount(now: Date) {
   if (!unread.length) return;
 
   const first = unread[unread.length - 1];
-  const title = unread.length === 1 ? `CRMe · ${first.name ?? "Check-in"}` : `CRMe · ${unread.length} check-ins`;
+  const title = unread.length === 1 ? `MeRM · ${first.name ?? "Check-in"}` : `MeRM · ${unread.length} check-ins`;
   const result = await sendToAll({ title, body: first.content, url: "/", tag: `checkins-${date}` });
   console.log("Check-ins push", { unread: unread.length, ...result });
 }

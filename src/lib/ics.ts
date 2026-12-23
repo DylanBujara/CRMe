@@ -1,8 +1,8 @@
 /**
  * Calendar link from ANY calendar app (Apple iCloud "Public Calendar" link, Outlook "Publish calendar" ICS link,
- * Google "secret address in iCal format", webcal://…). The owner makes ONE calendar called "CRMe" in their app — that
- * calendar is the "indicator" — and pastes its link once. CRMe reads it (read-only) and puts plans WITH PEOPLE on the
- * home-screen month line (same rule as Google: the event must name someone in CRMe).
+ * Google "secret address in iCal format", webcal://…). The owner makes ONE calendar called "MeRM" in their app — that
+ * calendar is the "indicator" — and pastes its link once. MeRM reads it (read-only) and puts plans WITH PEOPLE on the
+ * home-screen month line (same rule as Google: the event must name someone in MeRM).
  * The link is private: stored in this account's user_settings as "ics:url" (":" keeps it out of the data export).
  */
 import { getSetting, setSetting, deleteSetting, listContacts } from "./db";
@@ -156,7 +156,7 @@ export async function saveLink(raw: string, today: string, tz: string): Promise<
   const url = cleanLink(raw);
   if (!url) return { error: "That doesn't look like a calendar link — it should start with webcal:// or https://" };
   let text: string;
-  try { text = await download(url); } catch { return { error: "CRMe couldn't open that link. Check that the calendar is shared (Public Calendar / Published) and copy the link again." }; }
+  try { text = await download(url); } catch { return { error: "MeRM couldn't open that link. Check that the calendar is shared (Public Calendar / Published) and copy the link again." }; }
   await setSetting("ics:url", url);
   await deleteSetting("ics:cache");
   const to = new Date(Date.parse(`${today}T12:00:00Z`) + 60 * DAY).toISOString().slice(0, 10);
@@ -170,7 +170,7 @@ export async function removeLink() {
   await deleteSetting("ics:cache");
 }
 
-/** Month-line events from the calendar link — only plans with someone in CRMe. Cached 15 min. Never throws. */
+/** Month-line events from the calendar link — only plans with someone in MeRM. Cached 15 min. Never throws. */
 export async function monthLinkEvents(from: string, to: string, tz: string): Promise<GEvent[]> {
   const url = await getLink();
   if (!url) return [];

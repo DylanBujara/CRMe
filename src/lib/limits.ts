@@ -5,7 +5,7 @@ import { currentUser } from "./user";
  * Daily usage limits per account, so one tester can't run up AI / web-search costs or use up the shared free
  * allowance for everyone. Counted in the `usage` table, reset every day (UTC). The admin (owner) gets 4×.
  *  - ai:    every AI request (chat replies, summaries, suggested texts, check-in messages, plan picks…)
- *  - chat:  messages you send to the CRMe bot (part of `ai` too)
+ *  - chat:  messages you send to the MeRM bot (part of `ai` too)
  *  - web:   new web searches for plan ideas (cached results are free)
  *  - voice: voice-to-text recordings
  */
@@ -15,7 +15,7 @@ const ADMIN_MULTIPLIER = 4;
 
 export const LIMIT_NAMES: Record<UsageKind, string> = {
   ai: "AI requests",
-  chat: "messages to CRMe",
+  chat: "messages to MeRM",
   web: "web searches",
   voice: "voice recordings",
 };

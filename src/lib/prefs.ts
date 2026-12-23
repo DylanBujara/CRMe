@@ -16,7 +16,7 @@ export const DEFAULT_PREFS = {
   nudges_per_day: 3,
   birthday_lead_days: 7,
   // (Group colours and catch-up goals live on each group — see the `groups` table.)
-  // About you (Settings → About you): helps CRMe suggest good times and stay quiet on busy days.
+  // About you (Settings → About you): helps MeRM suggest good times and stay quiet on busy days.
   // Times are minutes after midnight (e.g. 1080 = 6:00 PM).
   chat_start: 1080,
   chat_end: 1260,

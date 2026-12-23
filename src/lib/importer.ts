@@ -9,7 +9,7 @@ export interface IncomingContact {
 }
 
 /**
- * Adds people, never duplicating someone already in CRMe (same name) — for them, any missing
+ * Adds people, never duplicating someone already in MeRM (same name) — for them, any missing
  * phone / email / birthday is filled in instead. Used by the + sheet import and the iPhone share Shortcut.
  */
 export async function importContacts(contacts: IncomingContact[], defaultGroupId?: number) {

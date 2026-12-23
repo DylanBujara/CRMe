@@ -1,6 +1,6 @@
 /**
  * "Who is this calendar plan with?" — used for Google Calendar and calendar links (Apple / Outlook / any .ics).
- * Only plans that name someone in CRMe come onto the month line (owner's rule: physical plans WITH people —
+ * Only plans that name someone in MeRM come onto the month line (owner's rule: physical plans WITH people —
  * "run with Pat", "beer with Dan", "hockey game with Dad").
  * Matches, in order: a guest's email, a full name, a first name only one person has, or a family word
  * ("dad", "mom", "sister"…) that only one person's relationship has.
@@ -34,7 +34,7 @@ const FAMILY: [string[], RegExp][] = [
 
 export interface Guest { email?: string; displayName?: string; self?: boolean }
 
-/** Returns a function: (title, guests?) → contact id, or 0 when the plan isn't with anyone in CRMe. */
+/** Returns a function: (title, guests?) → contact id, or 0 when the plan isn't with anyone in MeRM. */
 export function personMatcher(contacts: Contact[]) {
   const firstCount = new Map<string, number>();
   for (const c of contacts) {

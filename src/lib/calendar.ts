@@ -139,8 +139,8 @@ export function icsEvent(uid: string, date: string, summary: string, description
     "END:VEVENT",
   ];
 }
-export const wrapICS = (events: string[][], name = "CRMe") =>
-  ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CRMe//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${name}`,
+export const wrapICS = (events: string[][], name = "MeRM") =>
+  ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MeRM//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${name}`,
     "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H", ...events.flat(), "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
 
 /** The whole subscribed calendar: dated notes/reminders (last month → next year), birthdays, follow-ups due soon. */
@@ -152,18 +152,18 @@ export async function feedICS(today: string): Promise<string> {
     const c = byId.get(n.contact_id);
     if (!c) continue;
     const first = c.name.split(/\s+/)[0];
-    events.push(icsEvent(`note-${n.id}`, n.event_date, `${n.kind === "reminder" ? "⏰ " : ""}${first}: ${n.content}`.slice(0, 200), `From CRMe — ${c.name}`));
+    events.push(icsEvent(`note-${n.id}`, n.event_date, `${n.kind === "reminder" ? "⏰ " : ""}${first}: ${n.content}`.slice(0, 200), `From MeRM — ${c.name}`));
   }
   for (const c of contacts) {
     const md = bdayMD(c.birthday);
     if (md) {
       // Yearly from last year, so this year's shows even if it already passed (Feb 29 → Mar 1 in other years is the app's job)
       const start = `${Number(today.slice(0, 4)) - 1}-${md === "02-29" ? "02-28" : md}`;
-      events.push(icsEvent(`bday-${c.id}`, start, `🎂 ${c.name}'s birthday`, "From CRMe", true));
+      events.push(icsEvent(`bday-${c.id}`, start, `🎂 ${c.name}'s birthday`, "From MeRM", true));
     }
     const due = dueDate(c);
     if (due && due >= today && due <= addDays(today, 60)) {
-      events.push(icsEvent(`due-${c.id}-${due}`, due, `Catch up with ${c.name}`, `Your CRMe follow-up goal: every ${c.follow_up_goal} days`));
+      events.push(icsEvent(`due-${c.id}-${due}`, due, `Catch up with ${c.name}`, `Your MeRM follow-up goal: every ${c.follow_up_goal} days`));
     }
   }
   return wrapICS(events);

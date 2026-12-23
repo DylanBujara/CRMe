@@ -1,5 +1,5 @@
 /**
- * Google Calendar → CRMe (read-only), per account.
+ * Google Calendar → MeRM (read-only), per account.
  *   • Each person signs in with Google once (OAuth, scope calendar.readonly). Their tokens live in THEIR
  *     user_settings ("gcal:*" keys — the ":" keeps them out of the data export).
  *   • They pick which COLOURS to pull in (e.g. only brown events). A colour is either an event colour Google lets you
@@ -105,7 +105,7 @@ export async function finishAuth(code: string, origin: string): Promise<string> 
   const t = await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: redirectUri(origin) });
   if (!t.ok || !t.access_token) return "Google didn't accept the sign-in — please try again.";
   if (t.refresh_token) await setSetting("gcal:refresh", t.refresh_token);
-  else if (!(await getSetting("gcal:refresh"))) return "Google didn't give CRMe lasting access — please try again.";
+  else if (!(await getSetting("gcal:refresh"))) return "Google didn't give MeRM lasting access — please try again.";
   await saveAccess(t.access_token, t.expires_in);
   await deleteSetting("gcal:cache");
   try {
@@ -227,7 +227,7 @@ export async function setFilter(keys: string[]) {
 
 /**
  * Events for the month line. A colour picked → EVERY plan in that colour (the colour is the owner's "this is a plan with
- * someone" marker; the person's picture shows when they're in CRMe). No colour picked → only plans that name someone.
+ * someone" marker; the person's picture shows when they're in MeRM). No colour picked → only plans that name someone.
  * Never throws.
  */
 export async function monthEvents(from: string, to: string, tz: string): Promise<GEvent[]> {
