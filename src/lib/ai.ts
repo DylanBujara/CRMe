@@ -62,8 +62,17 @@ export async function aiProvider() {
 }
 
 function client() {
-  return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  // Never wait forever: one try, 25 s max (askJSON then falls back to the free Llama).
+  return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 25_000, maxRetries: 0 });
 }
+
+/** Rejects if `p` takes longer than `ms` — an AI that hangs must never leave the chat "typing" forever. */
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  let t: ReturnType<typeof setTimeout>;
+  return Promise.race([p, new Promise<T>((_, reject) => { t = setTimeout(() => reject(new Error(`${what} took longer than ${ms / 1000}s`)), ms); })])
+    .finally(() => clearTimeout(t));
+}
+const AI_TIMEOUT_MS = 30_000, FALLBACK_TIMEOUT_MS = 25_000;
 
 /** Plain-text profile of one person for the AI. `groups` = names of the groups they belong to. */
 export function describeContact(c: Contact, notes: Note[], groups: string[] = [], cadence: number = DEFAULT_CADENCE_DAYS): string {
@@ -181,11 +190,11 @@ async function askJSON<T>(system: string, messages: Anthropic.Beta.BetaMessagePa
   if (!engineReady(e)) throw new Error("This AI isn't available on this account");
   await useQuota("ai"); // daily AI limit per account (throws LimitReached)
   try {
-    return await runEngine<T>(e, system, messages, schema);
+    return await withTimeout(runEngine<T>(e, system, messages, schema), AI_TIMEOUT_MS, `AI (${e})`);
   } catch (err) {
     if (engine || e === "llama" || !env.AI) throw err;
     console.warn(`AI engine ${e} failed, falling back to free Llama:`, err);
-    return runEngine<T>("llama", system, messages, schema);
+    return withTimeout(runEngine<T>("llama", system, messages, schema), FALLBACK_TIMEOUT_MS, "AI (llama fallback)");
   }
 }
 
@@ -227,6 +236,7 @@ function parseLooseJSON(raw: unknown): any {
 async function askOpenAI<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object): Promise<T> {
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
+    signal: AbortSignal.timeout(25_000),
     headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENAI_API_KEY}` },
     body: JSON.stringify({
       model: OPENAI_MODEL,

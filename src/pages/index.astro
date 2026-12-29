@@ -2174,10 +2174,17 @@ import Layout from "../layouts/Layout.astro";
     bubbles.insertAdjacentHTML("beforeend", `<div class="bubble user">${esc(text)}</div>`);
     bubbles.insertAdjacentHTML("beforeend", `<div class="bubble assistant gap" id="typing"><span class="typing"><i></i><i></i><i></i></span></div>`);
     scrollDown();
+    const thread = currentThread;
+    // Never "typing" forever: give up waiting after 70 s (the server's AI has its own time limits; the message is
+    // already saved on the server, and its reply shows up when the chat reloads).
+    const ctrl = new AbortController();
+    const giveUp = setTimeout(() => ctrl.abort(), 70_000);
     try {
       const res = await api<{ messages: Message[]; changes: { notes: number; newContacts: string[] }; error?: string }>("/api/chat", {
-        method: "POST", body: JSON.stringify({ thread: currentThread, text }),
+        method: "POST", body: JSON.stringify({ thread, text }), signal: ctrl.signal,
       });
+      clearTimeout(giveUp);
+      if (!res.messages) throw new Error(res.error || "no reply");
       $("typing")?.remove();
       const reply = res.messages?.[1];
       if (reply) bubbles.insertAdjacentHTML("beforeend", bubbleHTML(reply, { ...reply, role: "user", created_at: now }));
@@ -2185,9 +2192,13 @@ import Layout from "../layouts/Layout.astro";
       if (res.changes?.notes) bits.push(`📝 Saved ${res.changes.notes} note${res.changes.notes > 1 ? "s" : ""}`);
       if (res.changes?.newContacts?.length) bits.push(`➕ Added ${res.changes.newContacts.join(", ")}`);
       if (bits.length) bubbles.insertAdjacentHTML("beforeend", `<div class="saved">${esc(bits.join(" · "))}</div>`);
-    } catch {
+    } catch (err) {
+      clearTimeout(giveUp);
       $("typing")?.remove();
-      bubbles.insertAdjacentHTML("beforeend", `<div class="saved">⚠️ Couldn't send — check your connection.</div>`);
+      const slow = ctrl.signal.aborted;
+      bubbles.insertAdjacentHTML("beforeend", `<div class="saved">${slow ? "⚠️ MeRM is taking too long to answer. Your message is saved — its reply will show here." : "⚠️ Couldn't get a reply — check your connection. Your message may already be saved."}</div>`);
+      // The server may still finish (e.g. the phone went to sleep mid-wait): reload this chat in a bit to pick it up
+      setTimeout(() => { if (thread !== null && currentThread === thread && !document.getElementById("typing")) openThread(thread, true); }, slow ? 15_000 : 4_000);
     }
     scrollDown();
     refresh();
