@@ -130,7 +130,8 @@ WHAT TO REMEMBER (silently, in the other fields)
 - kind is one of: update, work, plan, interest, life_event, note.
 - event_date: ONLY for something on a specific day (trip, wedding, interview, party, game, surgery…): YYYY-MM-DD worked out from today ("tomorrow", "Tuesday", "next weekend"; a trip's START date). Otherwise null — never just today's date.
 - with_user: true ONLY when the USER is or will physically be with this person for it. false for the person's own plans, calls, texts and plain news.
-- together: when the user is staying with, visiting, hosting or travelling with someone for more than a day, now or on known future dates, give start_date and end_date ("a week" = 7 days from the start). If it ends early, send it again with the new end_date.
+- together: when the user is staying with, visiting, hosting or travelling with someone for more than a day, now or on known future dates, give start_date, end_date ("a week" = 7 days from the start) and place = the city or area they'll be in ("" if you can't tell). If it ends early, send it again with the new end_date.
+- my_trips: when the USER is travelling somewhere on known dates (alone or with anyone): place (city), start_date, end_date.
 - contact_updates: birthday "MM-DD" or "YYYY-MM-DD", new hobbies/interests, a short relationship label, the city they live in, and follow_up_days ONLY if the user says how often they want to be in touch with them (0 otherwise). null when not mentioned.
 - caught_up_with: people the user has clearly been in touch with in this message.
 - reminders: ONLY when the user asks to be reminded. MeRM notifies them on that date at REMINDER_TIME; confirm the day and time in your reply. Never claim a reminder exists unless you add it here.
@@ -143,7 +144,7 @@ const nullableString = { anyOf: [{ type: "string" }, { type: "null" }] };
 const CHAT_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["reply", "draft_to", "draft_text", "notes", "together", "contact_updates", "caught_up_with"],
+  required: ["reply", "draft_to", "draft_text", "notes", "together", "my_trips", "contact_updates", "caught_up_with"],
   properties: {
     reply: { type: "string", description: "Your text back to the user: short, natural, usually no question." },
     draft_to: { type: "string", description: "Who the ready-to-send text is for (exact contact name), or \"\"." },
@@ -154,8 +155,18 @@ const CHAT_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["contact_name", "start_date", "end_date", "what"],
-        properties: { contact_name: { type: "string" }, start_date: { type: "string" }, end_date: { type: "string" }, what: { type: "string" } },
+        required: ["contact_name", "start_date", "end_date", "what", "place"],
+        properties: { contact_name: { type: "string" }, start_date: { type: "string" }, end_date: { type: "string" }, what: { type: "string" }, place: { type: "string" } },
+      },
+    },
+    my_trips: {
+      type: "array",
+      description: "The user's own travels.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["place", "start_date", "end_date"],
+        properties: { place: { type: "string" }, start_date: { type: "string" }, end_date: { type: "string" } },
       },
     },
     notes: {
@@ -210,7 +221,8 @@ export interface ChatResult {
   reply: string;
   draft_to?: string | null;
   draft_text?: string | null;
-  together: { contact_name: string; start_date: string; end_date: string; what: string }[];
+  together: { contact_name: string; start_date: string; end_date: string; what: string; place?: string | null }[];
+  my_trips: { place: string; start_date: string; end_date: string }[];
   notes: { contact_name: string; kind: string; content: string; event_date: string | null; with_user?: boolean }[];
   contact_updates: { contact_name: string; birthday: string | null; add_interests: string[]; relationship: string | null; city?: string | null; follow_up_days?: number }[];
   caught_up_with: string[];
@@ -370,7 +382,7 @@ async function askWorkersAI<T>(system: string, messages: Anthropic.Beta.BetaMess
 function fillDefaults(data: any, schema: object): any {
   // Fill in any arrays the model left out so the rest of the app can rely on them.
   if (!data || typeof data !== "object") throw new Error("AI returned no JSON");
-  for (const key of ["notes", "contact_updates", "caught_up_with", "reminders", "together"]) {
+  for (const key of ["notes", "contact_updates", "caught_up_with", "reminders", "together", "my_trips"]) {
     if (key in (schema as any).properties && !Array.isArray(data[key])) data[key] = [];
   }
   for (const u of data.contact_updates ?? []) if (!Array.isArray(u.add_interests)) u.add_interests = [];
@@ -414,6 +426,7 @@ export async function chat(opts: {
   groupsOf: (contactId: number) => string[];
   cadenceOf: (contactId: number) => number;
   today: string; // the owner's local date, YYYY-MM-DD
+  plan?: string; // a real thing they could do together (planIdea), if there is one
   time: string; // the owner's local time, e.g. "7:40pm"
   reminderTime: string; // e.g. "6pm" — when reminders are sent (Settings → Notifications)
 }): Promise<ChatResult> {
@@ -428,7 +441,7 @@ export async function chat(opts: {
     `The user's groups: ${opts.groupNames.join(", ") || "(none)"}`,
     `Known contacts:\n${roster || "(none yet)"}`,
     opts.focus
-      ? `This conversation is about ${opts.focus.name}. Everything you know about them:\n${describeContact(opts.focus, opts.focusNotes, opts.groupsOf(opts.focus.id), opts.cadenceOf(opts.focus.id))}`
+      ? `This conversation is about ${opts.focus.name}. Everything you know about them:\n${describeContact(opts.focus, opts.focusNotes, opts.groupsOf(opts.focus.id), opts.cadenceOf(opts.focus.id))}${opts.plan ? `\n\nA REAL OPTION FOR GETTING TOGETHER (checked facts; bring it up only if it fits what the user is saying or they want ideas):\n${opts.plan}` : ""}`
       : "This is the general conversation (not about one specific person).",
   ].join("\n\n");
 

@@ -3,6 +3,7 @@
  * their upcoming games, using ESPN's free public data (no key needed). Cached in the settings table.
  */
 import { getGlobal, setGlobal } from "./db";
+import { teamsNear } from "./places";
 
 const LEAGUES = [
   { key: "nhl", path: "hockey/nhl", sport: "hockey" },
@@ -130,13 +131,14 @@ export function sportsIn(text: string): Sport[] {
   return (Object.keys(SPORT_WORDS) as Sport[]).filter((s) => SPORT_WORDS[s].test(text));
 }
 
-/** The pro team(s) of a sport based in a city, e.g. ("hockey", "Toronto") → Maple Leafs. */
+/** The pro team(s) of a sport that play around a place, e.g. ("hockey", "Fort Lauderdale") → Florida Panthers. */
 export async function localTeams(sport: Sport, city: string): Promise<Team[]> {
   const c = norm(city).trim();
   if (!c) return [];
   const out: Team[] = [];
+  const nearby = new Set(teamsNear(city).map(norm));
   for (const l of LEAGUES.filter((x) => x.sport === sport && ["nhl", "nba", "nfl", "mlb", "mls"].includes(x.key))) {
-    for (const team of await leagueTeams(l)) if (` ${norm(team.city)} ${norm(team.full)} `.includes(` ${c} `)) out.push(team);
+    for (const team of await leagueTeams(l)) if (` ${norm(team.city)} ${norm(team.full)} `.includes(` ${c} `) || nearby.has(norm(team.full))) out.push(team);
   }
   return out;
 }

@@ -1,19 +1,16 @@
 /**
- * Plan ideas: turn what MeRM knows about a person into a concrete reason to get together soon.
- *   • a visit — "Blair's in town Thursday" (a dated note in the next 10 days that sounds like a visit)
- *   • a game — their team plays soon (real schedules from ESPN: NHL/NBA/NFL/MLB/MLS, European soccer, UFC cards;
- *     "loves hockey" with no team named → your city's team), see sports.ts
- *   • something of theirs coming up (a dated note), a concert/show in your city that fits their interests, a movie
- *     they'd like, a holiday (Boxing Day, New Year's Eve…) — see happenings.ts
- *   • otherwise a low-key hangout on a day you're free, picked from their interests (beer, coffee, golf…)
- * Every idea names a real thing (never a vague "the game").
- * Used by suggested texts (the green "To <name>" box), check-ins and push notifications.
+ * Plan ideas: turn what MeRM knows about a person into a concrete, REALISTIC reason to get together.
+ * First `meetWindow`: when and where could the two of you actually meet? Together now, one of you travelling to the other,
+ * or living nearby. If not → no idea. Then the best thing to do there and then: a real game (ESPN schedules), a show,
+ * movie or web find that fits their interests, a holiday, or something they like on a day you're free.
+ * Used by the "Plan idea" line in a chat, suggested texts, check-ins and the slot machine.
  */
 import { type Contact, type Note, isoDate } from "./db";
 import { availabilityOn, freeWindowsOn, windowsText, type Prefs } from "./prefs";
 import { teamsIn, upcomingGames, sportsIn, localTeams, upcomingFights, type Game, type Team } from "./sports";
 import { upcomingHolidays, cityEvents, matchEvent, currentMovies, matchMovie, hasWebSearch, webSearch, webQueries } from "./happenings";
-import { getSetting, setSetting } from "./db";
+import { getSetting, getTogether, getTrips, setSetting } from "./db";
+import { near, placeIn, zoneNear } from "./places";
 import { hasAI, pickWebIdea, type WebPick } from "./ai";
 
 export interface PlanIdea {
@@ -27,6 +24,10 @@ export interface PlanIdea {
   /** Stable id of the hook, so check-ins don't repeat the same idea. */
   key: string;
   date: string | null;
+  /** A realistic get-together (only these are shown as "Plan idea"). */
+  meet: boolean;
+  /** Where to look for tickets, for something they can go to. */
+  link?: string;
 }
 
 const VISIT = /\b(in town|coming (to|back|home|up|down|over|in)|visit(ing|s)?|fly(ing)? in|back home|home for|staying (with|over)|comes? (to|home|back)|stopping by|road ?trip to)\b/i;
@@ -68,7 +69,6 @@ export function activityFor(c: Contact, notes: Note[]): string {
  * The best reason to get together with this person in the next week or so (or a casual idea on a free day).
  * Never throws: if the sports lookup fails it just skips games.
  */
-const sameCity = (a: string, b: string) => a.toLowerCase().replace(/[^a-z]/g, "") === b.toLowerCase().replace(/[^a-z]/g, "");
 
 /**
  * A real thing from the web (Tavily search + AI pick) for this person, cached 2 days per person.
@@ -109,89 +109,112 @@ async function outsideEventOk(contactId: number, key: string): Promise<boolean> 
   return true;
 }
 
-export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: string, opts: { web?: "full" | "cached" } = {}): Promise<PlanIdea> {
+/** When and where the user and this person could realistically meet — or null if they couldn't (owner's rule: someone
+ *  across the country only gets a plan when one of them is travelling to the other). */
+interface Window { start: string; end: string; place: string; how: "with" | "trip" | "visit" | "local"; note?: Note }
+async function meetWindow(c: Contact, notes: Note[], home: string, today: string): Promise<Window | null> {
+  const until = addDays(today, 60);
+  const stays = (await getTogether(c.id)).filter((t) => t.end >= today && t.start <= until).sort((a, b) => a.start.localeCompare(b.start));
+  const stay = stays[0];
+  if (stay) {
+    // Where: said outright, else named in what you told MeRM about it, else whose place it is
+    const said = stay.place || placeIn(stay.what) ||
+      notes.filter((n) => n.in_person === 1 || VISIT.test(n.content) || /\b(stay|spend|trip|host)/i.test(n.content)).slice(0, 5).map((n) => placeIn(n.content)).find(Boolean);
+    const atMine = /\b(with me|my (place|house|apartment)|visiting me|in town)\b/i.test(stay.what);
+    const place = said || (atMine ? home : c.city || home);
+    return { start: stay.start > today ? stay.start : today, end: stay.end, place, how: stay.start <= today ? "with" : near(place, home) ? "visit" : "trip" };
+  }
+  const far = !!(c.city && home && !near(c.city, home));
+  if (c.city && far) {
+    const trip = (await getTrips()).filter((t) => t.end >= today && t.start <= until && near(t.place, c.city)).sort((a, b) => a.start.localeCompare(b.start))[0];
+    if (trip) return { start: trip.start > today ? trip.start : today, end: trip.end, place: trip.place, how: "trip" };
+  }
+  // They're coming here: a dated visit that's about seeing the user or being in the user's area (not "visiting his mom in Ohio")
+  const visit = notes.filter((n) => n.kind !== "reminder" && isoDate(n.event_date) && n.event_date! >= today && n.event_date! <= until && VISIT.test(n.content))
+    .filter((n) => { const p = placeIn(n.content); return p ? near(p, home) : n.in_person === 1 || /\b(in town|(coming|flying|comes?|back) home|home for|visiting (me|us|user|the user))\b/i.test(n.content); })
+    .sort((a, b) => a.event_date!.localeCompare(b.event_date!))[0];
+  if (visit) return { start: visit.event_date!, end: addDays(visit.event_date!, 3), place: home, how: "visit", note: visit };
+  if (far) return null;
+  // Lives nearby. If MeRM doesn't know where they live, having met before is a good sign
+  if (home && !c.city && !notes.some((n) => n.in_person === 1)) return null;
+  return { start: today, end: addDays(today, 10), place: home, how: "local" };
+}
+
+/**
+ * The best REALISTIC reason to get together, or null. `meet: false` = not a get-together (a holiday note to send).
+ */
+export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: string, opts: { web?: "full" | "cached" } = {}): Promise<PlanIdea | null> {
   const first = c.name.split(/\s+/)[0];
   const home = prefs.home_city ?? "";
   const tz = prefs.timezone || "UTC";
-  // Lives somewhere else → plans are a call, or something for when they visit
-  const far = !!(c.city && home && !sameCity(c.city, home));
-  const where = far ? `${first} lives in ${c.city} (the user lives in ${home}), so meeting in person needs a visit — otherwise suggest a call/FaceTime.` : "";
-  const horizon = addDays(today, 10);
-  const upcoming = notes.filter((n) => n.kind !== "reminder" && isoDate(n.event_date) && n.event_date! >= today && n.event_date! <= horizon)
-    .sort((a, b) => a.event_date!.localeCompare(b.event_date!));
-  const visit = upcoming.find((n) => VISIT.test(n.content));
+  const win = await meetWindow(c, notes, home, today);
   const notesText = notes.slice(0, 25).map((n) => n.content).join("\n");
-  const about = `${c.interests}\n${notesText}`;
-  const ok = (date: string) => availabilityOn(prefs, date) !== 0;
+  const about = `${c.interests}\n${c.about ?? ""}\n${notesText}`;
+  if (!win) {
+    // Too far to meet: only a warm note on a holiday (used by check-ins, never shown as a plan)
+    const hol = upcomingHolidays(today, tz, 7, c.relationship).find((h) => h.type === "greet");
+    return hol ? holidayIdea(hol, first, today, true) : null;
+  }
+  const tzThere = win.how === "local" ? tz : zoneNear(win.place) ?? tz;
+  const together = win.how === "with";
+  const horizon = win.end;
+  const soon = win.how === "local" ? "" : win.how === "visit" ? `${first} is around from ${win.start}${win.end !== win.start ? ` to about ${win.end}` : ""}.` : together ? `The user is WITH ${first} until ${win.end}${win.place ? ` in ${win.place}` : ""}.` : `The user is in ${win.place} from ${win.start} to ${win.end}, near ${first}.`;
+  const ok = (date: string) => date >= win.start && date <= win.end && (win.how !== "local" || availabilityOn(prefs, date) !== 0);
 
-  // Real games: teams they name; else their sport's team in the user's city; plus UFC cards
+  // Real games they could go to or watch: their team, or the team that plays where the two of you will be
   let games: Game[] = [];
   try {
-    let teams: Team[] = await teamsIn(about);
-    const sports = sportsIn(c.interests);
-    for (const sp of sports) {
-      if (!teams.some((t) => ({ nhl: "hockey", nba: "basketball", nfl: "football", mlb: "baseball" } as Record<string, string>)[t.league] === sp || (sp === "soccer" && !["nhl", "nba", "nfl", "mlb"].includes(t.league)))) {
-        teams = [...teams, ...(await localTeams(sp, far ? c.city : home)).slice(0, 1)];
-      }
-    }
-    for (const t of teams.slice(0, 4)) games.push(...(await upcomingGames(t, tz, 10)));
-    if (/\b(ufc|mma)\b/i.test(about)) games.push(...(await upcomingFights(tz, 10)));
-    games = games.filter((g) => g.localDate >= today && ok(g.localDate)).sort((a, b) => a.date.localeCompare(b.date));
+    const likes = `${c.interests} ${c.about ?? ""} ${notes.filter((n) => n.kind === "interest" || /\b(loves?|likes?|fan|plays?|watch(es|ing)?|into)\b/i.test(n.content)).map((n) => n.content).join(" ")}`;
+    const teams: Team[] = await teamsIn(about);
+    for (const sp of sportsIn(likes)) for (const t of await localTeams(sp, win.place)) if (!teams.some((x) => x.league === t.league && x.id === t.id)) teams.push(t);
+    for (const t of teams.slice(0, 6)) games.push(...(await upcomingGames(t, tzThere, 21)));
+    if (/\b(ufc|mma)\b/i.test(about)) games.push(...(await upcomingFights(tzThere, 21)));
+    const named = new Set((await teamsIn(about)).map((t) => `${t.league}:${t.id}`));
+    // A game on TV is only worth it for a team they actually follow; one they can go to always counts
+    games = games.filter((g) => Date.parse(g.date) > Date.now() && ok(g.localDate) && (!!g.title || near(g.venueCity, win.place) || named.has(`${g.team.league}:${g.team.id}`)))
+      .filter((g, i, all) => all.findIndex((x) => x.name === g.name && x.date === g.date) === i)
+      .sort((a, b) => Number(near(b.venueCity, win.place)) - Number(near(a.venueCity, win.place)) || a.date.localeCompare(b.date));
   } catch (err) {
     console.error("planIdea: sports lookup failed", err);
   }
   const gameName = (g: Game) => g.title ?? `${g.team.name} ${g.home ? "vs" : "at"} ${g.opponent}`;
   const gameLine = (g: Game) => `${gameName(g)} ${dayLabel(g.localDate, today)} ${g.localTime}`;
-  const local = (g: Game) => !!(home && g.venueCity && sameCity(g.venueCity, home));
-  const gameFact = (g: Game) => {
-    const who = g.title ? `${first} is into UFC. ${g.title} is on ${g.localDate}` : `${first} follows ${g.team.full}. They play ${g.home ? "at home vs" : "away at"} ${g.opponent} on ${g.localDate}`;
-    const morning = /am$/.test(g.localTime) && !/^(11|12)/.test(g.localTime);
-    return `${who} (${dayLabel(g.localDate, today)}) at ${g.localTime} (user's time)${g.venueCity ? `, in ${g.venueCity}` : ""}. ` +
-      (local(g) ? `It's in the user's city — suggest going to it together, or watching at a bar.`
-        : far ? `Suggest texting during it, or watching it together if they're visiting.`
-        : morning ? `It's on in the morning here — suggest watching it at a pub over breakfast.`
-        : g.title ? `Suggest watching the fights together at a bar or someone's place.` : `Suggest watching it together at a bar or someone's place.`) +
-      (where ? ` ${where}` : "");
-  };
+  const local = (g: Game) => near(g.venueCity, win.place);
+  const gameFact = (g: Game) =>
+    `${g.title ? `${first} is into UFC. ${g.title}` : `${gameName(g)} (${g.team.full})`} is on ${g.localDate} (${dayLabel(g.localDate, today)}) at ${g.localTime} local time${g.venueCity ? `, in ${g.venueCity}` : ""}. ` +
+    (local(g) ? "They could go to it together." : "They could watch it together.") + (soon ? ` ${soon}` : "");
   const gameInvite = (g: Game) => local(g)
     ? `${gameName(g)} ${dayLabel(g.localDate, today)} at ${g.localTime}, wanna go?`
-    : `${gameName(g)} ${dayLabel(g.localDate, today)} at ${g.localTime}, wanna watch it together${/am$/.test(g.localTime) ? " over breakfast" : " over a beer"}?`;
+    : `${gameName(g)} ${dayLabel(g.localDate, today)} at ${g.localTime}, wanna watch it together?`;
+  const g = games[0];
+  const activity = activityFor(c, notes);
+  const fits = activity !== "a beer or a coffee" && activity !== "a coffee"; // comes from something they actually like
 
-  if (visit) {
-    const vDay = visit.event_date!;
-    // A game while they're around: on the visit day or the next few days, else the day before
-    const g = games.find((x) => diff(vDay, x.localDate) >= 0 && diff(vDay, x.localDate) <= 3) ?? games.find((x) => diff(vDay, x.localDate) === -1);
-    const visitFact = `Visit: "${visit.content}" on ${vDay} (${dayLabel(vDay, today)}). Suggest locking in a plan to see ${first} while they're around.`;
-    if (g) {
-      return { kind: "visit+game", key: `visit:${visit.id}`, date: vDay,
-        headline: `${first}'s in town ${dayLabel(vDay, today)} · ${gameLine(g)}`,
-        context: `${visitFact}\n${gameFact(g)}`,
-        invite: `you're in town ${dayLabel(vDay, today)} right? ${gameInvite(g)}` };
-    }
-    const what = activityFor(c, notes);
-    return { kind: "visit", key: `visit:${visit.id}`, date: vDay,
-      headline: `${first}'s in town ${dayLabel(vDay, today)} — make a plan (${what}?)`,
-      context: `${visitFact}\nA good low-key plan given their interests: ${what}.`,
-      invite: `${first}! you're in town ${dayLabel(vDay, today)} right? let's grab ${what.replace(/^a /, "")}` };
+  // 1) You're together, or one of you is travelling to the other
+  if (win.how !== "local") {
+    const span = win.start === today ? "" : ` ${dayLabel(win.start, today)}`;
+    const lead = together ? "" : win.how === "visit" ? `${first}'s in town${span} · ` : `You're in ${win.place}${span} · `;
+    if (g) return { meet: true, kind: win.how === "visit" ? "visit+game" : "game", key: `game:${g.team.league}:${g.team.id}:${g.localDate}:${g.name}`.slice(0, 120), date: g.localDate,
+      headline: `${lead}${gameLine(g)}${together ? `, ${local(g) ? "go" : "watch it"} with ${first}?` : ""}`, context: gameFact(g), invite: gameInvite(g),
+      link: local(g) ? ticketLink(gameName(g), g.localDate) : undefined };
+    if (together && !fits) return null; // nothing specific to add: they're already hanging out
+    return { meet: true, kind: "visit", key: `visit:${win.note?.id ?? `${c.id}:${win.start}`}`, date: win.start,
+      headline: together ? `While you're with ${first}: ${activity}?` : `${lead}${activity}?`,
+      context: `${soon} Something that suits them: ${activity}.`,
+      invite: win.how === "visit" ? `${first}! you're in town${span} right? let's grab ${activity.replace(/^a /, "")}` : `i'm in ${win.place}${span}! ${activity}?` };
   }
-  const g = games.find((x) => diff(today, x.localDate) <= 7);
-  if (g && !far) {
-    return { kind: "game", key: `game:${g.team.league}:${g.team.id}:${g.localDate}:${g.name}`.slice(0, 120), date: g.localDate,
-      headline: `${gameLine(g)} — ${local(g) ? "go" : "watch it"} with ${first}?`, context: gameFact(g), invite: gameInvite(g) };
+
+  // 2) They live nearby
+  if (g && diff(today, g.localDate) <= 7) {
+    return { meet: true, kind: "game", key: `game:${g.team.league}:${g.team.id}:${g.localDate}:${g.name}`.slice(0, 120), date: g.localDate,
+      headline: `${gameLine(g)}, ${local(g) ? "go" : "watch it"} with ${first}?`, context: gameFact(g), invite: gameInvite(g), link: local(g) ? ticketLink(gameName(g), g.localDate) : undefined };
   }
-  const ev = upcoming[0];
-  if (ev) {
-    return { kind: "event", key: `event:${ev.id}`, date: ev.event_date,
-      headline: `${first}: “${ev.content.replace(/[.!]+$/, "").slice(0, 50)}” ${dayLabel(ev.event_date!, today)}`,
-      context: `Coming up for ${first} on ${ev.event_date} (${dayLabel(ev.event_date!, today)}): "${ev.content}". Suggest reaching out around it, or a plan to celebrate / catch up after.`,
-      invite: `hey ${first}, ${ev.content.replace(/[.!]+$/, "").toLowerCase()} ${dayLabel(ev.event_date!, today)} right? how are you feeling about it?` };
-  }
-  if (!far && opts.web !== "cached") { // outside events only for the suggestion box, never check-ins
+  if (opts.web !== "cached") { // outside events only for the suggestion box, never check-ins
     // Something real from the web (events, markets, shows…) that fits their interests — needs TAVILY_API_KEY
     const web = await webIdea(c, prefs, today, opts.web ?? "full").catch(() => null);
     if (web && (!web.date || web.date <= horizon) && (await outsideEventOk(c.id, `web:${web.url || web.headline}`.slice(0, 120)))) {
       const when = web.date ? ` ${dayLabel(web.date, today)}` : "";
-      return { kind: "web", key: `web:${web.url || web.headline}`.slice(0, 120), date: web.date || null,
+      return { meet: true, kind: "web", key: `web:${web.url || web.headline}`.slice(0, 120), date: web.date || null,
         headline: `${web.headline.replace(/\s*[·—-]\s*$/, "")}${web.date && !/\b(mon|tue|wed|thu|fri|sat|sun|today|tomorrow)/i.test(web.headline) ? ` ·${when}` : ""} — with ${first}?`,
         context: `Found online: ${web.what}${web.date ? ` (on ${web.date}, ${dayLabel(web.date, today)})` : ""}. Source: ${web.url}. It fits ${first}'s interests (${c.interests}). Suggest going together — mention the specific thing.`,
         invite: `${first} have you seen this? ${web.headline.replace(/\s*·.*$/, "")}${when}, wanna go?` };
@@ -201,7 +224,7 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
     const show = matchEvent(shows.filter((e) => ok(e.date)), c.interests, notesText, today, horizon);
     if (show && (await outsideEventOk(c.id, `show:${show.name}:${show.date}`.slice(0, 120)))) {
       const when = `${dayLabel(show.date, today)}${show.time ? ` ${show.time}` : ""}`;
-      return { kind: "show", key: `show:${show.name}:${show.date}`.slice(0, 120), date: show.date,
+      return { meet: true, kind: "show", key: `show:${show.name}:${show.date}`.slice(0, 120), date: show.date,
         headline: `${show.name} ${when}${show.venue ? ` at ${show.venue}` : ""} — go with ${first}?`,
         context: `${show.name} (${show.kind || "live event"}) is on ${show.date} (${when}${show.venue ? `, at ${show.venue}` : ""}) in ${home}. It fits ${first}'s interests (${c.interests}). Suggest going together.`,
         invite: `${show.name} is on ${when}${show.venue ? ` at ${show.venue}` : ""}, wanna go?` };
@@ -212,33 +235,35 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
       let day: string | null = null;
       for (let i = 0; i <= 7 && !day; i++) { const d = addDays(today, i); if (d >= movie.date && availabilityOn(prefs, d) === 2) day = d; }
       const out = movie.date > today ? `opens ${dayLabel(movie.date, today)}` : "is in theatres";
-      return { kind: "movie", key: `movie:${movie.title}`.slice(0, 120), date: day ?? movie.date,
+      return { meet: true, kind: "movie", key: `movie:${movie.title}`.slice(0, 120), date: day ?? movie.date,
         headline: `“${movie.title}” ${out} — see it with ${first}${day ? ` ${dayLabel(day, today)}` : ""}?`,
         context: `The movie "${movie.title}" (${movie.genres.join(", ") || "new release"}) ${out} (released ${movie.date}). ${first} likes movies (${c.interests}). Suggest seeing it together${day ? ` on ${day} (${dayLabel(day, today)}), a day the user is free` : ""}.`,
         invite: `have you seen ${movie.title} yet? wanna go${day ? ` ${dayLabel(day, today)}` : ""}?` };
     }
   }
   // A holiday coming up (Boxing Day, New Year's Eve, Canada Day…)
-  // (far away → only the "send a note" kind; a hangout holiday isn't much use across the country)
-  const hol = upcomingHolidays(today, tz, 7, c.relationship).find((h) => !far || h.type === "greet");
-  if (hol) {
-    const when = dayLabel(hol.date, today);
-    const greet = hol.type === "greet" || far;
-    return { kind: "holiday", key: `holiday:${hol.name}:${hol.date}`, date: hol.date,
-      headline: greet ? `${hol.name} ${when} — send ${first} a note${far ? " or FaceTime" : ""}` : `${hol.name} ${when} — ${hol.idea} with ${first}?`.replace(/^the /, ""),
-      context: `${hol.name} is on ${hol.date} (${when}). Typical idea: ${hol.idea}. ${greet ? `Suggest a warm, personal message${far ? " or a FaceTime" : ""} for it.` : `Suggest getting together for it.`}${where ? ` ${where}` : ""}`,
-      invite: greet ? `${/^(Christmas|Easter|Thanksgiving|New Year's Day)$/.test(hol.name) ? `happy ${hol.name.replace("Christmas", "holidays").replace("New Year's Day", "new year")}` : `happy ${hol.name.replace(/^the /, "")}`} ${first}! hope you're doing well` : `${first} what are you up to for ${hol.name}? ${hol.idea}?` };
-  }
-  // Nothing special: suggest a low-key hangout on the next day the user is free (prefer "Free" days, then "Some time").
+  const hol = upcomingHolidays(today, tz, 7, c.relationship)[0];
+  if (hol) return holidayIdea(hol, first, today, false);
+  // Otherwise something they like, on the next day the user is free (prefer "Free" days, then "Some time")
   let free: string | null = null;
   for (const want of [2, 1]) {
     for (let i = 1; i <= 7 && !free; i++) if (availabilityOn(prefs, addDays(today, i)) === want) free = addDays(today, i);
     if (free) break;
   }
-  const what = far ? "a FaceTime catch-up" : activityFor(c, notes);
-  const when = free ? dayLabel(free, today) : "this week";
-  return { kind: "casual", key: `casual:${c.id}:${free ?? today}`, date: free,
-    headline: `Free ${when} — ${what} with ${first}?`,
-    context: `Nothing special is coming up, so suggest a simple, low-key way to get together: ${what}${free ? ` on ${free} (${when}), when the user is free ${windowsText(freeWindowsOn(prefs, free)) || ""}` : " sometime this week"}. Keep it easy to say yes to.${where ? ` ${where}` : ""}`,
-    invite: `${first} you free ${when}? ${what}?` };
+  if (!free) return null;
+  const when = dayLabel(free, today);
+  return { meet: fits, kind: "casual", key: `casual:${c.id}:${free}`, date: free,
+    headline: `Free ${when}: ${activity} with ${first}?`,
+    context: `Nothing special is coming up, so suggest a simple, low-key way to get together: ${activity} on ${free} (${when}), when the user is free ${windowsText(freeWindowsOn(prefs, free)) || ""}. Keep it easy to say yes to.`,
+    invite: `${first} you free ${when}? ${activity}?` };
+}
+
+const ticketLink = (what: string, date: string) => `https://www.google.com/search?q=${encodeURIComponent(`${what} tickets ${date}`)}`;
+
+function holidayIdea(hol: ReturnType<typeof upcomingHolidays>[number], first: string, today: string, far: boolean): PlanIdea {
+  const when = dayLabel(hol.date, today), greet = hol.type === "greet" || far;
+  return { meet: !greet, kind: "holiday", key: `holiday:${hol.name}:${hol.date}`, date: hol.date,
+    headline: greet ? `${hol.name} ${when}: send ${first} a note` : `${hol.name} ${when}: ${hol.idea} with ${first}?`.replace(/^the /, ""),
+    context: `${hol.name} is on ${hol.date} (${when}). ${greet ? "Suggest a warm, personal message for it (they can't meet in person)." : `Typical idea: ${hol.idea}. Suggest getting together for it.`}`,
+    invite: greet ? `${/^(Christmas|Easter|Thanksgiving|New Year's Day)$/.test(hol.name) ? `happy ${hol.name.replace("Christmas", "holidays").replace("New Year's Day", "new year")}` : `happy ${hol.name.replace(/^the /, "")}`} ${first}! hope you're doing well` : `${first} what are you up to for ${hol.name}? ${hol.idea}?` };
 }

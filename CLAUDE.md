@@ -23,9 +23,19 @@ give the owner more work?" If yes, don't. In particular:
 - **Adding a person needs only a NAME** (the old "2+ hobbies" rule is gone); then their chat opens and asks who they are.
   Other fields sit under "More details". City isn't pre-filled any more (MeRM learns it from chat).
 - **ONE message box** in a chat (`#composer`, section "One message box"): the pill `#to-toggle` switches between MeRM (blue) and
-  the person (green → `#sg-send`, an sms: link; ✦ `#sg-next` writes it). No second box, no "plan idea" line.
+  the person (green → `#sg-send`, an sms: link; ✦ `#sg-next` writes it). No second box.
 - **Draft cards**: when you ask to say something to someone, the AI fills `draft_to`/`draft_text` → message with
   `kind = "draft:<contactId>"`, a green card with Send (tap the words to edit). Check-ins come with one too.
+- **"No Check-Ins" column** (`#waiting`, right of the circle; was "Set goal"): press and hold a person (or pull them sideways out of the
+  column) and drop them in / back on the circle ("Press and hold a person to lift them" script section → PUT `/api/contacts/[id]`
+  `{no_checkins}` → `setNoCheckins`, user setting `checkins:<id>`). Their goal is kept. People you're staying with (`with_until`) go in by
+  themselves and come back when the stay ends; people with no goal are in it too (dropping them on the circle = every 30 days).
+  `contact.no_checkins` → no tips, follow-up colours, drive or ring pushes. Birthday heads-ups and reminders you asked for still come.
+- **Plan idea line** (`#plan-line`, `loadPlan`, `/api/suggest/[id]?idea=1` → `getIdea` → `planIdea`): shown ONLY when they could
+  realistically meet (`meetWindow` in plans.ts): together now / a planned stay (`together:<id>`, with `place`), the user's own trip
+  near them (setting `trips`, from the chat AI's `my_trips`), them visiting, or they live nearby (`near()` in
+  `src/lib/places.ts` = metro areas and the teams that play there). Across the country with no travel = nothing. Ideas follow the
+  place: staying with a hockey fan in Florida → a Panthers home game during the stay. Tap = Tickets, or Invite if you're apart.
 - **Screenshots** (`#photo-input` → `images` in POST /api/chat → `readImage` in ai.ts: Claude, else free Llama 4 Scout / Gemma 4):
   MeRM reads a texting screenshot and learns from it. Pictures are never stored.
 - **Home bar** `#home-bar` "Tell MeRM anything…" → general MeRM chat; notes go to the right people.

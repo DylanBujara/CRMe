@@ -21,7 +21,7 @@ export async function ringNudge(now: Date): Promise<{ key: string; title: string
   if (!ring) return null;
   const { r, left } = ring;
   const who = (await listContacts())
-    .filter((c) => !c.with_until && !r.people.includes(c.id) && (r.kind === "any" || r.kind === "meet" || !!c.phone))
+    .filter((c) => !c.with_until && !c.no_checkins && !r.people.includes(c.id) && (r.kind === "any" || r.kind === "meet" || !!c.phone))
     .sort((a, b) => (staleness(b, b.follow_up_goal, now) ?? -1) - (staleness(a, a.follow_up_goal, now) ?? -1))[0];
   if (!who) return null;
   const first = who.name.split(/\s+/)[0];

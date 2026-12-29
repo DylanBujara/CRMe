@@ -120,7 +120,7 @@ async function runForAccount(now: Date) {
     await setSetting(key, date);
     if (!hasDevices) continue;
     const who = (await listContacts())
-      .filter((c) => !c.with_until && c.follow_up_goal && c.phone && (staleness(c, c.follow_up_goal, now) ?? 0) >= 1)
+      .filter((c) => !c.with_until && !c.no_checkins && c.follow_up_goal && c.phone && (staleness(c, c.follow_up_goal, now) ?? 0) >= 1)
       .map((c) => ({ c, late: (daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0) / c.follow_up_goal! }))
       .sort((a, b) => b.late - a.late)[0]?.c;
     if (!who) continue;

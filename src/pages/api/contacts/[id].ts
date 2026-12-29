@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { deleteContact, getContact, getContactGroupIds, listNotes, setContactGroups, updateContact } from "../../../lib/db";
+import { deleteContact, getContact, getContactGroupIds, listNotes, setContactGroups, setNoCheckins, updateContact } from "../../../lib/db";
 import { getAbout } from "../../../lib/summaries";
 import { ABOUT_TOPICS } from "../../../lib/ai";
 import { json } from "../../../lib/http";
@@ -20,6 +20,11 @@ export const PUT: APIRoute = async ({ params, request }) => {
   const id = Number(params.id);
   const body = (await request.json()) as Record<string, unknown>;
   await updateContact(id, body as never);
+  // "No Check-Ins" column: dropped in / taken out. Picking a goal on the chat's wheel also takes them out.
+  const c = await getContact(id);
+  if (!c) return json({ error: "Not found" }, 404);
+  if (typeof body.no_checkins === "boolean") await setNoCheckins(c, body.no_checkins);
+  else if (Number(body.follow_up_goal) >= 1) await setNoCheckins(c, false);
   if (Array.isArray(body.group_ids)) await setContactGroups(id, body.group_ids as number[]);
   return json({ contact: await getContact(id) });
 };

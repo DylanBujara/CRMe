@@ -70,6 +70,13 @@ function templates(c: Contact, notes: Note[], style: WritingStyle, idea: PlanIde
   return out.slice(0, 3).map((t) => (lower ? t.toLowerCase() : t[0].toUpperCase() + t.slice(1)));
 }
 
+/** Just the plan idea (no texts, so no AI writing): null unless the two of you could realistically meet. */
+export async function getIdea(c: Contact): Promise<PlanIdea | null> {
+  const [notes, prefs] = await Promise.all([listNotes(c.id, 25), getPrefs()]);
+  const idea = await planIdea(await withAbout(c), notes, prefs, localNow(prefs.timezone).date).catch((err) => { console.error("planIdea failed", err); return null; });
+  return idea?.meet ? idea : null;
+}
+
 /**
  * Suggested texts for a person, cached in the settings table (key `suggest:<id>`) until something changes
  * (a new note or update about them, the owner's writing style shifts, or 3 days pass).
@@ -77,7 +84,7 @@ function templates(c: Contact, notes: Note[], style: WritingStyle, idea: PlanIde
 export async function getSuggestions(c: Contact, fresh = false): Promise<{ texts: string[]; idea: PlanIdea | null }> {
   const [notes, style, prefs] = await Promise.all([listNotes(c.id, 20), learnWritingStyle(), getPrefs()]);
   const today = localNow(prefs.timezone).date;
-  const idea = c.with_until ? null : await planIdea(c, notes, prefs, today).catch((err) => { console.error("planIdea failed", err); return null; });
+  const idea = await planIdea(await withAbout(c), notes, prefs, today).catch((err) => { console.error("planIdea failed", err); return null; });
   const schedule = [prefs.week_availability, prefs.week_free, prefs.chat_start, prefs.chat_end, prefs.drive_am_on, prefs.drive_pm_on].join(",");
   const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|${c.interests}|${c.city}|${c.with_until ?? ""}|${prefs.home_city}|style${style.version}|${schedule}|${idea?.key ?? ""}`;
   const key = `suggest:${c.id}`;

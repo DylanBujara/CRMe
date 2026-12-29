@@ -30,6 +30,7 @@ export interface Contact {
   city: string; // where they live ('' = unknown) — migration 0009
   created_at: string;
   with_until?: string | null; // the user is physically with them right now, until this date (see `together`)
+  no_checkins?: boolean; // in the "No Check-Ins" column: no tips, follow-ups or call/ring pushes about them
   about?: string; // what MeRM has learned about them, as text for the AI (withAbout in summaries.ts)
 }
 
@@ -60,7 +61,18 @@ export const db = () => env.DB;
 // ───────── Time spent together ("I'm spending the week with Lenny") ─────────
 // Kept per person as the setting `together:<contactId>` = [{start, end, what}] (dates, inclusive). While you're with
 // someone they count as in touch every day, and MeRM never suggests texting them or asks how they're doing.
-export interface Together { start: string; end: string; what: string }
+export interface Together { start: string; end: string; what: string; place?: string }
+/** The user's own travels, with or without someone to see there yet (setting `trips`). */
+export interface Trip { start: string; end: string; place: string }
+export async function getTrips(): Promise<Trip[]> {
+  try { const v = JSON.parse((await getSetting("trips")) ?? "[]"); return Array.isArray(v) ? v.filter((t) => isoDate(t?.start) && isoDate(t?.end) && t.place) : []; } catch { return []; }
+}
+/** Saves a trip; one that overlaps an earlier one replaces it. */
+export async function addTrip(t: Trip) {
+  const today = await localToday();
+  const kept = (await getTrips()).filter((x) => x.end >= today && (x.end < t.start || x.start > t.end));
+  await setSetting("trips", JSON.stringify([...kept, t].slice(-10)));
+}
 const parseTogether = (raw: string | null | undefined): Together[] => {
   try { const v = JSON.parse(raw ?? "[]"); return Array.isArray(v) ? v.filter((t) => isoDate(t?.start) && isoDate(t?.end)) : []; } catch { return []; }
 };
@@ -73,8 +85,19 @@ export async function addTogether(contactId: number, t: Together) {
   const kept = (await getTogether(contactId)).filter((x) => x.end >= cutoff && (x.end < t.start || x.start > t.end));
   await setSetting(`together:${contactId}`, JSON.stringify([...kept, t].sort((a, b) => a.start.localeCompare(b.start)).slice(-10)));
 }
-/** Adds `with_until` and counts days spent together as being in touch. */
-function applyTogether(c: Contact, periods: Together[], today: string): Contact {
+/**
+ * "No Check-Ins" column (setting `checkins:<contactId>`): "off" = you dropped them there; "on:<date>" = you dragged them back
+ * out during a stay that ends on that date. Otherwise they're in it while you're together, or when they have no goal yet.
+ */
+export async function setNoCheckins(c: Contact, off: boolean) {
+  if (off) return setSetting(`checkins:${c.id}`, "off");
+  if (!c.follow_up_goal) await updateContact(c.id, { follow_up_goal: DEFAULT_CADENCE_DAYS }); // the circle needs a goal
+  if (c.with_until) await setSetting(`checkins:${c.id}`, `on:${c.with_until}`);
+  else await deleteSetting(`checkins:${c.id}`);
+}
+
+/** Adds `with_until` + `no_checkins`, and counts days spent together as being in touch. */
+function applyTogether(c: Contact, periods: Together[], today: string, checkins: string | null | undefined): Contact {
   let last = c.last_contacted_at, until: string | null = null;
   for (const t of periods) {
     if (t.start > today) continue;
@@ -84,7 +107,8 @@ function applyTogether(c: Contact, periods: Together[], today: string): Contact 
     if (day > now) day = now; // ahead of UTC (e.g. Australia)
     if (!last || last < day) last = day;
   }
-  return { ...c, last_contacted_at: last, with_until: until };
+  return { ...c, last_contacted_at: last, with_until: until,
+    no_checkins: checkins === "off" || !c.follow_up_goal || (!!until && checkins !== `on:${until}`) };
 }
 /** Today where the user is (their saved time zone). */
 export async function localToday(now = new Date()): Promise<string> {
@@ -94,17 +118,18 @@ export async function localToday(now = new Date()): Promise<string> {
 }
 
 export async function listContacts(): Promise<Contact[]> {
-  const [{ results }, together, today] = await Promise.all([
+  const [{ results }, together, checkins, today] = await Promise.all([
     db().prepare("SELECT * FROM contacts WHERE user_id = ? ORDER BY name COLLATE NOCASE").bind(uid()).all<Contact>(),
     getSettingsByPrefix("together:"),
+    getSettingsByPrefix("checkins:"),
     localToday(),
   ]);
-  return results.map((c) => applyTogether(c, parseTogether(together.get(`together:${c.id}`)), today));
+  return results.map((c) => applyTogether(c, parseTogether(together.get(`together:${c.id}`)), today, checkins.get(`checkins:${c.id}`)));
 }
 
 export async function getContact(id: number): Promise<Contact | null> {
   const c = await db().prepare("SELECT * FROM contacts WHERE id = ? AND user_id = ?").bind(id, uid()).first<Contact>();
-  return c && applyTogether(c, await getTogether(id), await localToday());
+  return c && applyTogether(c, await getTogether(id), await localToday(), await getSetting(`checkins:${id}`));
 }
 
 export async function findContactByName(name: string): Promise<Contact | null> {
@@ -292,6 +317,7 @@ export async function deleteContact(id: number) {
   // D1 foreign keys are enforced, so notes/messages cascade.
   await db().prepare("DELETE FROM contacts WHERE id = ? AND user_id = ?").bind(id, uid()).run();
   await deleteSetting(`together:${id}`);
+  await deleteSetting(`checkins:${id}`);
   await deleteSetting(`summary:${id}`);
 }
 
@@ -465,7 +491,7 @@ export function daysSince(iso: string | null, now = new Date()): number | null {
  * null = no goal picked yet (they wait at the side of the circle). E.g. every 3 days, 5 days since → orange.
  */
 export function staleness(c: Contact, goal: number | null, now = new Date()): number | null {
-  if (!goal) return null;
+  if (!goal || c.no_checkins) return null;
   const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
   if (since >= goal * 2) return 3;
   if (since >= goal * 1.5) return 2;

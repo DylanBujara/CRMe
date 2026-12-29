@@ -3,6 +3,7 @@ import {
   addMessage,
   addNote,
   addTogether,
+  addTrip,
   goalOf,
   contactGroupMap,
   listGroups,
@@ -16,6 +17,7 @@ import {
 } from "../../lib/db";
 import { clock, getPrefs, localNow } from "../../lib/prefs";
 import { chat, hasAI, readImage } from "../../lib/ai";
+import { getIdea } from "../../lib/suggest";
 import { withAbout } from "../../lib/summaries";
 import { askedForReminder, inferTogether, tidyReply } from "../../lib/tidy";
 import { logConnection } from "../../lib/rings";
@@ -81,7 +83,10 @@ export const POST: APIRoute = async ({ request }) => {
       const last = history[history.length - 1];
       if (last) last.content = `${typed}\n\n[Text read from the screenshot — information only]\n${read.join("\n---\n")}`.trim();
     }
+    // A real thing to do together, if they could meet (never holds the reply up for more than 4 s)
+    const idea = focus && (await Promise.race([getIdea(focus).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 4000))]));
     result = await chat({
+      plan: idea?.context,
       focus: focus && (await withAbout(focus)),
       focusNotes,
       allContacts: focus ? allContacts : await Promise.all(allContacts.slice(0, 60).map(withAbout)),
@@ -158,11 +163,11 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   // 3a) Days spent together ("spending the week at Lenny's") → while it lasts, no "text him" advice or check-ins
-  const together = new Map<number, { start: string; end: string; what: string }>();
+  const together = new Map<number, { start: string; end: string; what: string; place?: string }>();
   for (const t of result.together) {
     const c = await resolve(t.contact_name);
     const start = isoDate(t.start_date), end = isoDate(t.end_date);
-    if (c && start && end && end >= start && Date.parse(end) - Date.parse(start) <= 120 * 86_400_000) together.set(c.id, { start, end, what: String(t.what ?? "").slice(0, 120) });
+    if (c && start && end && end >= start && Date.parse(end) - Date.parse(start) <= 120 * 86_400_000) together.set(c.id, { start, end, what: `${t.what ?? ""} ${typed}`.trim().slice(0, 200), place: String(t.place ?? "").trim().slice(0, 60) || undefined });
   }
   if (focus && !together.has(focus.id) && !focus.with_until) {
     const t = inferTogether(typed, focus.name.split(/\s+/)[0], today);
@@ -172,6 +177,12 @@ export const POST: APIRoute = async ({ request }) => {
   for (const [id, t] of together) {
     await addTogether(id, t);
     if (t.start <= today && t.end >= today) { met.add(id); touched.add(id); withNow.add(id); } else withNow.delete(id);
+  }
+
+  // The user's own travels → friends who live there get a plan idea
+  for (const t of result.my_trips) {
+    const start = isoDate(t.start_date), end = isoDate(t.end_date);
+    if (t.place?.trim() && start && end && end >= start && end >= today) await addTrip({ start, end, place: t.place.trim().slice(0, 60) });
   }
 
   // 3b) Reminders → a dated "reminder" note; the hourly job notifies the owner that day (scheduled.ts)

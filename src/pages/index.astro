@@ -26,8 +26,9 @@ import Layout from "../layouts/Layout.astro";
           <div class="gf-track" id="gf-track" role="radiogroup"></div>
           <button class="gf-add" id="gf-add" type="button" aria-label="Add a group" title="Add a group">+</button>
         </nav>
-        <!-- People without a follow-up goal yet wait here, against the right edge; picking one in their chat moves them in -->
-        <div class="waiting" id="waiting" aria-label="People waiting for a follow-up goal" hidden></div>
+        <!-- "No Check-Ins": press and hold someone to lift them, then drop them in here or back on the circle.
+             People you're staying with, and people without a follow-up goal yet, are in here by themselves. -->
+        <div class="waiting" id="waiting" aria-label="No check-ins for these people" hidden></div>
         <!-- Slot machine: spin the circle and whoever stops under the ▼ pointer gets picked -->
         <div class="slot-card" id="slot-card" role="dialog" aria-live="polite" hidden></div>
         <!-- Idle nudge: gently shows the hidden "spin the circle" feature -->
@@ -87,6 +88,8 @@ import Layout from "../layouts/Layout.astro";
       <!-- ONE message box. The pill on the left says who it goes to; tap it to switch:
            blue "MeRM" = talk to MeRM · green "<person>" = a real text to them (opens your Messages app) -->
       <div class="compose-stack">
+        <!-- Only shown when you could really meet: you're together, one of you is travelling to the other, or they live nearby -->
+        <a class="plan-line" id="plan-line" hidden><span><b>Plan idea</b><span id="plan-text"></span></span><i id="plan-go"></i></a>
         <label class="sg-phone" id="sg-phone-row" hidden>
           <span>Phone</span><input type="tel" inputmode="tel" id="sg-phone" autocomplete="off" placeholder="Their phone number" />
         </label>
@@ -724,6 +727,11 @@ import Layout from "../layouts/Layout.astro";
   .draft-txt { display: block; width: 100%; text-align: left; padding: 10px 14px; font-size: 16px; line-height: 1.35; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
   .draft-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 6px 6px 14px; font-size: 13px; color: var(--muted); }
   .draft-send { flex: none; padding: 8px 16px; border-radius: 16px; background: color-mix(in srgb, var(--green) 78%, #000); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+  .plan-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--green) 11%, var(--panel)); color: var(--text); font-size: 14.5px; line-height: 1.3; text-decoration: none; }
+  .plan-line[hidden] { display: none; }
+  .plan-line[href] { cursor: pointer; }
+  .plan-line b { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .plan-line i { flex: none; font-style: normal; font-weight: 600; color: color-mix(in srgb, var(--green) 75%, var(--text)); }
   .home-bar { flex: none; display: flex; align-items: center; gap: 7px; margin: 0; padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px); border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); --c: var(--blue); }
   .home-bar input { flex: 1; min-width: 0; padding: 9px 15px; border-radius: 20px; border: 1.5px solid var(--line); background: var(--bg); color: var(--text); font-size: 16px; outline: none; }
   .home-bar input:focus { border-color: var(--blue); }
@@ -904,11 +912,18 @@ import Layout from "../layouts/Layout.astro";
   .gf-add { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--panel); color: var(--blue); font-size: 21px; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   #orbit .glow { pointer-events: none; }
   /* Waiting column: people with no follow-up goal yet, against the right edge of the circle area */
-  .waiting { position: absolute; top: 4px; right: 0; bottom: 50px; width: 46px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; overflow-y: auto; scrollbar-width: none; padding: 2px 0; }
+  .waiting { position: absolute; top: 4px; right: 0; bottom: 50px; width: 52px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; overflow-y: auto; scrollbar-width: none; padding: 2px 0; }
   .waiting::-webkit-scrollbar { display: none; }
   .waiting[hidden] { display: none; }
   .waiting .w-head { font-size: 9.5px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.15; letter-spacing: .2px; }
-  .waiting button { flex: none; width: 38px; height: 38px; border-radius: 50%; padding: 0; border: 2px dashed var(--muted); display: grid; place-items: center; background: var(--bg); }
+  .waiting .w-slot { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent); }
+  .waiting.drop { border-radius: 16px; background: color-mix(in srgb, var(--blue) 12%, var(--panel)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--blue) 55%, transparent); }
+  .waiting.over { background: color-mix(in srgb, var(--blue) 26%, var(--panel)); }
+  .orbit-wrap, .waiting button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #orbit.drop .bull-line { stroke: var(--blue); }
+  .lift { position: fixed; z-index: 60; left: 0; top: 0; margin: -48px 0 0 -29px; pointer-events: none; filter: drop-shadow(0 8px 14px rgb(0 0 0 / .3)); }
+  .lifted { opacity: .25; }
+  .waiting button { touch-action: pan-y; flex: none; width: 38px; height: 38px; border-radius: 50%; padding: 0; border: 2px dashed var(--muted); display: grid; place-items: center; background: var(--bg); }
   .waiting button .t-avatar { flex: 0 0 30px; width: 30px; height: 30px; font-size: 12px; }
   /* Slot machine */
   #orbit .slot-pointer { fill: var(--text); opacity: .75; pointer-events: none; }
@@ -1280,7 +1295,7 @@ import Layout from "../layouts/Layout.astro";
     id: number; name: string; birthday: string | null; interests: string; relationship: string;
     phone: string; email: string; last_contacted_at: string | null; group_ids: number[]; follow_up_goal: number | null; emoji: string; city: string;
     staleness: number | null; days_apart: number; activity: number; days_until_birthday: number | null; days_since_contact: number | null;
-    summary: string | null; summary_stale: boolean; upcoming: { date: string; content: string } | null; with_until?: string | null;
+    summary: string | null; summary_stale: boolean; upcoming: { date: string; content: string } | null; with_until?: string | null; no_checkins?: boolean;
   }
   interface Thread { contact_id: number | null; last_message: string; last_role: string; last_at: string; unread: number }
   interface Message { id: number; role: "user" | "assistant"; content: string; created_at: string; kind?: string }
@@ -1363,14 +1378,13 @@ import Layout from "../layouts/Layout.astro";
     return filter === "all" ? state.contacts : state.contacts.filter((c) => c.group_ids.includes(filter as number));
   }
 
-  /** People with no follow-up goal yet: they wait in a column on the right until you pick one in their chat. */
+  /** The "No Check-Ins" column: MeRM leaves these people alone until you drag them back onto the circle. */
   function renderWaiting(people: Contact[]) {
     const box = $("waiting");
-    box.hidden = !people.length;
-    box.innerHTML = people.length
-      ? `<div class="w-head">Set<br>goal</div>` + people.map((c) =>
-          `<button type="button" data-thread="${c.id}" title="${esc(c.name)} — open to pick how often to follow up" aria-label="${esc(c.name)}, no follow-up goal yet">${avatarHTML(c, 30)}</button>`).join("")
-      : "";
+    box.hidden = !state.contacts.length;
+    box.innerHTML = `<div class="w-head">No<br>Check-Ins</div>` + people.map((c) =>
+          `<button type="button" data-thread="${c.id}" title="${esc(c.name)}: hold and drag onto the circle for check-ins" aria-label="${esc(c.name)}, no check-ins">${avatarHTML(c, 30)}</button>`).join("") +
+      `<div class="w-slot" aria-hidden="true"></div>`;
   }
 
   /** Spread people around the circle and nudge apart any that overlap (their distance from Me never changes). */
@@ -1400,8 +1414,8 @@ import Layout from "../layouts/Layout.astro";
     const svg = $("orbit") as unknown as SVGSVGElement;
     const unread = new Set(state.threads.filter((t) => t.unread > 0 && t.contact_id !== null).map((t) => t.contact_id));
     const shown = visiblePeople();
-    const people = shown.filter((c) => c.follow_up_goal);
-    renderWaiting(shown.filter((c) => !c.follow_up_goal));
+    const people = shown.filter((c) => !c.no_checkins);
+    renderWaiting(shown.filter((c) => c.no_checkins));
     // Bullseye: shaded rings at 1 week / 1 month / 3 months / 6 months+ (they stay still while people spin)
     // Rings sit exactly at 1 week / 1 month / 3 months / 6 months; the outermost band = longer than that.
     const rings: [number, string][] = [[R_MAX + 16, ""], [radiusFor(180), "6 mo"], [radiusFor(90), "3 mo"], [radiusFor(30), "1 mo"], [radiusFor(7), "1 wk"]];
@@ -1445,8 +1459,8 @@ import Layout from "../layouts/Layout.astro";
     const g = typeof filter === "number" ? groupById(filter) : null;
     const tip = state.contacts.length === 0 ? "Tap + to add your first person"
       : g && !shown.length ? `No one in ${g.name} yet`
-      : !people.length ? "Open someone on the right and pick" : "";
-    if (tip && !people.length && shown.length) svg.insertAdjacentHTML("beforeend", `<text class="empty-msg" x="${C}" y="${C + 82}" text-anchor="middle">how often to follow up</text>`);
+      : !people.length ? "Hold someone on the right" : "";
+    if (tip && !people.length && shown.length) svg.insertAdjacentHTML("beforeend", `<text class="empty-msg" x="${C}" y="${C + 82}" text-anchor="middle">and drag them in here</text>`);
     if (tip) svg.insertAdjacentHTML("beforeend", `<text class="empty-msg" x="${C}" y="${C + 62}" text-anchor="middle">${esc(tip)}</text>`);
   }
 
@@ -1754,7 +1768,7 @@ import Layout from "../layouts/Layout.astro";
     (card.querySelector(".sc-again") as HTMLElement).onclick = () => slotGo();
     (card.querySelector(".sc-go") as HTMLElement).onclick = () => { hideSlotCard(); openThread(id); };
     // Swap the summary for a concrete plan idea when one comes back (visit / game / low-key hangout)
-    api<{ idea: { headline: string } | null }>(`/api/suggest/${id}`).then(({ idea }) => {
+    api<{ idea: { headline: string } | null }>(`/api/suggest/${id}?idea=1`).then(({ idea }) => {
       const sub = card.querySelector(".sc-sub");
       if (idea && sub && !card.hidden) sub.textContent = noEmoji(idea.headline);
     }).catch(() => {});
@@ -1801,6 +1815,7 @@ import Layout from "../layouts/Layout.astro";
     });
     orbit.addEventListener("pointermove", (e) => {
       if (!drag || e.pointerId !== drag.id) return;
+      if (liftOn) { drag = null; return; } // moving a person, not spinning
       if (!drag.moving && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 8) {
         drag.moving = true;
         orbit.setPointerCapture(e.pointerId);
@@ -1838,6 +1853,78 @@ import Layout from "../layouts/Layout.astro";
     };
     orbit.addEventListener("pointerup", end);
     orbit.addEventListener("pointercancel", end);
+  }
+
+  // ── Press and hold a person to lift them, then drop them on the "No Check-Ins" column or back on the circle ──
+  let liftOn = false;
+  {
+    const wrap = document.querySelector(".orbit-wrap") as HTMLElement, box = $("waiting"), orbit = $("orbit");
+    let hold: { pid: number; x: number; y: number; id: number; from: Element; inBox: boolean; timer: number } | null = null;
+    let ghost: HTMLElement | null = null;
+    const inBoxZone = (x: number, y: number) => {
+      const b = box.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+      return x >= b.left - 14 && y >= w.top - 20 && y <= w.bottom + 10;
+    };
+    const inCircle = (x: number, y: number) => { const w = wrap.getBoundingClientRect(); return !inBoxZone(x, y) && y >= w.top - 20 && y <= w.bottom; };
+    const move = (x: number, y: number) => {
+      if (ghost) ghost.style.transform = `translate(${x}px, ${y}px)`;
+      box.classList.toggle("over", !!hold && !hold.inBox && inBoxZone(x, y));
+    };
+    const lift = () => {
+      const c = hold && state.contacts.find((x) => x.id === hold!.id);
+      if (!hold || !c) return;
+      liftOn = true;
+      ghost = document.createElement("div");
+      ghost.className = "lift";
+      ghost.innerHTML = avatarHTML(c, 58);
+      document.body.appendChild(ghost);
+      hold.from.classList.add("lifted");
+      if (hold.inBox) orbit.classList.add("drop"); else box.classList.add("drop");
+      move(hold.x, hold.y);
+      if ("vibrate" in navigator) try { navigator.vibrate(15); } catch {}
+    };
+    const finish = () => {
+      if (!hold) return;
+      clearTimeout(hold.timer);
+      hold.from.classList.remove("lifted");
+      box.classList.remove("drop", "over"); orbit.classList.remove("drop");
+      ghost?.remove(); ghost = null; hold = null;
+      if (liftOn) { suppressClick = true; setTimeout(() => { suppressClick = false; liftOn = false; }, 0); }
+    };
+    wrap.addEventListener("pointerdown", (e) => {
+      const el = (e.target as Element).closest<HTMLElement | SVGElement>("[data-thread]");
+      const id = Number(el?.dataset.thread);
+      if (hold && !e.isPrimary) return;
+      if (hold) finish(); // left over from a redraw mid-drag
+      if (!el || !id || e.button > 0) return;
+      hold = { pid: e.pointerId, x: e.clientX, y: e.clientY, id, from: el, inBox: box.contains(el), timer: window.setTimeout(lift, 320) };
+    });
+    addEventListener("pointermove", (e) => {
+      if (!hold || e.pointerId !== hold.pid) return;
+      if (!liftOn) {
+        const dx = e.clientX - hold.x, dy = e.clientY - hold.y;
+        // Pulling someone sideways out of the column lifts them right away; any other movement is a spin / scroll
+        if (hold.inBox && dx < -8 && Math.abs(dx) > Math.abs(dy)) { clearTimeout(hold.timer); lift(); }
+        else if (Math.hypot(dx, dy) > 8) { finish(); return; }
+      }
+      if (liftOn) move(e.clientX, e.clientY);
+    });
+    addEventListener("pointerup", async (e) => {
+      if (!hold || e.pointerId !== hold.pid) return;
+      const { id, inBox } = hold, dropped = liftOn && (inBox ? inCircle(e.clientX, e.clientY) : inBoxZone(e.clientX, e.clientY));
+      finish();
+      const c = state.contacts.find((x) => x.id === id);
+      if (!dropped || !c) return;
+      const first = c.name.split(/\s+/)[0], off = !inBox, hadGoal = !!c.follow_up_goal;
+      const r = await api<{ contact?: Contact; error?: string }>(`/api/contacts/${id}`, { method: "PUT", body: JSON.stringify({ no_checkins: off }) }).catch(() => null);
+      if (!r?.contact) { toast("Couldn't move them. Try again."); return; }
+      await refresh();
+      toast(off ? `No check-ins for ${first} until you drag them back` : hadGoal ? `${first} is back on your circle` : `${first} is on your circle. Follow up every ${r.contact.follow_up_goal} days`, 2600);
+    });
+    addEventListener("pointercancel", (e) => { if (hold && e.pointerId === hold.pid) finish(); });
+    // While someone is lifted the page must not scroll or pop up the phone's own press-and-hold menu
+    wrap.addEventListener("touchmove", (e) => { if (liftOn) e.preventDefault(); }, { passive: false });
+    wrap.addEventListener("contextmenu", (e) => { if (hold || liftOn) e.preventDefault(); });
   }
 
   // ── Idle nudge: the spin is a hidden feature, so when the home screen sits idle the circle gives a
@@ -2051,6 +2138,7 @@ import Layout from "../layouts/Layout.astro";
     $("chat-title").innerHTML = `${avatarHTML(contact, 40)}<span>${contact ? esc(contact.name) : "MeRM"}${contact ? " ›" : ""}</span>`;
     renderChatActions(contact);
     showFollowUp(contact);
+    loadPlan(contact);
     if (!reload) { sgTexts = []; input.value = ""; setTo("merm"); } // a fresh chat always starts with MeRM
     $("bubbles").innerHTML = "";
     $("chat").classList.add("open");
@@ -2224,6 +2312,7 @@ import Layout from "../layouts/Layout.astro";
       if (!res.messages) throw new Error(res.error || "no reply");
       $("typing")?.remove();
       if (currentThread === thread) {
+        loadPlan(chatContact()); // what you just said may make a plan possible (or not)
         for (const m of res.messages.slice(1)) bubbles.insertAdjacentHTML("beforeend", bubbleHTML(m, { ...m, role: m.kind?.startsWith("draft:") ? m.role : "user", created_at: now }));
       }
     } catch (err) {
@@ -3757,6 +3846,33 @@ import Layout from "../layouts/Layout.astro";
     $("sg-send").setAttribute("aria-label", `Send to ${$("to-name").textContent} in Messages`);
     $("sg-send").style.opacity = text ? "" : ".35";
   }
+  // Plan idea: tickets when it's something to go to, otherwise put the invite in the box (no invite when you're together)
+  let planInvite = "";
+  async function loadPlan(c: Contact | null) {
+    const line = $<HTMLAnchorElement>("plan-line");
+    if (!c) { line.hidden = true; return; }
+    if (line.dataset.for !== String(c.id)) line.hidden = true;
+    line.dataset.for = String(c.id);
+    const { idea } = await api<{ idea: { headline: string; invite: string; link: string | null; together: boolean } | null }>(`/api/suggest/${c.id}?idea=1`).catch(() => ({ idea: null }));
+    if (currentThread !== c.id) return;
+    line.hidden = !idea;
+    if (!idea) return;
+    $("plan-text").textContent = idea.headline;
+    planInvite = idea.together ? "" : idea.invite;
+    $("plan-go").textContent = planInvite ? "Invite" : idea.link ? "Tickets" : "";
+    if (planInvite) { line.href = "#"; line.removeAttribute("target"); }
+    else if (idea.link) { line.href = idea.link; line.target = "_blank"; line.rel = "noopener"; }
+    else line.removeAttribute("href");
+    scrollDown();
+  }
+  $("plan-line").addEventListener("click", (e) => {
+    if (!planInvite) return;
+    e.preventDefault();
+    setTo("person");
+    input.value = planInvite;
+    updateSendLink();
+    input.focus();
+  });
   $("to-toggle").addEventListener("click", () => { setTo(sendTo === "merm" ? "person" : "merm"); input.focus(); });
   input.addEventListener("input", updateSendLink);
   $("sg-phone").addEventListener("input", updateSendLink);
