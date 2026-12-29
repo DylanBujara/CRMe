@@ -12,6 +12,8 @@ give the owner more work?" If yes, don't. In particular:
 - **Replies** (`SYSTEM_PROMPT` in ai.ts) are short and natural, think about the real situation first, usually have NO question,
   never offer reminders or "check-ins", never announce what was saved. `src/lib/tidy.ts` `tidyReply` enforces it in code
   after the AI (drops reminder offers unless asked, "text him" advice while you're with him, question after question).
+  When a message makes a NEW plan possible, chat.ts looks again after saving and adds it to the reply (`PlanIdea.say`, `addPlan`; once
+  per plan via `plan_said:<id>`, never after bad news).
   Reminders are only saved when really asked for (`askedForReminder`).
 - **Being with someone** ("spending the week with Lenny"): the AI returns `together`, saved as user setting
   `together:<contactId>` (`addTogether` in db.ts; `inferTogether` is the safety net). `listContacts`/`getContact` then add

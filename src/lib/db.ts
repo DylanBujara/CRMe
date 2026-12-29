@@ -317,6 +317,7 @@ export async function deleteContact(id: number) {
   // D1 foreign keys are enforced, so notes/messages cascade.
   await db().prepare("DELETE FROM contacts WHERE id = ? AND user_id = ?").bind(id, uid()).run();
   await deleteSetting(`together:${id}`);
+  await deleteSetting(`plan_said:${id}`);
   await deleteSetting(`checkins:${id}`);
   await deleteSetting(`summary:${id}`);
 }

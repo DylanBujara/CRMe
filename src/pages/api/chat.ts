@@ -4,6 +4,8 @@ import {
   addNote,
   addTogether,
   addTrip,
+  getSetting,
+  setSetting,
   goalOf,
   contactGroupMap,
   listGroups,
@@ -19,7 +21,7 @@ import { clock, getPrefs, localNow } from "../../lib/prefs";
 import { chat, hasAI, readImage } from "../../lib/ai";
 import { getIdea } from "../../lib/suggest";
 import { withAbout } from "../../lib/summaries";
-import { askedForReminder, inferTogether, tidyReply } from "../../lib/tidy";
+import { addPlan, askedForReminder, inferTogether, tidyReply } from "../../lib/tidy";
 import { logConnection } from "../../lib/rings";
 import { json } from "../../lib/http";
 import { LimitReached, useQuota } from "../../lib/limits";
@@ -72,6 +74,7 @@ export const POST: APIRoute = async ({ request }) => {
   const idsOf = (id: number) => memberships.get(id) ?? [];
 
   let result;
+  let planBefore: string | undefined;
   try {
     await useQuota("chat"); // daily limit on messages to the bot (each reply is also one AI request)
     if (images.length) {
@@ -85,6 +88,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
     // A real thing to do together, if they could meet (never holds the reply up for more than 4 s)
     const idea = focus && (await Promise.race([getIdea(focus).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 4000))]));
+    planBefore = idea?.key;
     result = await chat({
       plan: idea?.context,
       focus: focus && (await withAbout(focus)),
@@ -205,9 +209,19 @@ export const POST: APIRoute = async ({ request }) => {
   const now = new Date().toISOString();
   for (const id of touched) await updateContact(id, { last_contacted_at: now });
 
-  const reply = await addMessage(contactId, "assistant", tidyReply(result.reply, {
+  let answer = tidyReply(result.reply, {
     userTexts, lastBot: lastBotText, first: focus?.name.split(/\s+/)[0], withThem: !!focus && withNow.has(focus.id),
-  }));
+  });
+  // Did what they just said make a plan possible? Now that it's saved, look again and say it (each plan only once)
+  if (focus && !result.draft_text?.trim() && (noteCount || together.size || result.contact_updates.length || result.my_trips.length)) {
+    const find = getContact(focus.id).then((c) => (c ? getIdea(c) : null)).catch(() => null);
+    const plan = await Promise.race([find, new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
+    if (plan?.say && plan.key !== planBefore && (await getSetting(`plan_said:${focus.id}`)) !== plan.key) {
+      const withPlan = addPlan(answer, plan.say, typed);
+      if (withPlan !== answer) { answer = withPlan; await setSetting(`plan_said:${focus.id}`, plan.key); }
+    }
+  }
+  const reply = await addMessage(contactId, "assistant", answer);
 
   // 5) A ready-to-send text, shown as a green card with a Send button
   let draft = null;

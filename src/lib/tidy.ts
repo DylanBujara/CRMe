@@ -41,6 +41,16 @@ export function tidyReply(reply: string, o: { userTexts: string[]; lastBot?: str
   return o.withThem && o.first ? `Nice, enjoy the time with ${o.first}.` : "Got it.";
 }
 
+/** Bad news or a hard time: never the moment to pitch a hockey game. */
+const HEAVY = /\b(died|dies|dying|dead|death|passed away|funeral|hospital|cancer|tumou?r|stroke|heart attack|surgery|accident|injur\w*|miscarr\w*|divorc\w*|broke up|break ?up|laid off|lost (his|her|their|my) \w+|depress\w*|suicid\w*|grie\w+|sick|crying|struggling|upset|fight with|sad)\b/i;
+const FILLER = /^(got it|noted|ok(ay)?|alright|sounds good|nice|cool|great|thanks[^.!]*|good to know)[.! ]*$/i;
+
+/** Adds a plan that what they just said made possible. A bare "Got it." gives way to it. */
+export function addPlan(reply: string, say: string | undefined, userText: string): string {
+  if (!say || HEAVY.test(userText)) return reply;
+  return FILLER.test(reply.trim()) ? say : `${reply.trim()} ${say}`;
+}
+
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, the: 1, this: 1, two: 2, couple: 2, few: 3, three: 3, four: 4, five: 5, six: 6, ten: 10 };
 

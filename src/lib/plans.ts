@@ -28,6 +28,8 @@ export interface PlanIdea {
   meet: boolean;
   /** Where to look for tickets, for something they can go to. */
   link?: string;
+  /** How MeRM says it in a chat reply (only for a game, or something they like while you're in the same place). */
+  say?: string;
 }
 
 const VISIT = /\b(in town|coming (to|back|home|up|down|over|in)|visit(ing|s)?|fly(ing)? in|back home|home for|staying (with|over)|comes? (to|home|back)|stopping by|road ?trip to)\b/i;
@@ -186,6 +188,11 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
   const gameInvite = (g: Game) => local(g)
     ? `${gameName(g)} ${dayLabel(g.localDate, today)} at ${g.localTime}, wanna go?`
     : `${gameName(g)} ${dayLabel(g.localDate, today)} at ${g.localTime}, wanna watch it together?`;
+  const gameSay = (g: Game) => {
+    const when = `${dayLabel(g.localDate, today)} at ${g.localTime}`;
+    const what = !g.title && /^(nhl|nba|nfl|mlb)$/.test(g.team.league) ? `The ${g.team.name} ${g.home ? "are home to" : "play"} the ${g.opponent} ${when}` : `${gameName(g)} is on ${when}`;
+    return `${what}. ${local(g) ? `${first} would probably love that.` : `Could be a good one to watch with ${first}.`}`;
+  };
   const g = games[0];
   const activity = activityFor(c, notes);
   const fits = activity !== "a beer or a coffee" && activity !== "a coffee"; // comes from something they actually like
@@ -195,11 +202,12 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
     const span = win.start === today ? "" : ` ${dayLabel(win.start, today)}`;
     const lead = together ? "" : win.how === "visit" ? `${first}'s in town${span} · ` : `You're in ${win.place}${span} · `;
     if (g) return { meet: true, kind: win.how === "visit" ? "visit+game" : "game", key: `game:${g.team.league}:${g.team.id}:${g.localDate}:${g.name}`.slice(0, 120), date: g.localDate,
-      headline: `${lead}${gameLine(g)}${together ? `, ${local(g) ? "go" : "watch it"} with ${first}?` : ""}`, context: gameFact(g), invite: gameInvite(g),
+      headline: `${lead}${gameLine(g)}${together ? `, ${local(g) ? "go" : "watch it"} with ${first}?` : ""}`, context: gameFact(g), invite: gameInvite(g), say: gameSay(g),
       link: local(g) ? ticketLink(gameName(g), g.localDate) : undefined };
     if (together && !fits) return null; // nothing specific to add: they're already hanging out
     return { meet: true, kind: "visit", key: `visit:${win.note?.id ?? `${c.id}:${win.start}`}`, date: win.start,
       headline: together ? `While you're with ${first}: ${activity}?` : `${lead}${activity}?`,
+      say: fits ? `Maybe ${activity} while ${together ? "you're together" : win.how === "visit" ? `${first}'s in town` : `you're in ${win.place}`}.` : undefined,
       context: `${soon} Something that suits them: ${activity}.`,
       invite: win.how === "visit" ? `${first}! you're in town${span} right? let's grab ${activity.replace(/^a /, "")}` : `i'm in ${win.place}${span}! ${activity}?` };
   }
@@ -207,7 +215,7 @@ export async function planIdea(c: Contact, notes: Note[], prefs: Prefs, today: s
   // 2) They live nearby
   if (g && diff(today, g.localDate) <= 7) {
     return { meet: true, kind: "game", key: `game:${g.team.league}:${g.team.id}:${g.localDate}:${g.name}`.slice(0, 120), date: g.localDate,
-      headline: `${gameLine(g)}, ${local(g) ? "go" : "watch it"} with ${first}?`, context: gameFact(g), invite: gameInvite(g), link: local(g) ? ticketLink(gameName(g), g.localDate) : undefined };
+      headline: `${gameLine(g)}, ${local(g) ? "go" : "watch it"} with ${first}?`, context: gameFact(g), invite: gameInvite(g), say: gameSay(g), link: local(g) ? ticketLink(gameName(g), g.localDate) : undefined };
   }
   if (opts.web !== "cached") { // outside events only for the suggestion box, never check-ins
     // Something real from the web (events, markets, shows…) that fits their interests — needs TAVILY_API_KEY
