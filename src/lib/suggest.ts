@@ -14,6 +14,7 @@ import {
 import { hasAI, writeTextSuggestions, type WritingStyle } from "./ai";
 import { describeAvailability, getPrefs, localNow } from "./prefs";
 import { planIdea, type PlanIdea } from "./plans";
+import { withAbout } from "./summaries";
 
 const SENT_PREFIX = /^📤 Texted [^:]+: “([\s\S]*)”$/;
 const EMOJI = /\p{Extended_Pictographic}/u;
@@ -32,7 +33,7 @@ export async function learnWritingStyle(): Promise<WritingStyle & { version: num
   for (const r of results) {
     const m = r.content.match(SENT_PREFIX);
     const t = (m ? m[1] : r.content).trim();
-    if (!t || t.length > 220) continue;
+    if (!t || t.length > 220 || /^(📷|📞|📤)/u.test(t)) continue;
     (m ? sent : typed).push(t);
   }
   const samples = [...sent.slice(0, 12), ...typed.slice(0, 12)].slice(0, 20);
@@ -57,6 +58,7 @@ export async function learnWritingStyle(): Promise<WritingStyle & { version: num
 function templates(c: Contact, notes: Note[], style: WritingStyle, idea: PlanIdea | null): string[] {
   const first = c.name.split(/\s+/)[0];
   const out: string[] = [];
+  if (c.with_until) return ["where'd you go?", "want anything while i'm out?", "ready when you are"];
   const invite = idea?.invite || null;
   if (invite) out.push(invite);
   const bday = daysUntilBirthday(c.birthday);
@@ -75,9 +77,9 @@ function templates(c: Contact, notes: Note[], style: WritingStyle, idea: PlanIde
 export async function getSuggestions(c: Contact, fresh = false): Promise<{ texts: string[]; idea: PlanIdea | null }> {
   const [notes, style, prefs] = await Promise.all([listNotes(c.id, 20), learnWritingStyle(), getPrefs()]);
   const today = localNow(prefs.timezone).date;
-  const idea = await planIdea(c, notes, prefs, today).catch((err) => { console.error("planIdea failed", err); return null; });
+  const idea = c.with_until ? null : await planIdea(c, notes, prefs, today).catch((err) => { console.error("planIdea failed", err); return null; });
   const schedule = [prefs.week_availability, prefs.week_free, prefs.chat_start, prefs.chat_end, prefs.drive_am_on, prefs.drive_pm_on].join(",");
-  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|${c.interests}|${c.city}|${prefs.home_city}|style${style.version}|${schedule}|${idea?.key ?? ""}`;
+  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|${c.interests}|${c.city}|${c.with_until ?? ""}|${prefs.home_city}|style${style.version}|${schedule}|${idea?.key ?? ""}`;
   const key = `suggest:${c.id}`;
   if (!fresh) {
     try {
@@ -90,7 +92,7 @@ export async function getSuggestions(c: Contact, fresh = false): Promise<{ texts
     try {
       const [groups, ids] = await Promise.all([listGroups(), getContactGroupIds(c.id)]);
       texts = await writeTextSuggestions(
-        c,
+        await withAbout(c),
         notes,
         groups.filter((g) => ids.includes(g.id)).map((g) => g.name),
         goalOf(c),

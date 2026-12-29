@@ -6,7 +6,36 @@ MeRM is a personal CRM that looks like the iPhone Messages app. The owner is **n
 project only through Claude Code. Explain what you changed in plain language, avoid jargon, and always leave the
 app in a working, deployed-ready state.
 
+## THE GUIDING RULE (owner, Dec 2026 — overrides anything older below)
+**Simplicity. MeRM must feel like texting a friend, never like a chore or a form.** Before adding anything, ask "does this
+give the owner more work?" If yes, don't. In particular:
+- **Replies** (`SYSTEM_PROMPT` in ai.ts) are short and natural, think about the real situation first, usually have NO question,
+  never offer reminders or "check-ins", never announce what was saved. `src/lib/tidy.ts` `tidyReply` enforces it in code
+  after the AI (drops reminder offers unless asked, "text him" advice while you're with him, question after question).
+  Reminders are only saved when really asked for (`askedForReminder`).
+- **Being with someone** ("spending the week with Lenny"): the AI returns `together`, saved as user setting
+  `together:<contactId>` (`addTogether` in db.ts; `inferTogether` is the safety net). `listContacts`/`getContact` then add
+  `with_until` and count those days as in touch → no tips, drive/ring pushes or heads-ups about them; list shows "👋 With you until…".
+- **It learns people by itself**: `writeProfile` (ai.ts) turns the notes into the list one-liner + a profile by topic
+  (`ABOUT_TOPICS`: into, health & fitness, food, people, work, hangouts, personality, gifts), cached in `summary:<id>` {v:2,…}
+  (`src/lib/summaries.ts`, rewritten when notes change). `withAbout()` adds it to every AI prompt; shown at the top of the
+  person card (`#about-card`). `activityFor` skips sports for injuries and drinks for non-drinkers.
+- **Adding a person needs only a NAME** (the old "2+ hobbies" rule is gone); then their chat opens and asks who they are.
+  Other fields sit under "More details". City isn't pre-filled any more (MeRM learns it from chat).
+- **ONE message box** in a chat (`#composer`, section "One message box"): the pill `#to-toggle` switches between MeRM (blue) and
+  the person (green → `#sg-send`, an sms: link; ✦ `#sg-next` writes it). No second box, no "plan idea" line.
+- **Draft cards**: when you ask to say something to someone, the AI fills `draft_to`/`draft_text` → message with
+  `kind = "draft:<contactId>"`, a green card with Send (tap the words to edit). Check-ins come with one too.
+- **Screenshots** (`#photo-input` → `images` in POST /api/chat → `readImage` in ai.ts: Claude, else free Llama 4 Scout / Gemma 4):
+  MeRM reads a texting screenshot and learns from it. Pictures are never stored.
+- **Home bar** `#home-bar` "Tell MeRM anything…" → general MeRM chat; notes go to the right people.
+- **Check-ins are tips with a reason, never "any news about X?"** (nudges.ts `writeNudge` → {message, draft}; no question marks).
+  Only: birthday, their event just happened / is coming, a real plan, or past their follow-up goal.
+- Automatic AI = Claude if its key is set, else free gpt-oss (reasons before answering), falling back to Llama.
+- Not possible for a web app: reading or silently sending the owner's iMessages/SMS. Don't promise it.
+
 ## What the app does
+(Older descriptions; where they differ from the guiding rule above, the rule above wins.)
 - **Groups** (migration 0004): customizable `groups` table (name, color, `cadence_days` catch-up goal, sort_order) +
   `contact_groups` join table — a person can be in several groups. Started as Family / Inner circle / Friends (ids
   1-3, seeded from the old `contacts.ring` column, which is kept but NO LONGER USED). Managed in Settings → Groups,
@@ -34,9 +63,7 @@ app in a working, deployed-ready state.
   stays visible; on the circle the outer ring is still the follow-up (green→red) colour.
 - **Cities & required hobbies**: owner's city = pref `home_city` (asked at sign-up in login.astro → /api/signup, in
   Settings → About you `#s-home_city`, and once via `#city-dlg` on app open if empty; `/api/state` returns `homeCity`).
-  Each person has `contacts.city` (migration 0009), pre-filled with `homeCity` when adding. New people added by hand
-  need 2+ hobbies (`splitInterests` in db.ts splits on , ; / & "and"; checked in the sheet and by POST /api/contacts —
-  imports/Shortcut are exempt). Plan ideas: a person in another city gets "FaceTime catch-up" casual ideas and no game
+  Each person has `contacts.city` (migration 0009). Plan ideas: a person in another city gets "FaceTime catch-up" casual ideas and no game
   ideas unless visiting; a game in the owner's city → "go to it together".
 - **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never
   scrolls; `.app` is `position: fixed`). "Me" in the center (it must never move — so there is NO text under the circle;
@@ -201,14 +228,8 @@ app in a working, deployed-ready state.
   SpeechRecognition inside home-screen apps (the old mic silently did nothing there). **live** (Chrome/Android) =
   browser SpeechRecognition with interim words; on `service-not-allowed` it switches to record mode. Tap to start,
   tap again to stop; auto-stops after 2 minutes; the mic is released after each recording.
-- **Two matching message boxes in each person's chat** (`.compose-stack`, rows `.crow`): same shape, colour-coded via
-  `--c`. (1) GREEN `.crow.them` (`#suggest`, "To: <person> cell" script section): pill "To <first name>", placeholder
-  "Text via Messages", ✦ button `#sg-next` = suggest / another idea, green ↑ `#sg-send` (an `sms:` link — a web app
-  can't send SMS silently, the owner taps send in Messages); logs "📤 Texted …", empties the box, shows `#crow-hint`.
-  `sgDirty` = never overwrite what you typed. Phone box `#sg-extra` only when no number is saved. (2) BLUE
-  `.crow.crme` (`#composer`): pill "To MeRM" (`#to-crme`, hidden in the general MeRM thread), placeholder
-  "Update notes (not sent)", mic inside the field, blue ↑. NOTE: don't use a class named `empty` (global `.empty` pads).
-  **Suggested texts** (`loadSuggestions` in index.astro): the green cell is pre-filled with a ready-to-send text written AS the owner TO that person, based on their notes/birthday
+- **Suggested texts** (✦ in the message box while it is set to the person):
+  a ready-to-send text written AS the owner TO that person, based on their notes/birthday
   (`writeTextSuggestions` in `src/lib/ai.ts`; templates if no AI). `src/lib/suggest.ts` caches 3 ideas per person in
   `settings` (key `suggest:<id>`) until a new note/update, a shift in writing style, or 3 days pass; "Another idea" cycles, then fetches fresh
   (`/api/suggest/[id]?fresh=1`). The text is editable. "Send to <name>" is an `sms:` link with the body filled in
@@ -342,7 +363,8 @@ src/lib/gcal.ts                Google Calendar link (OAuth, colour filter, event
 src/lib/rings.ts               goal rings around the circle (connections log, progress, streaks)
 src/lib/ringpush.ts            "ring almost closed" push wording
 src/lib/pushtext.ts            push notification wording (one person, no emoji)
-src/lib/summaries.ts           one-line "what's going on" summaries for the conversation list
+src/lib/summaries.ts           what MeRM has learned about each person (list one-liner + profile by topic)
+src/lib/tidy.ts                common-sense guard rails for chat replies (pure code, no AI)
 src/lib/webpush.ts / push-crypto.ts   push notifications (no packages)
 src/worker.ts                  Worker entry: fetch = Astro, scheduled = hourly job
 migrations/NNNN_name.sql       database schema changes (append-only)

@@ -52,12 +52,17 @@ import Layout from "../layouts/Layout.astro";
         <h2>Messages<span class="h2-group" id="msg-group"></span></h2>
         <label class="search">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" id="search" placeholder="Search people and messages" autocomplete="off" enterkeyhint="search" />
+          <input type="search" id="search" placeholder="Search" aria-label="Search people and messages" autocomplete="off" enterkeyhint="search" />
           <button type="button" id="search-clear" aria-label="Clear search" hidden>✕</button>
         </label>
       </div>
       <ul id="threads" class="threads"></ul>
       <div id="search-results" class="search-results" hidden></div>
+      <!-- Tell MeRM anything about anyone, right from the home screen; it works out who it's about -->
+      <form class="home-bar" id="home-bar">
+        <input id="home-input" placeholder="Tell MeRM anything…" autocomplete="off" enterkeyhint="send" aria-label="Tell MeRM anything about anyone" />
+        <button type="submit" class="crow-send" aria-label="Send to MeRM"><svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="currentColor"/><path d="M12 17V7m0 0-4 4m4-4 4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
     </section>
 
     <!-- ───────── Chat screen (slides over) ───────── -->
@@ -79,37 +84,30 @@ import Layout from "../layouts/Layout.astro";
         <div class="chat-actions" id="chat-actions"></div>
       </header>
       <div class="bubbles" id="bubbles"></div>
-      <!-- Two message boxes that look the same but are colour-coded:
-           green "To: <person>" = a real text to them (opens your Messages app, then it's logged here)
-           blue  "To: MeRM"     = an update for MeRM's notes (never sent to the person) -->
+      <!-- ONE message box. The pill on the left says who it goes to; tap it to switch:
+           blue "MeRM" = talk to MeRM · green "<person>" = a real text to them (opens your Messages app) -->
       <div class="compose-stack">
-        <div class="sg-extra" id="sg-extra" hidden>
-          <label class="sg-phone" id="sg-phone-row" hidden>
-            <span>Phone</span><input type="tel" inputmode="tel" id="sg-phone" autocomplete="tel" placeholder="Their phone number" />
+        <label class="sg-phone" id="sg-phone-row" hidden>
+          <span>Phone</span><input type="tel" inputmode="tel" id="sg-phone" autocomplete="off" placeholder="Their phone number" />
+        </label>
+        <form class="crow" id="composer">
+          <label class="crow-photo" id="photo-btn" title="Send a screenshot">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5.2-5 3.3 3 3.2-3.4L21 17"/></svg>
+            <input type="file" id="photo-input" accept="image/*" multiple aria-label="Send a screenshot of a conversation" />
           </label>
-          <p class="sg-note" id="sg-note" hidden></p>
-        </div>
-        <!-- Plan idea for this person (visit / their team plays / a low-key hangout on a free day); tap = use the invite -->
-        <button type="button" class="plan-line" id="sg-plan" hidden><b>Plan idea</b><span id="sg-plan-text"></span></button>
-        <div class="crow them" id="suggest" hidden>
           <div class="crow-field">
-            <span class="crow-to">To <b id="sg-to">them</b></span>
-            <textarea id="sg-text" rows="1" aria-label="Text to send (you can edit it)"></textarea>
-            <button type="button" id="sg-next" class="crow-icon" aria-label="Suggest a text" title="Suggest a text">
+            <button type="button" class="crow-to" id="to-toggle" hidden><b id="to-name">MeRM</b><svg viewBox="0 0 10 14" width="8" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3"/></svg></button>
+            <textarea id="composer-input" rows="1" placeholder="Text MeRM" autocomplete="off"></textarea>
+            <button type="button" id="sg-next" class="crow-icon" aria-label="Write it for me" title="Write it for me" hidden>
               <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg>
             </button>
-          </div>
-          <a id="sg-send" class="crow-send" href="#" aria-label="Send"><svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="currentColor"/><path d="M12 17V7m0 0-4 4m4-4 4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        </div>
-        <form class="crow crme" id="composer">
-          <div class="crow-field">
-            <span class="crow-to" id="to-crme">To <b>MeRM</b></span>
-            <textarea id="composer-input" rows="1" placeholder="Text MeRM" autocomplete="off"></textarea>
             <button type="button" id="mic-btn" class="crow-icon mic-btn" aria-label="Speak your message" aria-pressed="false" hidden>
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
             </button>
           </div>
           <button type="submit" id="send-btn" class="crow-send" aria-label="Send to MeRM"><svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="currentColor"/><path d="M12 17V7m0 0-4 4m4-4 4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <!-- Texting the person: a real link, so the phone opens its Messages app -->
+          <a id="sg-send" class="crow-send" href="#" hidden><svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="currentColor"/><path d="M12 17V7m0 0-4 4m4-4 4 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </form>
         <p class="crow-hint" id="crow-hint" hidden></p>
       </div>
@@ -212,7 +210,7 @@ import Layout from "../layouts/Layout.astro";
           </div>
           <label class="row">Birthday heads-up<select id="s-birthday_lead_days"><option value="0">On the day</option><option value="1">1 day before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option></select></label>
         </div>
-        <p class="foot">MeRM asks you about people you haven't mentioned lately, and about upcoming birthdays.</p>
+        <p class="foot">MeRM only speaks up when there's a reason: a birthday, something big in their life, a chance to get together, or someone you're overdue with. Each one comes with a text ready to send.</p>
 
         <h4 class="sub-h">Check-ins each week, by group</h4>
         <div class="group" id="s-quotas"></div>
@@ -524,7 +522,7 @@ import Layout from "../layouts/Layout.astro";
         <!-- Last tutorial step (first time only): add your first person -->
         <div class="tut-final" id="tut-final" hidden>
           <strong>Last step: add your first person</strong>
-          <p>Bring someone in from your phone's contacts, or type their name, two hobbies and a group yourself.</p>
+          <p>Bring someone in from your phone's contacts, or just type their name.</p>
           <div class="tut-final-acts">
             <button type="button" id="tut-from-contacts">From my contacts</button>
             <button type="button" id="tut-manual">Type it in</button>
@@ -548,22 +546,28 @@ import Layout from "../layouts/Layout.astro";
         <!-- Edit mode: call / text / email, like the iPhone contact card -->
         <div class="contact-actions" id="contact-actions" hidden></div>
 
+        <!-- Edit mode: what MeRM has learned, by topic (nobody fills this in) -->
+        <div class="about-card" id="about-card" hidden></div>
+
         <div class="fields" id="person-fields">
           <label>Name<input name="name" required placeholder="Marsha White" autocomplete="off" /></label>
+          <label>Phone<input name="phone" type="tel" inputmode="tel" placeholder="Optional" autocomplete="off" /></label>
+          <div class="chip-row"><span>Groups</span><div class="chips" id="person-groups" role="group" aria-label="Groups"></div></div>
+          <button type="button" class="more-row" id="more-row" aria-expanded="false" aria-controls="more-fields"><span>More details</span><span class="er-chev">›</span></button>
+          <div id="more-fields" hidden>
           <button type="button" class="emoji-row" id="emoji-row">
             <span>Picture</span>
             <span class="er-val"><span id="emoji-row-text">Initials</span><span class="er-prev" id="emoji-row-prev"></span><span class="er-chev">›</span></span>
             <input type="hidden" name="emoji" id="emoji-value" />
           </button>
-          <div class="chip-row"><span>Groups</span><div class="chips" id="person-groups" role="group" aria-label="Groups"></div></div>
-          <label>Phone<input name="phone" type="tel" inputmode="tel" placeholder="+1 555 010 2000" autocomplete="off" /></label>
           <label>Email<input name="email" type="email" placeholder="name@example.com" autocomplete="off" /></label>
           <label>Relationship<input name="relationship" placeholder="Sister, college roommate…" /></label>
           <label>City<input name="city" placeholder="Where they live" autocomplete="off" /></label>
           <label>Birthday<input name="birthday" placeholder="MM-DD or YYYY-MM-DD" pattern="(\d{4}-)?\d{2}-\d{2}" /></label>
-          <label>Hobbies<input name="interests" id="f-interests" placeholder="At least 2 — golf, Bruins, coffee" /></label>
+          <label>Hobbies<input name="interests" id="f-interests" placeholder="Golf, Bruins, coffee" /></label>
+          </div>
         </div>
-        <p class="foot hobby-hint" id="hobby-hint" hidden>Add at least 2 hobbies or interests, separated by commas — MeRM uses them to suggest plans to get together.</p>
+        <p class="foot hobby-hint" id="hobby-hint" hidden>A name is all you need. MeRM picks up the rest as you talk.</p>
 
         <!-- After picking several contacts: choose a circle for each -->
         <div class="import-review" id="import-review" hidden>
@@ -573,8 +577,8 @@ import Layout from "../layouts/Layout.astro";
         </div>
 
         <div id="notes-wrap" hidden>
-          <h3>What you know</h3>
-          <ul id="notes" class="notes"></ul>
+          <details class="notes-all"><summary>Everything you've told me <span id="notes-n"></span></summary>
+          <ul id="notes" class="notes"></ul></details>
           <button type="button" class="danger" id="delete-person">Remove from circles</button>
         </div>
       </form>
@@ -606,8 +610,9 @@ import Layout from "../layouts/Layout.astro";
   #orbit .empty-msg { font-size: 15px; fill: var(--muted); pointer-events: none; }
 
   .inbox { flex: 1 1 50%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border-radius: 22px 22px 0 0; padding-top: 14px; box-shadow: 0 -1px 0 var(--line); }
-  .inbox-head { flex: none; padding: 0 16px 8px; }
-  .inbox h2 { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
+  .inbox-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px 8px; }
+  .inbox h2 { flex: none; max-width: 55%; margin: 0; font-size: 20px; font-weight: 700; }
+  .inbox-head .search { flex: 1; min-width: 0; margin: 0; }
   .threads, .search-results { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: env(safe-area-inset-bottom); }
   .search { display: flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--muted) 16%, transparent); border-radius: 10px; padding: 0 10px; color: var(--muted); }
   .search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 0; font-size: 16px; outline: none; color: var(--text); -webkit-appearance: none; }
@@ -706,11 +711,36 @@ import Layout from "../layouts/Layout.astro";
   .crow-send:disabled, .crow.is-empty .crow-send { opacity: .35; pointer-events: none; }
   .crow.loading .crow-icon svg { animation: sgspin 1.1s linear infinite; }
   @keyframes sgspin { to { transform: rotate(360deg); } }
-  .plan-line { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 12px; border-radius: 14px; text-align: left; font-size: 13.5px; line-height: 1.3;
-    color: var(--text); background: color-mix(in srgb, var(--green) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--green) 35%, transparent); }
-  .plan-line[hidden] { display: none; }
-  .plan-line b { flex: none; color: var(--green); font-size: 11.5px; text-transform: uppercase; letter-spacing: .3px; }
-  .plan-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .crow-photo { flex: none; width: 34px; height: 38px; display: grid; place-items: center; color: var(--muted); cursor: pointer; position: relative; }
+  .crow-photo[hidden] { display: none; }
+  .crow-photo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+  .crow-photo:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; border-radius: 10px; }
+  button.crow-to { display: inline-flex; align-items: center; gap: 5px; }
+  button.crow-to b { overflow: hidden; text-overflow: ellipsis; }
+  button.crow-to svg { flex: none; }
+  .crow-to[hidden], .crow-icon[hidden], .crow-send[hidden] { display: none; }
+  /* A text MeRM wrote for you: tap the words to edit them, Send opens Messages */
+  .bubbles .draft { align-self: flex-start; width: min(84%, 340px); margin-top: 4px; border-radius: 18px; overflow: hidden; background: color-mix(in srgb, var(--green) 13%, var(--panel)); border: 1px solid color-mix(in srgb, var(--green) 35%, transparent); }
+  .draft-txt { display: block; width: 100%; text-align: left; padding: 10px 14px; font-size: 16px; line-height: 1.35; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .draft-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 6px 6px 14px; font-size: 13px; color: var(--muted); }
+  .draft-send { flex: none; padding: 8px 16px; border-radius: 16px; background: color-mix(in srgb, var(--green) 78%, #000); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+  .home-bar { flex: none; display: flex; align-items: center; gap: 7px; margin: 0; padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px); border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); --c: var(--blue); }
+  .home-bar input { flex: 1; min-width: 0; padding: 9px 15px; border-radius: 20px; border: 1.5px solid var(--line); background: var(--bg); color: var(--text); font-size: 16px; outline: none; }
+  .home-bar input:focus { border-color: var(--blue); }
+  .home-bar input::placeholder { color: var(--muted); }
+  .more-row { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 13px 14px; font-size: 15px; color: var(--blue); border-top: 1px solid var(--line); }
+  .more-row[aria-expanded="true"] .er-chev { transform: rotate(90deg); }
+  #more-fields > :first-child { border-top: 1px solid var(--line); }
+  #more-fields[hidden] { display: none; }
+  .about-card { margin: 0 16px 14px; padding: 4px 14px; background: var(--panel); border-radius: 12px; }
+  .about-card[hidden] { display: none; }
+  .about-card div { padding: 9px 0; font-size: 15px; line-height: 1.35; }
+  .about-card div + div { border-top: 1px solid var(--line); }
+  .about-card b { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 1px; }
+  .notes-all summary { padding: 12px 4px; font-size: 15px; color: var(--blue); cursor: pointer; }
+  .notes-all summary span { color: var(--muted); }
+  .bubble.shot { padding: 4px; } .bubble.shot img { display: block; max-width: 160px; max-height: 220px; border-radius: 14px; object-fit: cover; object-position: top; }
+  .bubble.shot img + img { margin-top: 4px; } .bubble.shot span { display: block; padding: 6px 9px 4px; }
   .crow-hint { margin: -2px 4px 0; font-size: 11.5px; color: var(--muted); text-align: center; }
   .crow-hint[hidden] { display: none; }
 
@@ -1067,10 +1097,6 @@ import Layout from "../layouts/Layout.astro";
   .share-steps li { margin-bottom: 8px; padding-left: 2px; }
   .small-link { display: block; margin: 12px 0 4px; font-size: 14px; color: var(--red); }
   /* ───────── "To: <person>" extras (phone number when none is saved) ───────── */
-  .sg-extra { display: flex; flex-direction: column; gap: 4px; }
-  .sg-extra[hidden] { display: none; }
-  .sg-note { margin: 0 4px; font-size: 12px; color: var(--muted); }
-  .sg-note[hidden] { display: none; }
   .sg-phone { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 14px; background: var(--panel); border: 1.5px dashed color-mix(in srgb, var(--green) 45%, var(--line)); }
   .sg-phone > span { font-size: 13px; font-weight: 600; color: var(--green); }
   .sg-phone[hidden] { display: none; }
@@ -1254,10 +1280,10 @@ import Layout from "../layouts/Layout.astro";
     id: number; name: string; birthday: string | null; interests: string; relationship: string;
     phone: string; email: string; last_contacted_at: string | null; group_ids: number[]; follow_up_goal: number | null; emoji: string; city: string;
     staleness: number | null; days_apart: number; activity: number; days_until_birthday: number | null; days_since_contact: number | null;
-    summary: string | null; summary_stale: boolean; upcoming: { date: string; content: string } | null;
+    summary: string | null; summary_stale: boolean; upcoming: { date: string; content: string } | null; with_until?: string | null;
   }
   interface Thread { contact_id: number | null; last_message: string; last_role: string; last_at: string; unread: number }
-  interface Message { id: number; role: "user" | "assistant"; content: string; created_at: string }
+  interface Message { id: number; role: "user" | "assistant"; content: string; created_at: string; kind?: string }
   interface Note { id: number; kind: string; content: string; event_date: string | null; created_at: string }
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -1592,7 +1618,7 @@ import Layout from "../layouts/Layout.astro";
   // Calls and texts started from MeRM (📞 / 💬 links anywhere) count toward the rings and move them closer to Me
   document.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="tel:"], a[href^="sms:"]');
-    if (!a || a.id === "sg-send") return; // the green box's Send logs itself, with the text
+    if (!a || a.id === "sg-send" || a.classList.contains("draft-send")) return; // these log themselves, with the text
     const href = a.getAttribute("href") || "";
     const call = href.startsWith("tel:");
     const digits = href.replace(/^(tel|sms):/, "").split(/[?&]/)[0].replace(/\D/g, "");
@@ -1871,6 +1897,7 @@ import Layout from "../layouts/Layout.astro";
   // Second preview line: what's coming up, otherwise when you were last in touch.
   function metaLine(c: Contact) {
     const b = c.days_until_birthday;
+    if (c.with_until) return `👋 With you until ${new Date(c.with_until + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}`;
     if (b !== null && b <= 14) return `🎂 Birthday ${b === 0 ? "today!" : b === 1 ? "tomorrow" : `in ${b} days`}`;
     if (c.upcoming) {
       const days = Math.round((new Date(c.upcoming.date + "T12:00:00").getTime() - Date.now()) / 86_400_000);
@@ -1915,7 +1942,7 @@ import Layout from "../layouts/Layout.astro";
         if (c.group_ids.includes(g.id) && !have.has(c.id)) threads.push({ contact_id: c.id, last_message: "", last_role: "", last_at: "", unread: 0 });
       }
     } else if (!threads.some((t) => t.contact_id === null)) {
-      threads.push({ contact_id: null, last_message: "Tell me about anyone — I'll remember the details and remind you to check in.", last_role: "assistant", last_at: "", unread: 0 });
+      threads.push({ contact_id: null, last_message: "Tell me anything about anyone. I'll remember it.", last_role: "assistant", last_at: "", unread: 0 });
     }
     const ul = $("threads");
     ul.innerHTML = threads.map((t) => {
@@ -1923,7 +1950,7 @@ import Layout from "../layouts/Layout.astro";
       if (t.contact_id !== null && !c) return "";
       // People: AI overview of what's going on + what's next / last contact. The MeRM thread: its last message.
       const preview = c
-        ? `<span class="t-sum ${c.summary ? "" : "none"}">${esc(c.summary || "Nothing saved yet — tap to add news")}</span>
+        ? `<span class="t-sum ${c.summary ? "" : "none"}">${esc(c.summary || "Say hi and tell me who they are")}</span>
            <span class="t-meta">${esc(metaLine(c))}</span>`
         : `<span class="t-preview">${t.last_role === "user" ? "You: " : ""}${esc(t.last_message)}</span>`;
       const canSwipe = !!(t.last_at || t.contact_id === null);
@@ -1977,6 +2004,13 @@ import Layout from "../layouts/Layout.astro";
       out += `<div class="stamp">${d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} at ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</div>`;
     }
     const gap = prev && prev.role !== m.role ? " gap" : "";
+    if (m.kind?.startsWith("draft:")) {
+      const id = Number(m.kind.slice(6)), c = state.contacts.find((x) => x.id === id);
+      if (!c) return out;
+      const first = c.name.split(/\s+/)[0];
+      return out + `<div class="draft" data-draft="${id}"><button type="button" class="draft-txt" aria-label="Edit this text">${esc(m.content)}</button>
+        <div class="draft-row"><span>Text for ${esc(first)}</span><a class="draft-send" href="${esc(smsWithBody(c.phone, m.content))}">Send</a></div></div>`;
+    }
     return out + `<div class="bubble ${m.role}${gap}">${esc(m.content)}</div>`;
   }
 
@@ -1991,6 +2025,10 @@ import Layout from "../layouts/Layout.astro";
   const dialable = (phone: string) => phone.replace(/[^\d+]/g, "");
   const telHref = (phone: string) => `tel:${dialable(phone)}`;
   const smsHref = (phone: string) => `sms:${dialable(phone)}`;
+  /** sms: link that opens Messages with the text filled in (iPhone uses "&body=", Android "?body="). */
+  const smsWithBody = (phone: string, body: string) => `sms:${dialable(phone)}${isIOS ? "&" : "?"}body=${encodeURIComponent(body)}`;
+  const input = $("composer-input") as HTMLTextAreaElement;
+  const autosize = () => { input.style.height = "auto"; input.style.height = `${Math.min(input.scrollHeight, 120)}px`; };
 
   function renderChatActions(c: Contact | null) {
     $("chat-actions").innerHTML = c?.phone
@@ -2010,12 +2048,10 @@ import Layout from "../layouts/Layout.astro";
   async function openThread(key: "general" | number, reload = false) {
     currentThread = key;
     const contact = key === "general" ? null : state.contacts.find((c) => c.id === key) ?? null;
-    $("chat-title").innerHTML = `${avatarHTML(contact, 40)}<span>${contact ? esc(contact.name) : "MeRM"} ›</span>`;
+    $("chat-title").innerHTML = `${avatarHTML(contact, 40)}<span>${contact ? esc(contact.name) : "MeRM"}${contact ? " ›" : ""}</span>`;
     renderChatActions(contact);
     showFollowUp(contact);
-    loadSuggestions(contact);
-    $("to-crme").hidden = !contact; // the label only matters when there are two boxes
-    ($("composer-input") as HTMLTextAreaElement).placeholder = contact ? `Update notes (not sent)` : "Text MeRM";
+    if (!reload) { sgTexts = []; input.value = ""; setTo("merm"); } // a fresh chat always starts with MeRM
     $("bubbles").innerHTML = "";
     $("chat").classList.add("open");
     $("chat").setAttribute("aria-hidden", "false");
@@ -2025,8 +2061,8 @@ import Layout from "../layouts/Layout.astro";
     if (!msgs.length) {
       msgs = [{ id: 0, role: "assistant", created_at: new Date().toISOString(),
         content: contact
-          ? `What's ${contact.name.split(" ")[0]} been up to lately? Tell me anything — recent news, what they're working on, upcoming plans.`
-          : "Hi! 👋 Tell me about the people in your life — e.g. \"My sister Marsha just started a new job at Stripe, her birthday is 03-14.\" I'll keep notes and nudge you to stay in touch." }];
+          ? `So who's ${contact.name.split(" ")[0]} to you? A line or two is plenty, or send me a screenshot of your texts and I'll catch up from there.`
+          : "Hey! Tell me about your people like you'd tell a friend. \"Marsha's knee surgery went well\" or \"I'm at Dan's all weekend\" is all I need." }];
     }
     $("bubbles").innerHTML = msgs.map((m, i) => bubbleHTML(m, msgs[i - 1])).join("");
     scrollDown();
@@ -2168,30 +2204,28 @@ import Layout from "../layouts/Layout.astro";
     refresh();
   }
 
-  async function send(text: string) {
+  async function send(text: string, images: string[] = []) {
     const bubbles = $("bubbles");
     const now = new Date().toISOString();
-    bubbles.insertAdjacentHTML("beforeend", `<div class="bubble user">${esc(text)}</div>`);
+    const shown = images.length ? `<div class="bubble user shot">${images.map((i) => `<img src="${i}" alt="Screenshot" />`).join("")}${text ? `<span>${esc(text)}</span>` : ""}</div>` : `<div class="bubble user">${esc(text)}</div>`;
+    bubbles.insertAdjacentHTML("beforeend", shown);
     bubbles.insertAdjacentHTML("beforeend", `<div class="bubble assistant gap" id="typing"><span class="typing"><i></i><i></i><i></i></span></div>`);
     scrollDown();
     const thread = currentThread;
     // Never "typing" forever: give up waiting after 70 s (the server's AI has its own time limits; the message is
     // already saved on the server, and its reply shows up when the chat reloads).
     const ctrl = new AbortController();
-    const giveUp = setTimeout(() => ctrl.abort(), 70_000);
+    const giveUp = setTimeout(() => ctrl.abort(), images.length ? 100_000 : 70_000); // reading a picture takes longer
     try {
       const res = await api<{ messages: Message[]; changes: { notes: number; newContacts: string[] }; error?: string }>("/api/chat", {
-        method: "POST", body: JSON.stringify({ thread, text }), signal: ctrl.signal,
+        method: "POST", body: JSON.stringify({ thread, text, images }), signal: ctrl.signal,
       });
       clearTimeout(giveUp);
       if (!res.messages) throw new Error(res.error || "no reply");
       $("typing")?.remove();
-      const reply = res.messages?.[1];
-      if (reply) bubbles.insertAdjacentHTML("beforeend", bubbleHTML(reply, { ...reply, role: "user", created_at: now }));
-      const bits = [];
-      if (res.changes?.notes) bits.push(`📝 Saved ${res.changes.notes} note${res.changes.notes > 1 ? "s" : ""}`);
-      if (res.changes?.newContacts?.length) bits.push(`➕ Added ${res.changes.newContacts.join(", ")}`);
-      if (bits.length) bubbles.insertAdjacentHTML("beforeend", `<div class="saved">${esc(bits.join(" · "))}</div>`);
+      if (currentThread === thread) {
+        for (const m of res.messages.slice(1)) bubbles.insertAdjacentHTML("beforeend", bubbleHTML(m, { ...m, role: m.kind?.startsWith("draft:") ? m.role : "user", created_at: now }));
+      }
     } catch (err) {
       clearTimeout(giveUp);
       $("typing")?.remove();
@@ -2238,19 +2272,31 @@ import Layout from "../layouts/Layout.astro";
     $("sheet-title").textContent = mode === "edit" ? "Edit Person" : mode === "review" ? "Add People" : "New Person";
   }
 
+  function moreFields(open: boolean) {
+    $("more-fields").hidden = !open;
+    $("more-row").setAttribute("aria-expanded", String(open));
+  }
+  $("more-row").addEventListener("click", () => moreFields($("more-row").getAttribute("aria-expanded") !== "true"));
+  // A badly typed birthday in the closed part must be visible to be fixed
+  $("person-form").addEventListener("invalid", () => moreFields(true), true);
+
   async function openSheet(id: number | null) {
     editingId = id;
     const form = $("person-form") as HTMLFormElement;
     form.reset();
     ($("emoji-value") as HTMLInputElement).value = ""; // hidden fields don't clear on reset
     $("hobby-hint").hidden = !!id;
-    hobbyInput.setCustomValidity("");
-    if (!id) (form.elements.namedItem("city") as HTMLInputElement).value = state.homeCity ?? ""; // new people: your city
+    moreFields(false);
+    $("about-card").hidden = true;
+    ($("notes-wrap").querySelector("details") as HTMLDetailsElement).open = false;
     setSheetMode(id ? "edit" : "add");
     // New person: start in the group you're looking at (or "Friends").
     renderPersonGroups(id ? [] : defaultGroupIds());
     if (id) {
-      const { contact, notes } = await api<{ contact: Contact; notes: Note[] }>(`/api/contacts/${id}`);
+      const { contact, notes, about } = await api<{ contact: Contact; notes: Note[]; about: { label: string; text: string }[] }>(`/api/contacts/${id}`);
+      $("about-card").hidden = !about.length;
+      $("about-card").innerHTML = about.map((a) => `<div><b>${esc(a.label)}</b>${esc(a.text)}</div>`).join("");
+      $("notes-n").textContent = notes.length ? `(${notes.length})` : "";
       for (const k of ["name", "phone", "email", "relationship", "birthday", "interests", "emoji", "city"] as const) {
         (form.elements.namedItem(k) as HTMLInputElement).value = (contact[k] as string) ?? "";
       }
@@ -2468,24 +2514,21 @@ import Layout from "../layouts/Layout.astro";
     usePicked(texts.flatMap((t) => parseVCards(t)));
   });
 
-  // New people need 2+ hobbies/interests (plan ideas are built from them)
-  const hobbyInput = $("f-interests") as HTMLInputElement;
-  const hobbyCount = (v: string) => v.split(/\s*(?:,|;|\/|&|\n|\band\b|\+)\s*/i).map((x) => x.trim()).filter((x) => x.length >= 2).length;
-  hobbyInput.addEventListener("input", () => hobbyInput.setCustomValidity(""));
   $("person-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!editingId && hobbyCount(hobbyInput.value) < 2) {
-      const n = hobbyCount(hobbyInput.value);
-      hobbyInput.setCustomValidity(n ? "Add one more hobby or interest (separate them with commas)" : "Add at least 2 hobbies or interests, separated by commas");
-      hobbyInput.reportValidity();
-      hobbyInput.focus();
-      return;
-    }
     const data: Record<string, unknown> = { ...Object.fromEntries(new FormData(e.target as HTMLFormElement)), group_ids: selectedGroupIds() };
     if (editingId) await api(`/api/contacts/${editingId}`, { method: "PUT", body: JSON.stringify(data) });
     else {
-      const r = await api<{ error?: string }>("/api/contacts", { method: "POST", body: JSON.stringify(data) });
+      const r = await api<{ error?: string; contact?: Contact }>("/api/contacts", { method: "POST", body: JSON.stringify(data) });
       if (r?.error) { toast(r.error); return; }
+      // Straight into their chat: tell MeRM who they are in a sentence instead of filling in a form
+      if (r.contact) {
+        ($("sheet") as HTMLDialogElement).close();
+        if (contactsOpen) closeContacts();
+        await refresh();
+        openThread(r.contact.id);
+        return;
+      }
     }
     ($("sheet") as HTMLDialogElement).close();
     await refresh();
@@ -2549,7 +2592,7 @@ import Layout from "../layouts/Layout.astro";
   interface AiInfo { active: string | null; activeName: string; ready: Record<string, boolean> }
   let aiInfo: AiInfo = { active: null, activeName: "", ready: {} };
   const AI_OPTS = [
-    { id: "auto", name: "Automatic", tag: "Recommended", desc: "Claude if you've added a Claude key, otherwise the free Llama." },
+    { id: "auto", name: "Automatic", tag: "Recommended", desc: "Claude if you've added a Claude key, otherwise the free OpenAI gpt-oss, which thinks before it answers." },
     { id: "llama", name: "Llama 3.3", tag: "Free", desc: "Meta's open model, run free by Cloudflare. A solid everyday choice." },
     { id: "gpt_oss", name: "OpenAI gpt-oss", tag: "Free", desc: "Made by OpenAI, the company behind ChatGPT. Free through Cloudflare — the free ChatGPT option." },
     { id: "claude", name: "Claude", tag: "Paid", key: "ANTHROPIC_API_KEY", desc: "Anthropic's Claude — the most natural writing. Pay per use with your own key." },
@@ -2558,7 +2601,7 @@ import Layout from "../layouts/Layout.astro";
   function renderAi() {
     const sel = prefs?.ai_provider || "auto";
     // Testers only get the free engines (paid ones would bill the owner's keys)
-    const opts = isAdmin ? AI_OPTS : AI_OPTS.filter((o) => o.tag !== "Paid").map((o) => (o.id === "auto" ? { ...o, desc: "The free Llama — a solid everyday choice." } : o));
+    const opts = isAdmin ? AI_OPTS : AI_OPTS.filter((o) => o.tag !== "Paid").map((o) => (o.id === "auto" ? { ...o, desc: "The free OpenAI gpt-oss, which thinks before it answers." } : o));
     $("s-ai-list").innerHTML = opts.map((o) => {
       const needsKey = !!o.key && !aiInfo.ready[o.id];
       const badge = o.tag === "Paid" ? (needsKey ? "Needs key" : "Key added ✓") : o.tag;
@@ -3681,101 +3724,131 @@ import Layout from "../layouts/Layout.astro";
   $("s-share-setup").addEventListener("click", () => openShareSetup());
   $("share-setup-btn").addEventListener("click", () => { ($("sheet") as HTMLDialogElement).close(); openShareSetup(); });
 
-  // ───────── "To: <person>" cell — write your own text or take an AI suggestion, send it from your own phone ─────────
-  // Separate from the MeRM composer below it: this one goes to the person (via the Messages app), that one to MeRM.
+  // ───────── One message box: to MeRM, or a real text to the person (tap the pill to switch) ─────────
   let sgTexts: string[] = [];
   let sgIndex = 0;
-  let sgContact: Contact | null = null;
-  let sgDirty = false; // you typed or cleared → never overwrite with a suggestion
-  /** sms: link that opens Messages with the text filled in (iPhone uses "&body=", Android "?body="). */
-  const smsWithBody = (phone: string, body: string) => `sms:${dialable(phone)}${isIOS ? "&" : "?"}body=${encodeURIComponent(body)}`;
-  const sgBox = () => $("sg-text") as HTMLTextAreaElement;
+  let sendTo: "merm" | "person" = "merm";
+  const chatContact = () => (typeof currentThread === "number" ? state.contacts.find((c) => c.id === currentThread) ?? null : null);
 
-  function showSuggestion() {
-    sgBox().value = sgTexts[sgIndex] ?? "";
+  function setTo(to: "merm" | "person") {
+    const c = chatContact();
+    sendTo = c && to === "person" ? "person" : "merm";
+    const them = sendTo === "person", first = c?.name.split(/\s+/)[0] ?? "";
+    $("composer").classList.toggle("them", them);
+    $("to-toggle").hidden = !c;
+    $("to-name").textContent = them ? first : "MeRM";
+    $("to-toggle").setAttribute("aria-label", c ? (them ? `Writing to ${first}. Tap to talk to MeRM instead` : `Talking to MeRM. Tap to text ${first} instead`) : "");
+    input.placeholder = them ? `Text ${first}` : c ? "What's new?" : "Text MeRM";
+    $("photo-btn").hidden = them;
+    $("sg-next").hidden = !them;
+    $("send-btn").hidden = them;
+    $("sg-send").hidden = !them;
+    // No number saved yet: ask for it right here, so Send opens Messages already addressed to them
+    $("sg-phone-row").hidden = !them || !!c?.phone;
+    if (them && !c?.phone) ($("sg-phone") as HTMLInputElement).placeholder = `${first}'s number (saved for next time)`;
     updateSendLink();
   }
-  /** The number to text: the saved one, or the one just typed into the card. */
-  const sgNumber = () => sgContact?.phone || ($("sg-phone") as HTMLInputElement).value.trim();
+  const sgNumber = () => chatContact()?.phone || ($("sg-phone") as HTMLInputElement).value.trim();
   function updateSendLink() {
-    if (!sgContact) return;
-    const text = sgBox().value.trim();
-    const first = sgContact.name.split(/\s+/)[0];
+    autosize();
+    if (sendTo !== "person") return;
+    const text = input.value.trim();
     $("sg-send").setAttribute("href", smsWithBody(sgNumber(), text));
-    $("sg-send").setAttribute("aria-label", `Send to ${first} in Messages`);
-    $("suggest").classList.toggle("is-empty", !text);
-    const box = sgBox(); box.style.height = "auto"; box.style.height = `${Math.min(box.scrollHeight, 120)}px`; // grow with the text
-    const idea = text ? "Another idea" : "Suggest a text";
-    $("sg-next").setAttribute("aria-label", idea);
-    $("sg-next").title = idea;
+    $("sg-send").setAttribute("aria-label", `Send to ${$("to-name").textContent} in Messages`);
+    $("sg-send").style.opacity = text ? "" : ".35";
   }
-  async function loadSuggestions(c: Contact | null, fresh = false) {
-    const box = $("suggest");
-    if (!c) { sgContact = null; box.hidden = true; $("sg-extra").hidden = true; $("sg-plan").hidden = true; return; }
-    if (sgContact?.id !== c.id) $("sg-plan").hidden = true;
-    const first = c.name.split(/\s+/)[0];
-    if (sgContact?.id !== c.id) { sgDirty = false; sgBox().value = ""; sgTexts = []; } // new person: fresh box
-    sgContact = c;
-    box.hidden = false;
-    $("sg-to").textContent = first;
-    // No number saved yet: ask for it right here, so Send opens Messages already addressed to them.
-    $("sg-phone-row").hidden = !!c.phone;
-    ($("sg-phone") as HTMLInputElement).placeholder = `${first}'s number (saved for next time)`;
-    $("sg-extra").hidden = !!c.phone;
-    const note = $("sg-note");
-    note.hidden = true;
-    sgBox().placeholder = fresh || !sgDirty ? `Writing an idea…` : `Text via Messages`;
-    updateSendLink();
-    if (sgDirty && !fresh) { sgBox().placeholder = `Text via Messages`; return; }
-    box.classList.add("loading");
-    try {
-      const { texts, idea } = await api<{ texts: string[]; idea: { headline: string; kind: string } | null }>(`/api/suggest/${c.id}${fresh ? "?fresh=1" : ""}`);
-      if (sgContact?.id !== c.id) return; // switched chats meanwhile
-      $("sg-plan").hidden = !idea;
-      $("sg-plan-text").textContent = idea?.headline ?? "";
-      sgTexts = texts;
-      sgIndex = 0;
-      if (fresh || !sgDirty) { sgDirty = false; showSuggestion(); }
-    } catch {
-      /* no idea this time — the box still works for your own text */
-    } finally {
-      box.classList.remove("loading");
-      if (sgContact?.id === c.id) sgBox().placeholder = `Text via Messages`;
-    }
-  }
-  sgBox().addEventListener("input", () => { sgDirty = true; updateSendLink(); });
+  $("to-toggle").addEventListener("click", () => { setTo(sendTo === "merm" ? "person" : "merm"); input.focus(); });
+  input.addEventListener("input", updateSendLink);
   $("sg-phone").addEventListener("input", updateSendLink);
-  // Tap the plan idea → put its invite (the first suggestion) in the box
-  $("sg-plan").addEventListener("click", () => {
-    if (!sgTexts.length) return;
-    sgDirty = false; sgIndex = 0; showSuggestion();
-    sgBox().focus();
+
+  // ✦ Write it for me: puts an idea in the box; tap again for another
+  $("sg-next").addEventListener("click", async () => {
+    const c = chatContact();
+    if (!c) return;
+    const put = () => { if (chatContact()?.id === c.id && sendTo === "person") { input.value = sgTexts[sgIndex] ?? ""; updateSendLink(); } };
+    if (sgTexts.length && !input.value.trim()) return put();
+    if (sgIndex < sgTexts.length - 1) { sgIndex++; return put(); }
+    const fresh = sgTexts.length > 0;
+    const btn = $("sg-next") as HTMLButtonElement;
+    btn.disabled = true;
+    $("composer").classList.add("loading");
+    try {
+      const { texts } = await api<{ texts: string[] }>(`/api/suggest/${c.id}${fresh ? "?fresh=1" : ""}`);
+      if (chatContact()?.id !== c.id) return;
+      sgTexts = texts; sgIndex = 0;
+      put();
+    } catch { toast("Couldn't think of one. Try again."); }
+    finally { btn.disabled = false; $("composer").classList.remove("loading"); }
   });
-  $("sg-next").addEventListener("click", () => {
-    sgDirty = false;
-    if (sgTexts.length && !sgBox().value.trim()) showSuggestion(); // empty box: bring back the current idea
-    else if (sgIndex < sgTexts.length - 1) { sgIndex++; showSuggestion(); }
-    else loadSuggestions(sgContact, true); // out of ideas: ask the AI for new ones
-  });
-  $("sg-send").addEventListener("click", (e) => {
-    // Let the link open Messages, and log that you reached out (moves them closer to Me).
-    const c = sgContact;
-    const text = sgBox().value.trim();
-    if (!c || !text) { e.preventDefault(); return; }
-    // A number typed into the card is saved too, so next time Send goes straight to their conversation.
-    const typed = !c.phone ? ($("sg-phone") as HTMLInputElement).value.trim() : "";
-    const phone = typed.replace(/\D/g, "").length >= 7 ? typed : undefined;
-    fetch(`/api/contacts/${c.id}/reached-out`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, phone }), keepalive: true })
-      .then(async () => {
-        await refresh();
-        if (currentThread === c.id) openThread(c.id, true);
-      });
-    // Empty the box once Messages has opened (the link already carries the text)
-    setTimeout(() => { if (sgContact?.id === c.id) { sgDirty = true; sgBox().value = ""; updateSendLink(); } }, 300);
+
+  /** You tapped Send: Messages opens with the text; keep it in this chat and count it as being in touch. */
+  function logText(id: number, text: string, phone?: string) {
+    fetch(`/api/contacts/${id}/reached-out`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, phone }), keepalive: true })
+      .then(async () => { await refresh(); if (currentThread === id && !document.getElementById("typing")) openThread(id, true); })
+      .catch(() => {});
     const hint = $("crow-hint");
-    hint.textContent = `Opening Messages — tap send there. It's saved in this chat.`;
+    hint.textContent = "Opening Messages. Tap send there.";
     hint.hidden = false;
     setTimeout(() => (hint.hidden = true), 5000);
+  }
+  $("sg-send").addEventListener("click", (e) => {
+    const c = chatContact(), text = input.value.trim();
+    if (!c || !text) { e.preventDefault(); return; }
+    const typed = !c.phone ? ($("sg-phone") as HTMLInputElement).value.trim() : "";
+    logText(c.id, text, typed.replace(/\D/g, "").length >= 7 ? typed : undefined);
+    // Back to MeRM once Messages has opened (the link already carries the text)
+    setTimeout(() => { if (chatContact()?.id === c.id) { input.value = ""; ($("sg-phone") as HTMLInputElement).value = ""; setTo("merm"); } }, 300);
+  });
+  // Draft cards in the chat: Send = straight to Messages · tap the words = edit them first
+  $("bubbles").addEventListener("click", async (e) => {
+    const card = (e.target as HTMLElement).closest<HTMLElement>("[data-draft]");
+    if (!card) return;
+    const id = Number(card.dataset.draft), text = card.querySelector(".draft-txt")!.textContent ?? "";
+    if ((e.target as HTMLElement).closest(".draft-send")) { logText(id, text); return; }
+    if (!(e.target as HTMLElement).closest(".draft-txt")) return;
+    if (currentThread !== id) await openThread(id); // written in the general MeRM chat: edit it in theirs
+    setTo("person");
+    input.value = text;
+    updateSendLink();
+    input.focus();
+  });
+
+  // ── Screenshots: MeRM reads your texts with someone, so you don't have to retell them ──
+  /** Shrinks a picture on the phone before sending (still sharp enough to read). */
+  async function shrink(file: File): Promise<string> {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      cv.getContext("2d")!.drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL("image/jpeg", 0.82);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  $("photo-input").addEventListener("change", async (e) => {
+    const el = e.target as HTMLInputElement, files = [...(el.files ?? [])];
+    el.value = "";
+    if (!files.length || currentThread === null || document.getElementById("typing")) return;
+    if (files.length > 3) toast("I'll read the first 3", 2200);
+    try {
+      const images = await Promise.all(files.slice(0, 3).map(shrink));
+      const text = input.value.trim();
+      input.value = ""; autosize();
+      send(text, images);
+    } catch { toast("Couldn't open that picture"); }
+  });
+
+  // ── Home screen: "Tell MeRM anything…" ──
+  $("home-bar").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const el = $("home-input") as HTMLInputElement, text = el.value.trim();
+    if (!text) return;
+    el.value = ""; el.blur();
+    await openThread("general");
+    if (currentThread === "general") send(text);
   });
 
   // ───────── 🎤 Voice to text (chat composer) ─────────
@@ -4070,16 +4143,13 @@ import Layout from "../layouts/Layout.astro";
     else if (currentThread !== null) closeThread();
   });
 
-  const input = $("composer-input") as HTMLTextAreaElement;
-  const autosize = () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; };
-  input.addEventListener("input", autosize);
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $<HTMLFormElement>("composer").requestSubmit(); }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (sendTo === "person") $("sg-send").click(); else $<HTMLFormElement>("composer").requestSubmit(); }
   });
   $("composer").addEventListener("submit", (e) => {
     e.preventDefault();
     const text = input.value.trim();
-    if (!text || currentThread === null) return;
+    if (!text || currentThread === null || sendTo === "person") return;
     input.value = ""; autosize();
     send(text);
   });
@@ -4095,7 +4165,7 @@ import Layout from "../layouts/Layout.astro";
     { el: () => $("orbit"), title: "Colours show who's due", text: "The outer ring shows if a catch-up is due: green = on track (Mom), yellow = due (Sam), orange = late (Alex), red = very late (Jordan). The inner colour is their group. Drag the circle to spin it and MeRM picks someone to reach out to." },
     { el: () => $("gfilter"), title: "Your groups", text: "Family, Inner circle and Friends to start — rename them or add more any time. Tap a group to filter your circle.", tap: "Tap a group", done: () => tutTapped },
     { el: () => document.querySelector('#orbit [data-thread="general"]'), title: "Talk to MeRM", text: "This is your chat with MeRM. Tap “Me” to open it.", tap: "Tap Me", done: () => isOpen("chat") },
-    { el: () => $("composer"), title: "Just tell it the news", text: "Type or speak updates like “Sam got a new job and moves in May.” MeRM saves notes, birthdays and reminders, and checks in with you later. In each person's own chat, a green box suggests a text to send them." },
+    { el: () => $("composer"), title: "Just tell it the news", text: "Talk like you would to a friend: “Sam got a new job and moves in May.” You can speak it, or send a screenshot of your texts. MeRM remembers what matters. In a person's chat, tap the name on the left to text them instead." },
     { el: () => $("chat-back"), title: "Back to your circle", text: "Tap back to return home.", tap: "Tap back", done: () => !isOpen("chat") },
     { el: () => $("settings-btn"), title: "Make it yours", text: "Settings is where you set your free time, so check-ins arrive when you're actually free.", tap: "Tap Settings", done: () => isOpen("settings") },
     { el: () => $("settings-done"), title: "Look around any time", text: "About you, check-ins, groups, alerts and more live here. Tap Done for now.", tap: "Tap Done", done: () => !isOpen("settings") },

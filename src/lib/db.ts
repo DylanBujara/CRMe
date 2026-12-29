@@ -29,6 +29,8 @@ export interface Contact {
   emoji: string; // optional emoji shown instead of initials ('' = initials) — migration 0008
   city: string; // where they live ('' = unknown) — migration 0009
   created_at: string;
+  with_until?: string | null; // the user is physically with them right now, until this date (see `together`)
+  about?: string; // what MeRM has learned about them, as text for the AI (withAbout in summaries.ts)
 }
 
 export interface Note {
@@ -37,6 +39,7 @@ export interface Note {
   kind: string;
   content: string;
   event_date: string | null;
+  in_person?: number | null; // 1 = a plan to physically see them
   created_at: string;
 }
 
@@ -47,19 +50,61 @@ export interface Message {
   content: string;
   is_read: number;
   created_at: string;
+  kind?: string; // "checkin" | "reminder" | "draft:<contactId>" (a text MeRM wrote for you to send) | ""
 }
 
 export const db = () => env.DB;
 
 // Every query below is limited to the signed-in account (uid()). Never query these tables without it.
 
+// ───────── Time spent together ("I'm spending the week with Lenny") ─────────
+// Kept per person as the setting `together:<contactId>` = [{start, end, what}] (dates, inclusive). While you're with
+// someone they count as in touch every day, and MeRM never suggests texting them or asks how they're doing.
+export interface Together { start: string; end: string; what: string }
+const parseTogether = (raw: string | null | undefined): Together[] => {
+  try { const v = JSON.parse(raw ?? "[]"); return Array.isArray(v) ? v.filter((t) => isoDate(t?.start) && isoDate(t?.end)) : []; } catch { return []; }
+};
+export async function getTogether(contactId: number): Promise<Together[]> {
+  return parseTogether(await getSetting(`together:${contactId}`));
+}
+/** Saves a stay/visit. One that overlaps an earlier entry replaces it (plans changed, came home early…). */
+export async function addTogether(contactId: number, t: Together) {
+  const cutoff = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10);
+  const kept = (await getTogether(contactId)).filter((x) => x.end >= cutoff && (x.end < t.start || x.start > t.end));
+  await setSetting(`together:${contactId}`, JSON.stringify([...kept, t].sort((a, b) => a.start.localeCompare(b.start)).slice(-10)));
+}
+/** Adds `with_until` and counts days spent together as being in touch. */
+function applyTogether(c: Contact, periods: Together[], today: string): Contact {
+  let last = c.last_contacted_at, until: string | null = null;
+  for (const t of periods) {
+    if (t.start > today) continue;
+    if (t.end >= today) until = t.end;
+    let day = `${t.end < today ? t.end : today}T00:00:00.000Z`;
+    const now = new Date().toISOString();
+    if (day > now) day = now; // ahead of UTC (e.g. Australia)
+    if (!last || last < day) last = day;
+  }
+  return { ...c, last_contacted_at: last, with_until: until };
+}
+/** Today where the user is (their saved time zone). */
+export async function localToday(now = new Date()): Promise<string> {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: (await getSetting("timezone")) || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  } catch { return now.toISOString().slice(0, 10); }
+}
+
 export async function listContacts(): Promise<Contact[]> {
-  const { results } = await db().prepare("SELECT * FROM contacts WHERE user_id = ? ORDER BY name COLLATE NOCASE").bind(uid()).all<Contact>();
-  return results;
+  const [{ results }, together, today] = await Promise.all([
+    db().prepare("SELECT * FROM contacts WHERE user_id = ? ORDER BY name COLLATE NOCASE").bind(uid()).all<Contact>(),
+    getSettingsByPrefix("together:"),
+    localToday(),
+  ]);
+  return results.map((c) => applyTogether(c, parseTogether(together.get(`together:${c.id}`)), today));
 }
 
 export async function getContact(id: number): Promise<Contact | null> {
-  return db().prepare("SELECT * FROM contacts WHERE id = ? AND user_id = ?").bind(id, uid()).first<Contact>();
+  const c = await db().prepare("SELECT * FROM contacts WHERE id = ? AND user_id = ?").bind(id, uid()).first<Contact>();
+  return c && applyTogether(c, await getTogether(id), await localToday());
 }
 
 export async function findContactByName(name: string): Promise<Contact | null> {
@@ -246,6 +291,8 @@ export async function updateContact(id: number, fields: Partial<Omit<Contact, "i
 export async function deleteContact(id: number) {
   // D1 foreign keys are enforced, so notes/messages cascade.
   await db().prepare("DELETE FROM contacts WHERE id = ? AND user_id = ?").bind(id, uid()).run();
+  await deleteSetting(`together:${id}`);
+  await deleteSetting(`summary:${id}`);
 }
 
 export async function listNotes(contactId: number, limit = 50): Promise<Note[]> {
@@ -289,15 +336,18 @@ export async function setInPerson(yes: number[], no: number[]) {
 export async function datedNotes(fromIso: string, toIso: string) {
   const { results } = await db()
     .prepare(
-      `SELECT n.id, n.contact_id, n.kind, n.content, n.event_date, c.name FROM notes n JOIN contacts c ON c.id = n.contact_id
+      `SELECT n.id, n.contact_id, n.kind, n.content, n.event_date, n.in_person, c.name FROM notes n JOIN contacts c ON c.id = n.contact_id
        WHERE n.user_id = ? AND ${REAL_DATE} AND n.event_date BETWEEN ? AND ? ORDER BY n.event_date, n.id`,
     )
     .bind(uid(), fromIso, toIso)
-    .all<{ id: number; contact_id: number; kind: string; content: string; event_date: string; name: string }>();
+    .all<{ id: number; contact_id: number; kind: string; content: string; event_date: string; in_person: number | null; name: string }>();
   return results;
 }
 
 export async function deleteNote(id: number) {
+  // What MeRM "knows" about them is built from the notes, so have it rewritten without this one
+  const n = await db().prepare("SELECT contact_id FROM notes WHERE id = ? AND user_id = ?").bind(id, uid()).first<{ contact_id: number }>();
+  if (n) await deleteSetting(`summary:${n.contact_id}`);
   await db().prepare("DELETE FROM notes WHERE id = ? AND user_id = ?").bind(id, uid()).run();
 }
 

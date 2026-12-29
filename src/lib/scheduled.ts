@@ -34,12 +34,14 @@ async function timeSensitive(today: string, tomorrow: string, now: Date): Promis
     items.push(`Reminder: ${r.content.replace(/[.!]+$/, "")}`);
     await addMessage(r.contact_id, "assistant", `⏰ Reminder: ${r.content.replace(/[.!]+$/, "")} — today.`, false, "reminder");
   }
-  for (const c of await listContacts()) {
+  const people = await listContacts();
+  const withYou = new Set(people.filter((c) => c.with_until).map((c) => c.id));
+  for (const c of people) {
     const d = daysUntilBirthday(c.birthday, now);
     if (d === 0) items.push(`It's ${first(c)}'s birthday today`);
     else if (d === 1) items.push(`${first(c)}'s birthday is tomorrow`);
   }
-  for (const r of dated.filter((r) => r.kind !== "reminder")) {
+  for (const r of dated.filter((r) => r.kind !== "reminder" && !withYou.has(r.contact_id))) {
     items.push(`${r.name.split(/\s+/)[0]}: ${r.content.replace(/[.!]+$/, "")} — ${r.event_date === today ? "today" : "tomorrow"}`);
   }
   return items;
@@ -118,7 +120,7 @@ async function runForAccount(now: Date) {
     await setSetting(key, date);
     if (!hasDevices) continue;
     const who = (await listContacts())
-      .filter((c) => c.follow_up_goal && c.phone && (staleness(c, c.follow_up_goal, now) ?? 0) >= 1)
+      .filter((c) => !c.with_until && c.follow_up_goal && c.phone && (staleness(c, c.follow_up_goal, now) ?? 0) >= 1)
       .map((c) => ({ c, late: (daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0) / c.follow_up_goal! }))
       .sort((a, b) => b.late - a.late)[0]?.c;
     if (!who) continue;

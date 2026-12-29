@@ -4,6 +4,7 @@
  */
 import { type Contact, daysSince, goalOf, listNotes } from "./db";
 import { hasAI, writePushLine } from "./ai";
+import { withAbout } from "./summaries";
 
 /** Removes emoji (and the invisible joiners/variation marks around them) and tidies spaces. */
 export const noEmoji = (s: string) =>
@@ -19,7 +20,7 @@ export async function reachOutPush(c: Contact, now = new Date()): Promise<{ titl
   if (hasAI()) {
     try {
       const notes = await listNotes(c.id, 8);
-      const { action, hook } = await writePushLine(c, notes, days, goal);
+      const { action, hook } = await writePushLine(await withAbout(c), notes, days, goal);
       const title = noEmoji(action), body = noEmoji(hook);
       if (title && body) return { title, body };
     } catch (err) {

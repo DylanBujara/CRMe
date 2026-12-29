@@ -44,6 +44,11 @@ export function dayLabel(date: string, today: string) {
 
 /** A low-key way to hang out that fits their interests. */
 export function activityFor(c: Contact, notes: Note[]): string {
+  // What they can't do right now: recent notes about an injury / pregnancy / not drinking rule those ideas out
+  const recent = notes.filter((n) => Date.now() - Date.parse(n.created_at) < 180 * 86_400_000).map((n) => n.content).join("\n");
+  const all = notes.map((n) => n.content).join("\n");
+  const hurt = /\b(injur\w*|surgery|operation|torn|tore|acl|broke(n)? (his|her|their|a|an)\b|sprain\w*|fractur\w*|concussion|crutches|(bad|sore|wrecked|busted) (knee|back|hip|shoulder|ankle)|pregnant|in hospital|chemo\w*)/i.test(recent);
+  const dry = /\b(sober|(doesn'?t|does not|not|quit|stopped|no longer|gave up) drink(ing|s)?|quit alcohol|non-?drinker|pregnant|dry january|in recovery)\b/i.test(all);
   const t = `${c.interests} ${notes.slice(0, 10).map((n) => n.content).join(" ")}`.toLowerCase();
   const pick: [RegExp, string][] = [
     [/\bgolf/, "a round of golf"], [/\b(hik(e|ing)|trail)/, "a hike"], [/\b(run(ning)?|marathon|5k|10k)\b/, "a run"],
@@ -54,8 +59,9 @@ export function activityFor(c: Contact, notes: Note[]): string {
     [/\b(fish(ing)?)/, "some fishing"], [/\b(ski(ing)?|snowboard)/, "a ski day"], [/\b(tennis|pickleball|padel)/, "a game of pickleball"],
     [/\b(hockey|nhl|basketball|nba|football|nfl|baseball|mlb|soccer|ufc|mma|sports)/, "a beer at a sports bar"],
   ];
-  for (const [re, what] of pick) if (re.test(t)) return what;
-  return /\b(mom|dad|mother|father|grand(ma|pa|mother|father)|aunt|uncle|parent)/i.test(c.relationship) ? "a coffee" : "a beer or a coffee";
+  const active = /golf|hike|run$|workout|climbing|fishing|ski|pickleball/, booze = /beer|wine/;
+  for (const [re, what] of pick) if (re.test(t) && !(hurt && active.test(what)) && !(dry && booze.test(what))) return what;
+  return dry || /\b(mom|dad|mother|father|grand(ma|pa|mother|father)|aunt|uncle|parent)/i.test(c.relationship) ? "a coffee" : "a beer or a coffee";
 }
 
 /**
