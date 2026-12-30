@@ -2,7 +2,7 @@
  * "Ring almost closed" push (Settings → Rings → "Remind me when a ring is almost closed"; sent by scheduled.ts).
  * One short line, no emoji, naming the person who would close it.
  */
-import { getSetting, listContacts, staleness } from "./db";
+import { type Contact, daysSince, getSetting, justInTouch, listContacts } from "./db";
 import { noEmoji, reachOutPush } from "./pushtext";
 import { ringStatus } from "./rings";
 
@@ -20,9 +20,11 @@ export async function ringNudge(now: Date): Promise<{ key: string; title: string
     .sort((a, b) => a.left / a.r.target - b.left / b.r.target)[0];
   if (!ring) return null;
   const { r, left } = ring;
+  // Only someone it's really time for: at least halfway to their follow-up goal, never someone you just talked to
+  const late = (c: Contact) => (daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0) / (c.follow_up_goal || 30);
   const who = (await listContacts())
-    .filter((c) => !c.with_until && !c.no_checkins && !r.people.includes(c.id) && (r.kind === "any" || r.kind === "meet" || !!c.phone))
-    .sort((a, b) => (staleness(b, b.follow_up_goal, now) ?? -1) - (staleness(a, a.follow_up_goal, now) ?? -1))[0];
+    .filter((c) => !c.with_until && !c.no_checkins && !justInTouch(c, now) && late(c) >= 0.5 && !r.people.includes(c.id) && (r.kind === "any" || r.kind === "meet" || !!c.phone))
+    .sort((a, b) => late(b) - late(a))[0];
   if (!who) return null;
   const first = who.name.split(/\s+/)[0];
   const title = `${left === 1 ? "One more person" : `${left} more people`} ${left === 1 ? "closes" : "close"} your ${RING_ADJ[r.period]} ring`;

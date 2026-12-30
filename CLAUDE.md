@@ -43,6 +43,11 @@ give the owner more work?" If yes, don't. In particular:
 - **Home bar** `#home-bar` "Tell MeRM anything…" → general MeRM chat; notes go to the right people.
 - **Check-ins are tips with a reason, never "any news about X?"** (nudges.ts `writeNudge` → {message, draft}; no question marks).
   Only: birthday, their event just happened / is coming, a real plan, or past their follow-up goal.
+- **Nothing out of date, nobody you just talked to** (owner, Dec 2026): `src/lib/fresh.ts` `current()` drops notes about events that are over
+  (dated: 5 days after; no date: 12 days after you mentioned it) from pushes, check-ins, suggested texts and the list one-liner, and
+  `isStale(line)` rejects AI lines that bring them up anyway. Summaries are rewritten the day something ends (`until`). In the last 2 days
+  in touch (`justInTouch`) → no check-in or ring push. The daily check-ins push uses the check-in's own words (`checkinPush`), ONLY for unread
+  `kind = 'checkin'` messages newer than your last contact with that person.
 - Automatic AI = Claude if its key is set, else free gpt-oss (reasons before answering), falling back to Llama.
 - Not possible for a web app: reading or silently sending the owner's iMessages/SMS. Don't promise it.
 

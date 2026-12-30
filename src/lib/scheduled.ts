@@ -16,7 +16,7 @@ import { testWebSearch } from "./happenings";
 import { type AiEngine, testEngine } from "./ai";
 import { availabilityOn, checkinMinute, driveMinutes, getPrefs, localNow } from "./prefs";
 import { countSubscriptions, sendToAll } from "./webpush";
-import { noEmoji, reachOutPush } from "./pushtext";
+import { checkinPush, noEmoji, reachOutPush } from "./pushtext";
 import { ringNudge } from "./ringpush";
 import { asUser, type User } from "./user";
 import { db } from "./db";
@@ -162,12 +162,21 @@ async function runForAccount(now: Date) {
   await setSetting("last_push_at", now.toISOString());
   if (!unread.length) return;
 
-  // ONE person, short with a hook ("Call Pat" / "It's been a while…"), never "4 check-ins" or emoji (owner, Dec 2026)
-  const ids = new Set(unread.map((m) => m.contact_id).filter((x): x is number => !!x));
-  const who = (await listContacts()).filter((c) => ids.has(c.id))
+  // ONE person, short with a hook, never "4 check-ins" or emoji (owner, Dec 2026). Only a real check-in counts (not a
+  // chat reply you haven't opened), and only if you haven't been in touch with them since.
+  const people = new Map((await listContacts()).map((c) => [c.id, c]));
+  const waiting = unread.filter((m) => m.kind === "checkin").reverse().flatMap((m) => {
+    const c = m.contact_id ? people.get(m.contact_id) : undefined;
+    return c && !c.with_until && !c.no_checkins && (!c.last_contacted_at || c.last_contacted_at < m.created_at) ? [{ c, m }] : [];
+  });
+  // Posted today (most important first) → say exactly that. Left from an earlier day → what it says may be out of date, so
+  // only if they're past their follow-up goal, with a fresh line.
+  const fresh = waiting.find(({ m }) => localNow(prefs.timezone, new Date(m.created_at)).date === date);
+  const overdue = waiting.map(({ c }) => c).filter((c) => (staleness(c, c.follow_up_goal, now) ?? 0) >= 1)
     .sort((a, b) => (staleness(b, b.follow_up_goal, now) ?? 0) - (staleness(a, a.follow_up_goal, now) ?? 0))[0];
-  const { title, body } = who ? await reachOutPush(who, now) : { title: "MeRM", body: noEmoji(unread[0].content).slice(0, 120) };
-  const result = await sendToAll({ title, body, url: "/", tag: `checkins-${date}` });
+  const push = fresh ? checkinPush(fresh.c, fresh.m.content) : overdue ? await reachOutPush(overdue, now) : null;
+  if (!push) return;
+  const result = await sendToAll({ ...push, url: "/", tag: `checkins-${date}` });
   console.log("Check-ins push", { unread: unread.length, ...result });
 }
 

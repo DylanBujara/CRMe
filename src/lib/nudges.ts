@@ -6,6 +6,7 @@ import {
   datedNotes,
   getSettingsByPrefix,
   goalOf,
+  justInTouch,
   contactGroupMap,
   listGroups,
   daysSince,
@@ -19,9 +20,10 @@ import {
 } from "./db";
 import { hasAI, writeNudge } from "./ai";
 import { learnWritingStyle } from "./suggest";
+import { current } from "./fresh";
 import { withAbout } from "./summaries";
 import { sendToAll } from "./webpush";
-import { reachOutPush } from "./pushtext";
+import { checkinPush } from "./pushtext";
 import { availabilityOn, getPrefs, localNow, type Prefs } from "./prefs";
 import { planIdea, type PlanIdea } from "./plans";
 
@@ -120,6 +122,8 @@ async function pickPeople(
       if (lastAsked) continue; // already asked about them this week — don't repeat the birthday reminder
       const day = new Date(Date.parse(`${today}T12:00:00Z`) + bday * 86_400_000).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
       scored.push({ contact: c, score: 1000 - bday, kind: "birthday", reason: bday === 0 ? "birthday is TODAY" : bday === 1 ? "birthday tomorrow" : `birthday in ${bday} days (${day}) — suggest planning a message or gift` });
+    } else if (justInTouch(c, now)) {
+      continue; // you just talked: nothing to follow up on (heads-ups for today/tomorrow still come separately)
     } else if (past) {
       const w = when(past.event_date, today);
       scored.push({ contact: c, score: 900, kind: "after", noteId: past.id, event: { content: past.content, when: w },
@@ -197,15 +201,21 @@ async function createCheckins(picked: Chosen[], groups: Group[], memberships: Ma
   const style = picked.length && hasAI() ? await learnWritingStyle() : undefined;
   for (const p of picked) {
     const ids = memberships.get(p.contact.id) ?? [];
-    const notes = await listNotes(p.contact.id, 15);
+    // Only what still matters today, plus the event this check-in is about
+    const all = await listNotes(p.contact.id, 40);
+    const live = current(await withAbout(p.contact), all, today);
+    const notes = all.filter((n) => live.notes.includes(n) || n.id === p.noteId).slice(0, 15);
     let message = "", draft = "";
     if (hasAI()) {
       try {
-        const input = { contact: await withAbout(p.contact), notes, style, reason: p.reason, groups: groups.filter((g) => ids.includes(g.id)).map((g) => g.name), cadence: goalOf(p.contact) };
+        const input = { contact: live.c, notes, style, reason: p.reason, groups: groups.filter((g) => ids.includes(g.id)).map((g) => g.name), cadence: goalOf(p.contact) };
         // Two tries: the quality gate in writeNudge rejects vague or nameless messages
         for (let i = 0; i < 2 && !message; i++) {
           try {
-            ({ message, draft } = await writeNudge(input, today));
+            const w = await writeNudge(input, today);
+            // Never bring up something that's over, unless this check-in is about an event (then its date was checked)
+            if (!p.event && (live.isStale(w.message) || live.isStale(w.draft))) throw new Error(`Brings up something that's over: ${w.message}`);
+            ({ message, draft } = w);
           } catch (err) {
             console.error("AI check-in rejected/failed", err);
           }
@@ -263,7 +273,7 @@ export async function sendSampleCheckin() {
     picked = [{ contact: c, score: 0, kind: "regular", reason: `no update logged in ${daysSince(c.last_contacted_at ?? c.created_at) ?? 0} days` }];
   }
   const [made] = await createCheckins(picked, groups, memberships, today);
-  const push = await reachOutPush(made.contact);
+  const push = checkinPush(made.contact, made.message);
   const result = await sendToAll({ ...push, url: "/", tag: `sample-${Date.now()}` });
   return { ...result, name: made.contact.name, message: made.message };
 }

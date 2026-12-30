@@ -491,6 +491,9 @@ export function daysSince(iso: string | null, now = new Date()): number | null {
  * 0 = green (on time), 1 = yellow (due), 2 = orange (1½× the goal), 3 = red (2× the goal or more).
  * null = no goal picked yet (they wait at the side of the circle). E.g. every 3 days, 5 days since → orange.
  */
+/** In touch today or yesterday → never nudge about them (owner: "at 0 days, why did it push a follow up?"). */
+export const justInTouch = (c: Contact, now = new Date()) => !!c.last_contacted_at && (daysSince(c.last_contacted_at, now) ?? 0) < 2;
+
 export function staleness(c: Contact, goal: number | null, now = new Date()): number | null {
   if (!goal || c.no_checkins) return null;
   const since = daysSince(c.last_contacted_at ?? c.created_at, now) ?? 0;
@@ -504,13 +507,13 @@ export function staleness(c: Contact, goal: number | null, now = new Date()): nu
 export async function unreadBotMessagesSince(sinceIso: string) {
   const { results } = await db()
     .prepare(
-      `SELECT m.id, m.contact_id, m.content, m.created_at, c.name
+      `SELECT m.id, m.contact_id, m.content, m.kind, m.created_at, c.name
        FROM messages m LEFT JOIN contacts c ON c.id = m.contact_id
        WHERE m.user_id = ? AND m.role = 'assistant' AND m.is_read = 0 AND m.created_at > ?
        ORDER BY m.id DESC`,
     )
     .bind(uid(), sinceIso)
-    .all<{ id: number; contact_id: number | null; content: string; created_at: string; name: string | null }>();
+    .all<{ id: number; contact_id: number | null; content: string; kind: string | null; created_at: string; name: string | null }>();
   return results;
 }
 

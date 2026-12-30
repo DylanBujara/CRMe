@@ -1,4 +1,5 @@
 import { type Contact, getSetting, getSettingsByPrefix, latestNoteIds, listContacts, listNotes, setSetting } from "./db";
+import { current, nextChange } from "./fresh";
 import { ABOUT_TOPICS, type About, hasAI, writeProfile } from "./ai";
 
 /**
@@ -6,10 +7,11 @@ import { ABOUT_TOPICS, type About, hasAI, writeProfile } from "./ai";
  *  - `text`  = the one-line "what's going on" for the conversation list
  *  - `about` = a living profile by topic (hobbies, health & fitness, food, people, work…), shown on their card and given
  *              to the AI for every reply, suggested text, check-in and plan.
- * Cached in `user_settings` as `summary:<id>` = { v, sig: newest note id, text, about }. Rewritten when there's a new note.
+ * Cached in `user_settings` as `summary:<id>` = { v, sig: newest note id, text, about }. Rewritten when there's a new note, and on the day
+ * something in it is over (`until`), so "Heading to a wedding" doesn't stay there for weeks.
  */
-const VERSION = 2; // 2 = with the profile; older entries are rewritten once
-interface Entry { v?: number; sig: number; text: string; about?: About | null; retry?: string }
+const VERSION = 3; // 3 = events that are over drop out; older entries are rewritten once
+interface Entry { v?: number; sig: number; text: string; about?: About | null; retry?: string; until?: string | null }
 
 const parse = (raw: string | null | undefined): Entry | null => {
   try { return raw ? (JSON.parse(raw) as Entry) : null; } catch { return null; }
@@ -24,7 +26,7 @@ export async function cachedSummaries(): Promise<{ text: Map<number, string>; st
     const e = parse(cache.get(`summary:${contactId}`));
     if (e?.text) text.set(contactId, e.text);
     // `retry` = the AI failed last time; try again another day instead of on every open
-    if (!e || e.v !== VERSION || e.sig !== noteId || (e.retry && e.retry < today())) stale.add(contactId);
+    if (!e || e.v !== VERSION || e.sig !== noteId || (e.until && e.until <= today()) || (e.retry && e.retry < today())) stale.add(contactId);
   }
   return { text, stale };
 }
@@ -57,18 +59,19 @@ export async function refreshSummaries(limit = 4): Promise<{ updated: number; re
     const c = contacts.get(id)!;
     const notes = await listNotes(id, 80);
     const old = parse(await getSetting(`summary:${id}`));
-    const entry: Entry = { v: VERSION, sig: Math.max(0, ...notes.map((n) => n.id)), text: "", about: old?.about ?? null };
+    const entry: Entry = { v: VERSION, sig: Math.max(0, ...notes.map((n) => n.id)), text: "", about: old?.about ?? null, until: nextChange(notes, today()) };
+    const live = current(c, notes, today());
     if (hasAI()) {
       try {
         const p = await writeProfile(c, notes);
-        entry.text = p.summary;
+        entry.text = p.summary.split(" · ").filter((part) => !live.isStale(part)).join(" · ");
         entry.about = p.about;
       } catch (err) {
         console.error("Profile failed", err);
         entry.retry = today();
       }
     }
-    if (!entry.text) entry.text = simpleSummary(notes);
+    if (!entry.text) entry.text = simpleSummary(live.notes);
     await setSetting(`summary:${id}`, JSON.stringify(entry));
     updated++;
   }

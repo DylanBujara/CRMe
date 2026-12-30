@@ -1,3 +1,4 @@
+import { current } from "./fresh";
 import { uid } from "./user";
 import {
   type Contact,
@@ -82,11 +83,12 @@ export async function getIdea(c: Contact): Promise<PlanIdea | null> {
  * (a new note or update about them, the owner's writing style shifts, or 3 days pass).
  */
 export async function getSuggestions(c: Contact, fresh = false): Promise<{ texts: string[]; idea: PlanIdea | null }> {
-  const [notes, style, prefs] = await Promise.all([listNotes(c.id, 20), learnWritingStyle(), getPrefs()]);
+  const [notes, style, prefs] = await Promise.all([listNotes(c.id, 40), learnWritingStyle(), getPrefs()]);
   const today = localNow(prefs.timezone).date;
+  const live = current(await withAbout(c), notes, today); // no texts about things that are over
   const idea = await planIdea(await withAbout(c), notes, prefs, today).catch((err) => { console.error("planIdea failed", err); return null; });
   const schedule = [prefs.week_availability, prefs.week_free, prefs.chat_start, prefs.chat_end, prefs.drive_am_on, prefs.drive_pm_on].join(",");
-  const sig = `${notes[0]?.id ?? 0}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|${c.interests}|${c.city}|${c.with_until ?? ""}|${prefs.home_city}|style${style.version}|${schedule}|${idea?.key ?? ""}`;
+  const sig = `${notes[0]?.id ?? 0}|${live.notes.length}|${c.last_contacted_at ?? ""}|${c.birthday ?? ""}|${c.interests}|${c.city}|${c.with_until ?? ""}|${prefs.home_city}|style${style.version}|${schedule}|${idea?.key ?? ""}`;
   const key = `suggest:${c.id}`;
   if (!fresh) {
     try {
@@ -99,18 +101,19 @@ export async function getSuggestions(c: Contact, fresh = false): Promise<{ texts
     try {
       const [groups, ids] = await Promise.all([listGroups(), getContactGroupIds(c.id)]);
       texts = await writeTextSuggestions(
-        await withAbout(c),
-        notes,
+        live.c,
+        live.notes,
         groups.filter((g) => ids.includes(g.id)).map((g) => g.name),
         goalOf(c),
         { ...style, availability: describeAvailability(prefs, today) },
         idea?.context,
       );
+      texts = texts.filter((t) => idea?.kind.startsWith("visit") || idea?.kind === "game" || !live.isStale(t));
     } catch (err) {
       console.error("Text suggestions failed, using templates", err);
     }
   }
-  if (!texts.length) texts = templates(c, notes, style, idea);
+  if (!texts.length) texts = templates(c, live.notes, style, idea);
   await setSetting(key, JSON.stringify({ sig, at: Date.now(), texts }));
   return { texts, idea };
 }

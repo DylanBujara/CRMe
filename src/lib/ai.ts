@@ -1,3 +1,4 @@
+import { overOn } from "./fresh";
 import Anthropic from "@anthropic-ai/sdk";
 import { env } from "cloudflare:workers";
 import {
@@ -79,6 +80,7 @@ const AI_TIMEOUT_MS = 30_000, FALLBACK_TIMEOUT_MS = 25_000;
 export function describeContact(c: Contact, notes: Note[], groups: string[] = [], cadence: number = DEFAULT_CADENCE_DAYS, maxNotes = 25): string {
   const bday = daysUntilBirthday(c.birthday);
   const since = daysSince(c.last_contacted_at);
+  const today = new Date().toISOString().slice(0, 10);
   const lines = [
     `### ${c.name} (${[groups.join(", ") || "no group", c.relationship].filter(Boolean).join(", ")})`,
     c.birthday ? `Birthday: ${c.birthday}${bday !== null ? ` (in ${bday} days)` : ""}` : "Birthday: unknown",
@@ -92,7 +94,8 @@ export function describeContact(c: Contact, notes: Note[], groups: string[] = []
   if (notes.length) {
     lines.push("Notes (newest first):");
     for (const n of notes.slice(0, maxNotes)) {
-      lines.push(`- [${n.created_at.slice(0, 10)}] (${n.kind}${isoDate(n.event_date) ? `, for ${n.event_date}` : ""}) ${n.content}`);
+      const over = overOn(n, 0);
+      lines.push(`- [${n.created_at.slice(0, 10)}] (${n.kind}${isoDate(n.event_date) ? `, for ${n.event_date}` : ""}${over && over <= today ? ", ALREADY OVER" : ""}) ${n.content}`);
     }
   }
   return lines.filter(Boolean).join("\n");
@@ -520,15 +523,15 @@ const PUSH_SCHEMA = {
  * A phone notification nudging the owner to reach out to ONE person: a short action ("Call Pat", "Check in on Dad")
  * + a one-line hook. No emoji (owner: "cheap looking"). Throws if the AI's answer isn't usable.
  */
-export async function writePushLine(c: Contact, notes: Note[], days: number, goal: number): Promise<{ action: string; hook: string }> {
+export async function writePushLine(c: Contact, notes: Note[], days: number, goal: number, today: string): Promise<{ action: string; hook: string }> {
   const first = c.name.split(/\s+/)[0];
-  const system = `Write a phone notification that nudges the user to reach out to ${first}${c.relationship ? ` (their ${c.relationship})` : ""}.
+  const system = `Write a phone notification that nudges the user to reach out to ${first}${c.relationship ? ` (their ${c.relationship})` : ""}. Today is ${today}.
 It's been ${days} days since they were in touch (their goal: every ${goal} days).
 - action: 2-4 words, an imperative naming ${first}: "Call ${first}", "Text ${first}" or "Check in on ${first}".
-- hook: max 12 words, ONE short reason to reach out right now, warm and specific — use the newest note if there is one
+- hook: max 12 words, ONE short reason to reach out right now, warm and specific — use the newest note if it still matters today
   (e.g. "Ask how the job interview went.", "The move was last week, see how it's going."), else something like
   "It's been a while, they'd love to hear from you."
-- Plain text: NO emoji, no hashtags, no quotes, no exclamation-mark spam. Never invent facts that aren't in the notes.`;
+- Plain text: NO emoji, no hashtags, no quotes, no exclamation-mark spam. Never invent facts that aren't in the notes, and never bring up something that's already over.`;
   const r = await askJSON<{ action: string; hook: string }>(system, [{ role: "user", content: describeContact(c, notes, [], goal) }], PUSH_SCHEMA);
   const action = String(r?.action ?? "").trim(), hook = String(r?.hook ?? "").trim();
   if (!action || !hook || !action.toLowerCase().includes(first.toLowerCase()) || action.length > 40 || hook.length > 110) throw new Error("Unusable push line");
@@ -624,7 +627,8 @@ export async function writeProfile(c: Contact, notes: Note[]): Promise<{ summary
   const first = c.name.split(/\s+/)[0];
   const system = `Today is ${today}. From the notes the user has about ${c.name}, write what a good friend would know about them.
 Use ONLY facts in the notes and their details. If newer notes contradict older ones, the newest wins (an old injury may
-have healed, a job may have changed). Leave a field "" when nothing is known — never guess, never write "unknown".
+have healed, a job may have changed). Notes marked ALREADY OVER are in the past: keep what they say about who the person is,
+but never list them as going on or coming up. Leave a field "" when nothing is known — never guess, never write "unknown".
 
 summary: what's going on in their life right now, for a contact-list line. 2-3 short fragments separated by " · " (no full
 sentences, don't start with their name), most important and most recent first, max 70 characters.
