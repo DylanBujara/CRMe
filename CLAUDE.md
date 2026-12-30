@@ -100,7 +100,7 @@ give the owner more work?" If yes, don't. In particular:
 - **Rings** (owner, Dec 2026 — gamify connecting, like activity rings): up to 3 coloured goal rings drawn AROUND the
   circle (`ringsSVG` in the "Rings" script section of index.astro; the orbit viewBox widens to -44 488 when there are
   rings so "Me" stays centred). Each ring = pref `rings` (JSON `[{period: day|week|month|year, target, kind:
-  any|call|text|meet}]`, `cleanRings` in prefs.ts, default "5 people a week") and counts DIFFERENT people reached in
+  any|call|text|meet, color?: "#rrggbb"}]`, colour picked per ring in Settings → Rings, `ringColor`, `cleanRings` in prefs.ts, default "5 people a week") and counts DIFFERENT people reached in
   the current period in the owner's time zone (weeks Mon–Sun) from table `connections` (migration 0012: user_id,
   contact_id, kind call|text|catchup|meet). Logged by `logConnection` (rings.ts, same person+kind within 10 min = once):
   tapping any 📞/💬 tel:/sms: link (document click listener → POST reached-out `{kind}`), Send in the green box, the

@@ -115,7 +115,7 @@ export function validate(patch: Record<string, unknown>): Partial<Prefs> {
 
 export type RingPeriod = "day" | "week" | "month" | "year";
 export type RingKind = "any" | "call" | "text" | "meet";
-export interface Ring { period: RingPeriod; target: number; kind: RingKind }
+export interface Ring { period: RingPeriod; target: number; kind: RingKind; color?: string }
 const RING_MAX: Record<RingPeriod, number> = { day: 20, week: 50, month: 150, year: 1000 };
 
 /** Valid ring goals from untrusted input (JSON text or a list), max 3; null if it isn't a list. [] = rings off. */
@@ -128,7 +128,8 @@ export function cleanRings(v: unknown): Ring[] | null {
     if (!r || !["day", "week", "month", "year"].includes(r.period)) continue;
     const kind = ["any", "call", "text", "meet"].includes(r.kind) ? r.kind : "any";
     const target = int(r.target, 1, RING_MAX[r.period as RingPeriod]);
-    if (target) out.push({ period: r.period, target, kind });
+    const color = typeof r.color === "string" && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color.toLowerCase() : undefined;
+    if (target) out.push({ period: r.period, target, kind, ...(color && { color }) });
   }
   return out.slice(0, 3);
 }

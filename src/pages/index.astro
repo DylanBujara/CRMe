@@ -957,6 +957,12 @@ import Layout from "../layouts/Layout.astro";
   .ring-edit .re-top span { flex: 1; font-size: 15px; }
   .ring-edit .re-del { border: 0; background: none; color: var(--red, #ff3b30); font-size: 14px; padding: 4px; }
   .ring-edit .re-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; flex-wrap: wrap; }
+  .re-colors { display: grid; grid-template-columns: repeat(9, 1fr); justify-items: center; padding: 6px 0 4px; }
+  .re-colors > * { width: 26px; height: 26px; border-radius: 50%; border: 0; padding: 0; outline-offset: 3px; }
+  .re-colors button[aria-checked=true], .re-any.on { outline: 2.5px solid var(--text); }
+  .re-any { position: relative; overflow: hidden; background: conic-gradient(#ff375f, #ffd60a, #30d158, #40c8e0, #0a84ff, #bf5af2, #ff375f); }
+  .re-any.on { background: var(--rc); }
+  .re-any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .ring-edit .stepper { display: inline-flex; align-items: center; gap: 2px; background: var(--bg); border-radius: 9px; padding: 2px; }
   .ring-edit .stepper button { border: 0; background: none; color: var(--text); width: 34px; height: 30px; font-size: 20px; border-radius: 7px; }
   .ring-edit .stepper output { min-width: 34px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -1310,7 +1316,7 @@ import Layout from "../layouts/Layout.astro";
   const STALE_COLOR = ["var(--green)", "var(--yellow)", "var(--orange)", "var(--red)"];
   const staleColor = (c: Contact) => (c.staleness === null ? "var(--muted)" : STALE_COLOR[c.staleness]);
 
-  interface RingStat { period: "day" | "week" | "month" | "year"; target: number; kind: "any" | "call" | "text" | "meet"; start: string; count: number; people: number[]; daysLeft: number; streak: number; best: number }
+  interface RingStat { period: "day" | "week" | "month" | "year"; target: number; kind: "any" | "call" | "text" | "meet"; start: string; count: number; people: number[]; daysLeft: number; streak: number; best: number; color?: string }
   let state: { aiEnabled: boolean; contacts: Contact[]; threads: Thread[]; groups: Group[]; homeCity?: string; tutorialDone?: boolean; rings?: RingStat[] } = { aiEnabled: false, contacts: [], threads: [], groups: [] };
   const groupById = (id: number) => state.groups.find((g) => g.id === id);
   /** A person's colour: the group being filtered, else their first group, else grey. */
@@ -1469,7 +1475,9 @@ import Layout from "../layouts/Layout.astro";
 
   // ───────── Rings: goal rings around the circle, like activity rings (Settings → Rings, rings.ts) ─────────
   // Each ring fills as you reach DIFFERENT people this day / week / month / year. Tap a ring → #rings-dlg.
-  const RING_COLORS = ["#ff375f", "#30d158", "#40c8e0"];
+  const RING_COLORS = ["#ff375f", "#30d158", "#40c8e0"]; // until you pick your own (Settings → Rings)
+  const RING_SWATCHES = ["#ff375f", "#ff9f0a", "#ffd60a", "#30d158", "#40c8e0", "#0a84ff", "#bf5af2", "#8e8e93"];
+  const ringColor = (r: { color?: string }, i: number) => r.color ?? RING_COLORS[i % RING_COLORS.length];
   const RING_R0 = 217, RING_STEP = 9;
   const ringR = (i: number) => RING_R0 + i * RING_STEP;
   const ringPct = (r: RingStat) => Math.min(1, r.count / Math.max(1, r.target));
@@ -1486,7 +1494,7 @@ import Layout from "../layouts/Layout.astro";
   function ringsSVG() {
     const rings = state.rings ?? [];
     return rings.map((r, i) => {
-      const rad = ringR(i), len = 2 * Math.PI * rad, col = RING_COLORS[i % RING_COLORS.length];
+      const rad = ringR(i), len = 2 * Math.PI * rad, col = ringColor(r, i);
       const from = lastRingPct.get(`${i}|${ringKey(r)}`) ?? 0;
       return `<g class="ring-g${r.count >= r.target ? " closed" : ""}" data-ring="${i}" style="--rc:${col}">
         <circle class="ring-track" cx="${C}" cy="${C}" r="${rad}" stroke="${col}"/>
@@ -1528,7 +1536,7 @@ import Layout from "../layouts/Layout.astro";
     toast(all && (state.rings ?? []).length > 1 ? "🎉 All your rings are closed!" : `🎉 ${RING_ADJ[x.r.period]} ring closed: ${x.r.count} ${x.r.count === 1 ? "person" : "people"} ${RING_WHEN[x.r.period]}!`, 3200);
   }
   function miniRing(r: RingStat, i: number, size = 62) {
-    const rad = 24, len = 2 * Math.PI * rad, col = RING_COLORS[i % RING_COLORS.length];
+    const rad = 24, len = 2 * Math.PI * rad, col = ringColor(r, i);
     return `<svg width="${size}" height="${size}" viewBox="0 0 62 62" aria-hidden="true">
       <circle cx="31" cy="31" r="${rad}" fill="none" stroke="${col}" stroke-width="9" opacity=".2"/>
       <circle cx="31" cy="31" r="${rad}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)}"
@@ -1570,13 +1578,14 @@ import Layout from "../layouts/Layout.astro";
   });
 
   // Settings → Rings: up to 3 goals (period, number, what counts)
-  type RingGoal = { period: RingStat["period"]; target: number; kind: RingStat["kind"] };
-  const ringGoals = (): RingGoal[] => { try { return JSON.parse(prefs?.rings || "[]"); } catch { return []; } };
+  type RingGoal = { period: RingStat["period"]; target: number; kind: RingStat["kind"]; color?: string };
+  // Colours are pinned to their ring, so removing one never recolours the others
+  const ringGoals = (): RingGoal[] => { try { return (JSON.parse(prefs?.rings || "[]") as RingGoal[]).map((g, i) => ({ ...g, color: ringColor(g, i) })); } catch { return []; } };
   const RING_DEFAULT_TARGET = { day: 1, week: 5, month: 15, year: 100 } as const;
   function renderRingEditor() {
     const goals = ringGoals();
     $("s-rings").innerHTML = goals.map((g, i) => `
-      <div class="ring-edit" data-i="${i}" style="--rc:${RING_COLORS[i % RING_COLORS.length]}">
+      <div class="ring-edit" data-i="${i}" style="--rc:${ringColor(g, i)}">
         <div class="re-top"><i></i><span>${esc(ringGoalText(g))}</span><button type="button" class="re-del" data-act="del">Remove</button></div>
         <div class="re-row">Every
           <div class="seg" role="radiogroup" aria-label="How often">${(["day", "week", "month", "year"] as const).map((p) =>
@@ -1590,6 +1599,9 @@ import Layout from "../layouts/Layout.astro";
             <option value="text"${g.kind === "text" ? " selected" : ""}>Texts</option>
             <option value="meet"${g.kind === "meet" ? " selected" : ""}>Seeing them in person</option>
           </select></div>
+        <div class="re-colors" role="radiogroup" aria-label="Ring colour">${RING_SWATCHES.map((c) =>
+          `<button type="button" role="radio" data-act="color" data-v="${c}" style="background:${c}" aria-label="Colour ${c}" aria-checked="${c === g.color}"></button>`).join("")}
+          <label class="re-any${RING_SWATCHES.includes(g.color!) ? "" : " on"}" title="Any colour"><input type="color" data-act="anycolor" value="${g.color}" aria-label="Pick any colour" /></label></div>
       </div>`).join("");
     ($("s-add-ring") as HTMLButtonElement).hidden = goals.length >= 3;
   }
@@ -1612,14 +1624,17 @@ import Layout from "../layouts/Layout.astro";
     else if (b.dataset.act === "plus") g.target = Math.min(max, g.target + step);
     else if (b.dataset.act === "minus") g.target = Math.max(1, g.target - step);
     else if (b.dataset.act === "period" && b.dataset.v && b.dataset.v !== g.period) { g.period = b.dataset.v as RingGoal["period"]; g.target = RING_DEFAULT_TARGET[g.period]; }
+    else if (b.dataset.act === "color" && b.dataset.v) g.color = b.dataset.v;
     else return;
     saveRings(goals);
   });
   $("s-rings").addEventListener("change", (e) => {
     const sel = e.target as HTMLSelectElement;
     const card = sel.closest<HTMLElement>(".ring-edit");
-    if (sel.dataset.act !== "kind" || !card) return;
+    if (!card) return;
     const goals = ringGoals(), g = goals[Number(card.dataset.i)];
+    if (g && sel.dataset.act === "anycolor") { g.color = sel.value; saveRings(goals); return; }
+    if (sel.dataset.act !== "kind") return;
     if (g) { g.kind = sel.value as RingGoal["kind"]; saveRings(goals); }
   });
   $("s-ring_nudges").addEventListener("change", (e) => savePrefs({ ring_nudges: (e.target as HTMLInputElement).checked }));
@@ -1628,7 +1643,8 @@ import Layout from "../layouts/Layout.astro";
     if (goals.length >= 3) return;
     const used = new Set(goals.map((g) => g.period));
     const period = (["week", "month", "day", "year"] as const).find((p) => !used.has(p)) ?? "week";
-    goals.push({ period, target: RING_DEFAULT_TARGET[period], kind: "any" });
+    const color = [...RING_COLORS, ...RING_SWATCHES].find((c) => !goals.some((g) => g.color === c));
+    goals.push({ period, target: RING_DEFAULT_TARGET[period], kind: "any", color });
     saveRings(goals);
   });
 
