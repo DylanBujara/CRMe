@@ -617,8 +617,8 @@ import Layout from "../layouts/Layout.astro";
 
   .inbox { flex: 1 1 50%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border-radius: 22px 22px 0 0; padding-top: 14px; box-shadow: 0 -1px 0 var(--line); }
   .inbox-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px 8px; }
-  .inbox h2 { flex: none; max-width: 55%; margin: 0; font-size: 20px; font-weight: 700; }
-  .inbox-head .search { flex: 1; min-width: 0; margin: 0; }
+  .inbox h2 { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* always one line: a long group name is cut with … */
+  .inbox-head .search { flex: 1 0 118px; min-width: 0; margin: 0; }
   .inbox-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: env(safe-area-inset-bottom); }
   .search { display: flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--muted) 16%, transparent); border-radius: 10px; padding: 0 10px; color: var(--muted); }
   .search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 0; font-size: 16px; outline: none; color: var(--text); -webkit-appearance: none; }
