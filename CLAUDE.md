@@ -160,7 +160,7 @@ give the owner more work?" If yes, don't. In particular:
   (`src/lib/summaries.ts`); `/api/state` returns cached text + `summary_stale`, and the app calls POST
   `/api/summaries` in the background (a few at a time) to rewrite stale ones, then re-renders the list.
 - **Bottom half**: a Messages-style conversation list (each person row has a ring badge on the right, `daysBadge`:
-  days since last contact, filling toward their follow-up goal, coloured green/yellow/red) that scrolls on its own; the group filter applies here too
+  days since last contact, filling toward their follow-up goal, coloured green/yellow/red) that scrolls on its own, title + search bar included (`#inbox-scroll`); the group filter applies here too
   (`renderThreads`: only that group's people, incl. members with no messages yet; header shows "● Group"), with a search bar (people by
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
   a general "MeRM" thread (`contact_id IS NULL`). **Swipe right on a row** ("Swipe right on a conversation" script section, `li[data-swipe]`, only rows with messages) past 72 px → blue "Read"/"Unread" action toggles it: POST `/api/threads/[key]` `{read}` (`markThreadRead` / `markThreadUnread` = newest message back to unread). Swipe left: nothing yet. Rows of people past their follow-up goal (staleness ≥ 1) show a "Follow up" pill

@@ -49,6 +49,8 @@ import Layout from "../layouts/Layout.astro";
         </div>
         <div class="ml-track" id="ml-track" aria-label="This month"></div>
       </div>
+      <!-- The title + search bar scroll away with the conversations -->
+      <div class="inbox-scroll" id="inbox-scroll">
       <div class="inbox-head">
         <h2>Messages<span class="h2-group" id="msg-group"></span></h2>
         <label class="search">
@@ -59,6 +61,7 @@ import Layout from "../layouts/Layout.astro";
       </div>
       <ul id="threads" class="threads"></ul>
       <div id="search-results" class="search-results" hidden></div>
+      </div>
       <!-- Tell MeRM anything about anyone, right from the home screen; it works out who it's about -->
       <form class="home-bar" id="home-bar">
         <input id="home-input" placeholder="Tell MeRM anything…" autocomplete="off" enterkeyhint="send" aria-label="Tell MeRM anything about anyone" />
@@ -616,7 +619,7 @@ import Layout from "../layouts/Layout.astro";
   .inbox-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px 8px; }
   .inbox h2 { flex: none; max-width: 55%; margin: 0; font-size: 20px; font-weight: 700; }
   .inbox-head .search { flex: 1; min-width: 0; margin: 0; }
-  .threads, .search-results { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: env(safe-area-inset-bottom); }
+  .inbox-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: env(safe-area-inset-bottom); }
   .search { display: flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--muted) 16%, transparent); border-radius: 10px; padding: 0 10px; color: var(--muted); }
   .search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 0; font-size: 16px; outline: none; color: var(--text); -webkit-appearance: none; }
   .search input::-webkit-search-cancel-button { display: none; }
@@ -1671,7 +1674,7 @@ import Layout from "../layouts/Layout.astro";
     moveThumb();
     renderOrbit();
     renderThreads();
-    $("threads").scrollTop = 0;
+    $("inbox-scroll").scrollTop = 0;
   }
   {
     // Tap an option, or slide your finger up/down the filter to move between groups.
@@ -3762,6 +3765,7 @@ import Layout from "../layouts/Layout.astro";
     const q = ($("search") as HTMLInputElement).value.trim();
     const seq = ++searchSeq;
     $("search-clear").hidden = !q;
+    $("inbox-scroll").scrollTop = 0;
     $("threads").hidden = !!q;
     $("search-results").hidden = !q;
     if (!q) return;
