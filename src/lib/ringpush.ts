@@ -1,5 +1,5 @@
 /**
- * "Ring almost closed" push (Settings → Rings → "Remind me when a ring is almost closed"; sent by scheduled.ts).
+ * "Ring almost closed" push (Settings → Goals and groups → "Remind me when a ring is almost closed"; sent by scheduled.ts).
  * One short line, no emoji, naming the person who would close it.
  */
 import { type Contact, daysSince, getSetting, justInTouch, listContacts } from "./db";

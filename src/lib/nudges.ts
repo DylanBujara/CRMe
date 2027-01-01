@@ -237,7 +237,7 @@ async function createCheckins(picked: Chosen[], groups: Group[], memberships: Ma
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
 /**
- * Creates the bot's check-in messages, at most once per "nudge_interval_days" (Settings → Check-ins).
+ * Creates the bot's check-in messages, at most once per "nudge_interval_days" (Settings → Check-ins and notifications).
  * Runs when the app opens and from the hourly scheduled job. Returns how many were created.
  */
 export async function runDailyNudges(force = false): Promise<number> {
@@ -245,7 +245,7 @@ export async function runDailyNudges(force = false): Promise<number> {
   const today = localNow(prefs.timezone).date;
   if (!force) {
     if (!prefs.nudges_enabled) return 0;
-    if (availabilityOn(prefs, today) === 0) return 0; // marked "Busy" today in Settings → About you
+    if (availabilityOn(prefs, today) === 0) return 0; // marked "Busy" today in Settings → Your schedule
     const last = await getSetting("last_nudge_date");
     if (last && daysBetween(last, today) < prefs.nudge_interval_days) return 0;
   }
@@ -257,7 +257,7 @@ export async function runDailyNudges(force = false): Promise<number> {
 }
 
 /**
- * "Send me a sample check-in" (Settings → Notifications, or the `send_sample_push` flag picked up by the hourly job):
+ * "Send me a sample check-in" (Settings → Check-ins and notifications, or the `send_sample_push` flag picked up by the hourly job):
  * writes ONE real check-in for the best person right now (ignoring weekly numbers), saves it in their chat and
  * pushes it to every device.
  */

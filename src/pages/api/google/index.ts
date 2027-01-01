@@ -5,7 +5,7 @@ import { currentUser } from "../../../lib/user";
 import { json } from "../../../lib/http";
 
 /**
- * Settings → About you → Google Calendar.
+ * Settings → Calendar.
  *   GET    → { configured, connected, account, filter, choices: colours with how many events + examples }
  *   PUT    { filter: ["e:5", "c:<calendar id>"] } → only those colours come into MeRM ([] = all)
  *   DELETE → disconnect

@@ -58,7 +58,7 @@ descriptions below:
   raised pills/buttons = `--raise` + `--lift`, text boxes/segment tracks/quiet buttons = `--field`, pop-ups = `--float`.
 - **Pills**: buttons, text boxes, chips and segments are `border-radius: 999px`; cards `--r-card` (20px); sheets/dialogs 28px.
 - **Type**: weight 600 at most (never 700/800), tight letter-spacing on titles, sentence case, no UPPERCASE section labels.
-- **Colour only where it means something**: accent (`--blue`, Settings → Look) for the main action; icon buttons are neutral; strong
+- **Colour only where it means something**: accent (`--blue`, Settings → Appearance) for the main action; icon buttons are neutral; strong
   neutral button = `--solid`. Pictures are a SOFT TINT of the group colour (`tint()` / `ink()`), never a loud block or thick ring.
 - **Circle**: thin accent orbit lines, soft glow, white-edged pictures; follow-up status = a small DOT at the bottom right of each person
   (`.st-dot`, green→red) instead of a coloured outer ring; unread = blue dot top right (always #0a84ff so it can't be taken for "late").
@@ -69,7 +69,7 @@ descriptions below:
 (Older descriptions; where they differ from the guiding rule above, the rule above wins.)
 - **Groups** (migration 0004): customizable `groups` table (name, color, `cadence_days` catch-up goal, sort_order) +
   `contact_groups` join table — a person can be in several groups. Started as Family / Inner circle / Friends (ids
-  1-3, seeded from the old `contacts.ring` column, which is kept but NO LONGER USED). Managed in Settings → Groups,
+  1-3, seeded from the old `contacts.ring` column, which is kept but NO LONGER USED). Managed in Settings → Goals and groups,
   from the circle filter's "+", and as chips on the person card (`/api/groups`, `/api/groups/[id]`). A person's
   colour = the filtered group, else their first group, else grey. **Follow-up goal is per person and chosen by the owner** (migration 0007:
   `contacts.follow_up_goal`, NULL = not chosen; 0006's `follow_up_days` defaulted to 10 and is NOT USED). People with no
@@ -93,7 +93,7 @@ descriptions below:
   Emoji avatars (`avatarHTML`, orbit `<g>`) keep a thick ring + light tint in the person's GROUP colour, so the group
   stays visible; on the circle the outer ring is still the follow-up (green→red) colour.
 - **Cities & required hobbies**: owner's city = pref `home_city` (asked at sign-up in login.astro → /api/signup, in
-  Settings → About you `#s-home_city`, and once via `#city-dlg` on app open if empty; `/api/state` returns `homeCity`).
+  Settings → Your schedule `#s-home_city`, and once via `#city-dlg` on app open if empty; `/api/state` returns `homeCity`).
   Each person has `contacts.city` (migration 0009). Plan ideas: a person in another city gets "FaceTime catch-up" casual ideas and no game
   ideas unless visiting; a game in the owner's city → "go to it together".
 - **Top half** (`src/pages/index.astro`, `renderOrbit`): an SVG "solar system", locked in place (the page never
@@ -114,15 +114,15 @@ descriptions below:
 - **Rings** (owner, Dec 2026 — gamify connecting, like activity rings): up to 3 coloured goal rings drawn AROUND the
   circle (`ringsSVG` in the "Rings" script section of index.astro; the orbit viewBox widens to -44 488 when there are
   rings so "Me" stays centred). Each ring = pref `rings` (JSON `[{period: day|week|month|year, target, kind:
-  any|call|text|meet, color?: "#rrggbb"}]`, colour picked per ring in Settings → Rings, `ringColor`, `cleanRings` in prefs.ts, default "5 people a week") and counts DIFFERENT people reached in
+  any|call|text|meet, color?: "#rrggbb"}]`, colour picked per ring in Settings → Goals and groups, `ringColor`, `cleanRings` in prefs.ts, default "5 people a week") and counts DIFFERENT people reached in
   the current period in the owner's time zone (weeks Mon–Sun) from table `connections` (migration 0012: user_id,
   contact_id, kind call|text|catchup|meet). Logged by `logConnection` (rings.ts, same person+kind within 10 min = once):
   tapping any 📞/💬 tel:/sms: link (document click listener → POST reached-out `{kind}`), Send in the green box, the
   chat bot's `caught_up_with` (catchup) and notes with `with_user` true dated today or earlier (meet). `/api/state`
   returns `rings` (`ringStatus`: count, people, daysLeft, streak, best, start). Tap a ring → `#rings-dlg` (progress,
-  🔥 streak, who you reached, "Try X, Y" = most overdue not counted yet, Edit → Settings → Rings `#s-rings` editor).
+  🔥 streak, who you reached, "Try X, Y" = most overdue not counted yet, Edit → Settings → Goals and groups `#s-rings` editor).
   A ring closing pops + toast once per period per device (localStorage `crme_rings_closed`).
-  **Ring nudge push** (pref `ring_nudges`, toggle in Settings → Rings; `src/lib/ringpush.ts` `ringNudge`, sent from
+  **Ring nudge push** (pref `ring_nudges`, toggle in Settings → Goals and groups; `src/lib/ringpush.ts` `ringNudge`, sent from
   scheduled.ts step 2c): when a ring is ≤30% (min 1) from closing near the end of its period (days left ≤ 1 day / 3 week /
   7 month / 30 year), one push "One more person closes your weekly ring" + who (most overdue not counted yet; "Call Pat. …"
   via `reachOutPush`, or "Give Pat a call tonight" / "Send … a quick text" / "Make a plan to see …" for call/text/meet
@@ -137,7 +137,7 @@ descriptions below:
   Reminders never show. → the person's picture above the line (max 2 + "+n"). Birthdays and follow-up goals are NOT on it (`allMonthItems` kept, unused; the feed has them). ‹ › change month. Slide a finger
   along it (`touch-action: none`) → bubble `.mtip` with that day's details; on release it stays open: tap a person =
   their chat, "＋ Calendar" = add that one item to the owner's calendar app. "Calendar ›" opens the app. Pref
-  `calendar_app` (apple | google | outlook, Settings → About you → Calendar) + "Add MeRM dates to my calendar" =
+  `calendar_app` (apple | google | outlook, Settings → Calendar) + "Add MeRM dates to my calendar" =
   subscribe to `/api/calendar/feed.ics?key=…` (PUBLIC route whitelisted in middleware, guarded by setting
   `calendar_key`, `/api/calendar/key` GET/POST rotate; webcal:// for Apple, Google `?cid=`, Outlook addfromweb).
   Single events for Apple: `/api/calendar/event.ics`. **First tap on "Calendar ›"** (until pref `calendar_setup_done`)
@@ -162,10 +162,10 @@ descriptions below:
   PUT `/api/calendar/link` (checks it, saves `ics:url`, returns plans found). `parseICS` + `icsToEvents` (TZID/UTC/all-day,
   simple RRULE daily/weekly BYDAY/monthly/yearly, EXDATE), cached 15 min in `ics:cache`. `/api/calendar` merges Google +
   link events into `google` (each has `source`). "Calendar ›" opens this wizard when nothing is linked (Apple/Outlook, or
-  Google while the Google keys aren't set). Settings → About you → Calendar: "Bring my plans with people into MeRM" / stop.
+  Google while the Google keys aren't set). Settings → Calendar: "Bring my plans with people into MeRM" / stop.
   **Google Calendar link (per account, read-only)** — `src/lib/gcal.ts`, `/api/google` (GET status + colour choices,
   PUT `{filter}`, DELETE unlink), `/api/google/connect` → Google OAuth (scope calendar.readonly, offline) →
-  `/api/google/callback` → back to `/?gcal=connected#gcal` (opens Settings → About you → Google Calendar). Tokens in
+  `/api/google/callback` → back to `/?gcal=connected#gcal` (opens Settings → Calendar). Tokens in
   user_settings `gcal:refresh` / `gcal:access` / `gcal:account` / `gcal:cache` (":" keeps them out of the export).
   Each person ticks the COLOURS to bring in (pref `gcal_filter`, keys `e:<colorId>` = an event colour, `c:<calendarId>`
   = a calendar's own colour, e.g. "Cocoa" = brown; [] = everything). Matching events come back from `/api/calendar`
@@ -184,11 +184,11 @@ descriptions below:
   name/relationship/interests/phone + every message via `/api/search`, matches highlighted). One thread per person +
   a general "MeRM" thread (`contact_id IS NULL`). **Swipe right on a row** ("Swipe right on a conversation" script section, `li[data-swipe]`, only rows with messages) past 72 px → blue "Read"/"Unread" action toggles it: POST `/api/threads/[key]` `{read}` (`markThreadRead` / `markThreadUnread` = newest message back to unread). Swipe left: nothing yet. Rows of people past their follow-up goal (staleness ≥ 1) show a "Follow up" pill
   (`.t-due`, yellow/orange/red) beside the name instead of the time. Tapping a person on the circle or a row opens the chat screen.
-- **AI bot** (`src/lib/ai.ts`): **Settings → AI** (pref `ai_provider`, pane `data-pane="ai"`, `renderAi`) picks the engine:
+- **AI bot** (`src/lib/ai.ts`): **Settings → Advanced** (pref `ai_provider`, pane `data-pane="ai"`, `renderAi`) picks the engine:
   `auto` (Claude if `ANTHROPIC_API_KEY` set, else Llama) · `llama` (free Workers AI `FREE_MODEL` Llama 3.3) ·
   `gpt_oss` (free Workers AI `GPT_OSS_MODEL` `@cf/openai/gpt-oss-120b` — the "free ChatGPT" option; there is NO free
   ChatGPT API) · `claude` (paid key) · `openai` (ChatGPT `OPENAI_MODEL` gpt-5-mini via fetch, paid `OPENAI_API_KEY`).
-  `currentEngine()` resolves the choice; `askJSON` falls back to free Llama if the engine fails. Test: Settings → AI →
+  `currentEngine()` resolves the choice; `askJSON` falls back to free Llama if the engine fails. Test: Settings → Advanced →
   "Test the selected AI" (`/api/ai/test`, `testEngine`, result saved as `last_ai_test:<engine>`), or set the
   `run_ai_test` setting (e.g. "gpt_oss,llama") in prod and the next hourly run tests them. Either way it returns a JSON reply that also
   extracts notes, profile updates (birthday, interests, short relationship label), reminders and "caught up with"
@@ -217,7 +217,7 @@ descriptions below:
   <city> this week", (interest-ONLY: no generic "things to do in <city>" — owner: no random local events) — via `webSearch` in happenings.ts, cached 3 days per query
   text in `tavily:*` so people with the same interest/city share searches; then `pickWebIdea` in ai.ts picks ONE real
   thing or nothing, cached 2 days per person in `webidea:<id>`; needs the optional `TAVILY_API_KEY` + an AI; check-ins use
-  `{web:"cached"}` = never search; Settings → AI → "Test web search" → `/api/web/test`, saved as `last_web_test`; or set the `run_web_test` setting in prod and the next 15-min run tests it) → a show in the owner's city (`happenings.ts` `cityEvents`/`matchEvent`, Ticketmaster, ONLY if
+  `{web:"cached"}` = never search; Settings → Advanced → "Test web search" → `/api/web/test`, saved as `last_web_test`; or set the `run_web_test` setting in prod and the next 15-min run tests it) → a show in the owner's city (`happenings.ts` `cityEvents`/`matchEvent`, Ticketmaster, ONLY if
   the optional free secret `TICKETMASTER_API_KEY` is set) → a movie (`currentMovies`/`matchMovie`, TMDB, only with
   `TMDB_API_KEY`) → a holiday within 7 days (`upcomingHolidays`, built-in CA/US list picked from the timezone;
   far-away people only get "send a note" holidays) → casual. Sports (sports.ts) also covers European soccer
@@ -228,7 +228,7 @@ descriptions below:
   (`src/lib/sports.ts`: teams found in interests/notes via ESPN's free public API `site.api.espn.com` — NHL/NBA/NFL/MLB/
   MLS; team lists cached 14 days `espn_teams:*`, schedules 12 h `espn_sched:*`; everyday-word team names need a sport
   word), another upcoming event, else `casual` = `activityFor()` (beer/coffee/golf… from interests) on the next Free day
-  (Settings → About you). Shown as: the "PLAN IDEA" line above the green box (`#sg-plan`; tap = put the invite in the
+  (Settings → Your schedule). Shown as: the "PLAN IDEA" line above the green box (`#sg-plan`; tap = put the invite in the
   box) — `/api/suggest/[id]` returns `{texts, idea}` and the AI's FIRST suggested text is the invite; the slot-machine
   card; and check-ins: `pickPeople` kind `plan` (score 850, after birthdays/"how did it go"; max `PLANS_PER_WEEK` = 3,
   each idea once via `asked_plan:<key>`), regular check-ins carry the casual idea too. The chat AI asks about interests
@@ -276,9 +276,16 @@ descriptions below:
   A–Z with letter headers, search (name/relationship/phone/email/interests/groups), filter chips All + each group
   with counts (starts on the circle's current filter), rows show groups · relationship · phone and 💬/📞 links;
   tapping a row opens the person card (`openSheet`); "＋ Add" opens a new person. Re-renders on `refresh()`.
-- **Settings** (⚙️ in the top bar → slide-over panel in `src/pages/index.astro`, "Settings" script section):
-  a text-only left-hand menu (`.set-nav`, `showPane`, last section remembered in localStorage `crme_settings_pane`) with panes:
-  About you · Rings · Check-ins · AI · Groups · Alerts (notifications) · Look (appearance) · Profile · Account. **About you** (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
+- **Settings** (⚙️ → slide-over `#settings`; owner, Jan 2027: "too busy, condense the categories, make them descriptive"). iPhone-Settings
+  style: a **home list** (`data-pane="home"`, `.set-item` rows = icon + title + one line saying what's inside) and each category opens full
+  width as its own page (`showPane(key)`, title in `#set-title`, `#set-back`/phone back → list, Done closes everything). ONLY these
+  categories, don't add more: **Your account** (name, email, password, download app, iPhone contacts, export, tour, log out, delete) ·
+  **Your schedule** (`schedule`: city, chat/drive/free time) · **Goals and groups** (`goals`: rings, folded, tap to edit via `ringOpen`; groups =
+  one list `#s-quotas`, slider = check-ins a week, tap the name = edit) · **Check-ins and notifications** (`alerts`) · **Calendar**
+  (`calendar`; the Google section `#gcal-sec` shows only when linked or still needing setup, `calRows`) · **Appearance** (`look`) ·
+  **Advanced** (`advanced`: AI choice, tests, usage; admin: paid keys how-to, invite codes, testers). Keep help to one short line; rare
+  buttons go in a folded `<details class="set-more">`. Older names below (About you, Rings, Check-ins, AI, Alerts, Look, Profile, Pilot
+  panes) map onto these. Your schedule = **About you** (two-handle time sliders `.dual` for best time to chat + morning/evening drive with on/off,
   and "Your free time": one 6am→midnight bar per weekday (`#s-week` `.wbar`, 30-min slots) — drag to paint free
   windows (several per day), drag over green to erase, pull a block's end outward to stretch it, tap = add 2 h / remove
   a block. Bars are `touch-action: none` (the drag never stops while the browser decides to scroll; scroll the pane on
@@ -443,7 +450,7 @@ Never drop tables or delete owner data without explicit confirmation — this is
 ## Secrets (set by the owner in the Cloudflare dashboard, never in code)
 Workers & Pages → `crme` → Settings → Variables and Secrets:
 - `ANTHROPIC_API_KEY` — OPTIONAL, from console.anthropic.com (paid). If set, Claude replaces the free AI — admin account only.
-- `OPENAI_API_KEY` — OPTIONAL, from platform.openai.com (paid). Used only if Settings → AI = ChatGPT.
+- `OPENAI_API_KEY` — OPTIONAL, from platform.openai.com (paid). Used only if Settings → Advanced = ChatGPT.
 - `TICKETMASTER_API_KEY` — OPTIONAL, free (developer.ticketmaster.com): concerts/shows in the owner's city for plan ideas
 - `TAVILY_API_KEY` — OPTIONAL, free tier (tavily.com): web search for plan ideas (events, markets, shows…)
 - `TMDB_API_KEY` — OPTIONAL, free (themoviedb.org → Settings → API): movies in theatres for plan ideas

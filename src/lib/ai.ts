@@ -20,12 +20,12 @@ export const MODEL = "claude-opus-5-5";
 
 /** The free Cloudflare Workers AI model (Meta Llama) — the default and the safety net if another choice fails. */
 export const FREE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-/** OpenAI's open-weight model, also run free by Cloudflare Workers AI ("free ChatGPT" option in Settings → AI). */
+/** OpenAI's open-weight model, also run free by Cloudflare Workers AI ("free ChatGPT" option in Settings → Advanced). */
 export const GPT_OSS_MODEL = "@cf/openai/gpt-oss-120b";
-/** ChatGPT's model through OpenAI's paid API, used only when chosen in Settings → AI and OPENAI_API_KEY is set. */
+/** ChatGPT's model through OpenAI's paid API, used only when chosen in Settings → Advanced and OPENAI_API_KEY is set. */
 export const OPENAI_MODEL = "gpt-5-mini";
 
-/** Settings → AI. "auto" = Claude if its key is set, otherwise the free gpt-oss. Saved as the `ai_provider` setting. */
+/** Settings → Advanced. "auto" = Claude if its key is set, otherwise the free gpt-oss. Saved as the `ai_provider` setting. */
 export type AiChoice = "auto" | "llama" | "gpt_oss" | "claude" | "openai";
 export type AiEngine = Exclude<AiChoice, "auto">;
 export const AI_CHOICES: AiChoice[] = ["auto", "llama", "gpt_oss", "claude", "openai"];
@@ -233,7 +233,7 @@ export interface ChatResult {
 }
 
 /**
- * Ask the AI for a JSON object matching `schema`, using the engine chosen in Settings → AI.
+ * Ask the AI for a JSON object matching `schema`, using the engine chosen in Settings → Advanced.
  * If that engine fails (key removed, outage, bad JSON), it falls back to the free Llama so the app keeps working.
  */
 async function askJSON<T>(system: string, messages: Anthropic.Beta.BetaMessageParam[], schema: object, engine?: AiEngine): Promise<T> {
@@ -393,7 +393,7 @@ function fillDefaults(data: any, schema: object): any {
   return data;
 }
 
-/** Settings → AI → "Test": a tiny real request to one engine. Saves the result as `last_ai_test:<engine>`. */
+/** Settings → Advanced → "Test": a tiny real request to one engine. Saves the result as `last_ai_test:<engine>`. */
 export async function testEngine(e: AiEngine) {
   const t0 = Date.now();
   let out: { ok: boolean; engine: AiEngine; name: string; message: string; ms: number };
@@ -431,7 +431,7 @@ export async function chat(opts: {
   today: string; // the owner's local date, YYYY-MM-DD
   plan?: string; // a real thing they could do together (planIdea), if there is one
   time: string; // the owner's local time, e.g. "7:40pm"
-  reminderTime: string; // e.g. "6pm" — when reminders are sent (Settings → Notifications)
+  reminderTime: string; // e.g. "6pm" — when reminders are sent (Settings → Check-ins and notifications)
 }): Promise<ChatResult> {
   const today = opts.today;
   const weekday = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
@@ -548,7 +548,7 @@ const SUGGEST_SCHEMA = {
 export interface WritingStyle {
   samples: string[]; // the owner's own recent messages, texts they actually sent first
   traits: string[]; // e.g. "writes in lowercase", "rarely uses emoji"
-  availability?: string; // when the owner is free / drives (Settings → About you)
+  availability?: string; // when the owner is free / drives (Settings → Your schedule)
 }
 
 /**

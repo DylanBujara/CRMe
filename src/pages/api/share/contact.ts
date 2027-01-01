@@ -17,7 +17,7 @@ const text = (body: string, status = 200) =>
 export const POST: APIRoute = async ({ request, url }) => {
   const user = await userForKey("share_key", url.searchParams.get("key"));
   if (!user) {
-    return text("This Add to MeRM shortcut isn't connected. In MeRM open Settings → Add from iPhone Contacts and copy the new link.", 401);
+    return text("This Add to MeRM shortcut isn't connected. In MeRM open Settings → Your account → Add from iPhone Contacts and copy the new link.", 401);
   }
   return asUser(user, () => receive(request));
 };

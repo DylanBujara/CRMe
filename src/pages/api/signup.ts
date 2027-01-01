@@ -6,7 +6,7 @@ import { asUser } from "../../lib/user";
 
 /**
  * Create an account. The very first account becomes the admin (no invite needed); everyone after that needs an
- * unused invite code (Settings → Pilot). Each new account starts with the default groups and their own settings.
+ * unused invite code (Settings → Advanced). Each new account starts with the default groups and their own settings.
  */
 export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   const form = await request.formData();

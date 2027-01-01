@@ -37,7 +37,7 @@ export const GET: APIRoute = async () => {
   return json({
     rings, // goal rings around the circle (rings.ts)
     tutorialDone, // first-use tutorial seen (once per account)
-    homeCity, // the owner's city (Settings → About you); new people default to it
+    homeCity, // the owner's city (Settings → Your schedule); new people default to it
     aiEnabled: hasAI(),
     aiProvider: await aiProvider(),
     groups,

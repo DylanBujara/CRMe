@@ -6,7 +6,7 @@ import { json } from "../../../lib/http";
 import { disconnect as disconnectGoogle } from "../../../lib/gcal";
 
 /**
- * Settings → Account → "Delete my account". Body: { password }. Permanently removes this account and everything in
+ * Settings → Your account → "Delete my account". Body: { password }. Permanently removes this account and everything in
  * it (people, notes, messages, groups, settings, phones). The admin account can't be deleted this way.
  */
 export const POST: APIRoute = async ({ request, cookies }) => {

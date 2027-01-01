@@ -11,7 +11,7 @@ export interface Group {
   color: string;
   cadence_days: number; // "catch up every N days" goal
   sort_order: number;
-  checkins_per_week: number; // how many check-ins a week for this group (Settings → Check-ins)
+  checkins_per_week: number; // how many check-ins a week for this group (Settings → Check-ins and notifications)
 }
 
 export interface Contact {
@@ -559,7 +559,7 @@ export async function recentCheckins(sinceIso: string): Promise<{ contact_id: nu
   return results;
 }
 
-/** A brand-new account starts with the three original groups (they can rename or delete them in Settings → Groups). */
+/** A brand-new account starts with the three original groups (they can rename or delete them in Settings → Goals and groups). */
 export async function seedDefaultGroups() {
   const me = uid();
   if ((await db().prepare("SELECT COUNT(*) AS n FROM groups WHERE user_id = ?").bind(me).first<{ n: number }>())?.n) return;

@@ -49,7 +49,7 @@ async function timeSensitive(today: string, tomorrow: string, now: Date): Promis
 
 /**
  * Runs every 15 minutes (cron in wrangler.jsonc). Kinds of notification, each at most once a day:
- *  1. Check-ins — only when you're available (Settings → About you): at a different moment each day inside your free
+ *  1. Check-ins — only when you're available (Settings → Your schedule): at a different moment each day inside your free
  *     windows / best time to chat (checkinMinute), never during a drive and never on days with no free time.
  *  1b. Drive-time nudges — during each drive you set, a "hands-free call" suggestion for someone you're overdue with.
  *  2. Heads-ups — birthdays / dated plans happening today or tomorrow, at your "Time-sensitive reminders" hour
@@ -134,7 +134,7 @@ async function runForAccount(now: Date) {
     console.log("Drive push", { who: who.id, ...result });
   }
 
-  // 2c) Ring almost closed (Settings → Rings): one short push naming who would close it, at most once a day and once per
+  // 2c) Ring almost closed (Settings → Goals and groups): one short push naming who would close it, at most once a day and once per
   //     ring per period, in the evening part of your free time (a while after the check-ins push).
   if (prefs.ring_nudges && hasDevices) {
     const ringAt = Math.min(21 * 60 + 30, Math.max(prefs.chat_start + 30, (checkinMinute(prefs, date) ?? 0) + 120));

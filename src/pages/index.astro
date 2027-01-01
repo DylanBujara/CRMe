@@ -137,22 +137,34 @@ import Layout from "../layouts/Layout.astro";
     </section>
 
     <!-- ───────── Settings screen (slides over) ───────── -->
+    <!-- One list, each row says what's inside; tapping opens that page full width (showPane). Keep it to these few categories. -->
     <section class="settings" id="settings" aria-hidden="true" aria-label="Settings">
       <header class="set-head">
-        <span></span>
-        <strong>Settings</strong>
+        <button type="button" class="back" id="set-back" aria-label="Back to all settings" hidden><svg viewBox="0 0 12 20" width="10" height="16"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <strong id="set-title">Settings</strong>
         <button class="link bold" id="settings-done">Done</button>
       </header>
-      <div class="set-layout">
-        <nav class="set-nav" id="set-nav" role="tablist" aria-label="Settings sections"><button type="button" class="set-tab" data-pane="about" aria-selected="false">About you</button><button type="button" class="set-tab" data-pane="rings" aria-selected="false">Rings</button><button type="button" class="set-tab" data-pane="checkins" aria-selected="false">Check-ins</button><button type="button" class="set-tab" data-pane="ai" aria-selected="false">AI</button><button type="button" class="set-tab" data-pane="groups" aria-selected="false">Groups</button><button type="button" class="set-tab" data-pane="notifications" aria-selected="false">Alerts</button><button type="button" class="set-tab" data-pane="appearance" aria-selected="false">Look</button><button type="button" class="set-tab" data-pane="profile" aria-selected="false">Profile</button><button type="button" class="set-tab" data-pane="account" aria-selected="false">Account</button><button type="button" class="set-tab admin-only" data-pane="pilot" aria-selected="false" hidden>Pilot</button></nav>
-        <div class="set-body" id="set-body">
-        <section class="set-pane" data-pane="about" hidden>
-        <h3>About you</h3>
-        <div class="group">
-          <label class="row">City you live in<input id="s-home_city" placeholder="e.g. Toronto" autocomplete="address-level2" /></label>
+      <div class="set-body" id="set-body">
+        <section class="set-pane" data-pane="home" data-title="Settings">
+        <div class="group set-list">
+          <button type="button" class="set-item" data-pane="account"><span class="si-ic si-me" id="si-me"></span><span class="si-t"><b id="si-name">Your account</b><small>Name, password, contacts, log out</small></span><span class="chev">›</span></button>
         </div>
-        <p class="foot">New people start in this city. MeRM uses it to tell who's nearby (meet up) from who's far away (call, or plan around a visit).</p>
+        <div class="group set-list">
+          <button type="button" class="set-item" data-pane="schedule"><span class="si-ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="si-t"><b>Your schedule</b><small>Your city and when you're free to talk</small></span><span class="chev">›</span></button>
+          <button type="button" class="set-item" data-pane="goals"><span class="si-ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6"/></svg></span><span class="si-t"><b>Goals and groups</b><small>Rings, groups, weekly check-ins</small></span><span class="chev">›</span></button>
+          <button type="button" class="set-item" data-pane="alerts"><span class="si-ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7ZM10 20.5h4"/></svg></span><span class="si-t"><b>Check-ins and notifications</b><small>When MeRM reaches out to you</small></span><span class="chev">›</span></button>
+          <button type="button" class="set-item" data-pane="calendar"><span class="si-ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="si-t"><b>Calendar</b><small>See your plans inside MeRM</small></span><span class="chev">›</span></button>
+        </div>
+        <div class="group set-list">
+          <button type="button" class="set-item" data-pane="look"><span class="si-ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor"/></svg></span><span class="si-t"><b>Appearance</b><small>Light or dark, and your accent colour</small></span><span class="chev">›</span></button>
+          <button type="button" class="set-item" data-pane="advanced"><span class="si-ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></span><span class="si-t"><b>Advanced</b><small id="si-adv">AI choice and daily usage</small></span><span class="chev">›</span></button>
+        </div>
+        </section>
+
+        <section class="set-pane" data-pane="schedule" data-title="Your schedule" hidden>
+        <p class="set-intro">MeRM suggests calls and plans at times that suit you, and stays quiet when you're busy.</p>
         <div class="group about">
+          <label class="row">City you live in<input id="s-home_city" placeholder="e.g. Toronto" autocomplete="address-level2" /></label>
           <div class="row stack">
             <div class="sl-head"><span>Best time to chat</span><span class="sl-val" id="v-chat"></span></div>
             <div class="dual" data-key="chat"><div class="dual-track"><div class="dual-fill"></div></div><input type="range" class="lo" min="300" max="1440" step="15" aria-label="Start time" /><input type="range" class="hi" min="300" max="1440" step="15" aria-label="End time" /></div>
@@ -171,92 +183,76 @@ import Layout from "../layouts/Layout.astro";
             <div class="week" id="s-week"><div class="wday"><span class="wname">Mon</span><div class="wbar" data-day="0" role="img" aria-label="Mon free time"></div><span class="wval" id="wv-0"></span></div><div class="wday"><span class="wname">Tue</span><div class="wbar" data-day="1" role="img" aria-label="Tue free time"></div><span class="wval" id="wv-1"></span></div><div class="wday"><span class="wname">Wed</span><div class="wbar" data-day="2" role="img" aria-label="Wed free time"></div><span class="wval" id="wv-2"></span></div><div class="wday"><span class="wname">Thu</span><div class="wbar" data-day="3" role="img" aria-label="Thu free time"></div><span class="wval" id="wv-3"></span></div><div class="wday"><span class="wname">Fri</span><div class="wbar" data-day="4" role="img" aria-label="Fri free time"></div><span class="wval" id="wv-4"></span></div><div class="wday"><span class="wname">Sat</span><div class="wbar" data-day="5" role="img" aria-label="Sat free time"></div><span class="wval" id="wv-5"></span></div><div class="wday"><span class="wname">Sun</span><div class="wbar" data-day="6" role="img" aria-label="Sun free time"></div><span class="wval" id="wv-6"></span></div><div class="wscale"><span>6am</span><span>noon</span><span>6pm</span><span>12am</span></div></div>
           </div>
         </div>
-        <p class="foot">MeRM uses this to suggest texts and calls at times that suit you (a call on your drive home, coffee on a free Saturday) and stays quiet on days with no free time. Press and slide along a day to mark when you're free (the bubble shows the time under your finger) — you can mark several windows; slide over a green part to clear it, or pull its end to stretch it. To scroll this page, drag on the day names.</p>
-        <h4 class="sub-h">Calendar</h4>
+        <p class="foot">Slide along a day to mark free time. Slide over green to clear it.</p>
+        </section>
+
+        <section class="set-pane" data-pane="goals" data-title="Goals and groups" hidden>
+        <h4 class="sub-h">Your rings</h4>
+        <p class="set-intro">Goals around your circle that fill up as you connect with people. Tap one to change it.</p>
+        <div id="s-rings"></div>
+        <button class="row link-row add-group-row" id="s-add-ring" type="button">Add a ring</button>
+        <h4 class="sub-h">Your groups</h4>
+        <p class="set-intro">Slide to choose how many check-ins you want each week. Tap a name to edit the group.</p>
+        <div class="group" id="s-quotas"></div>
+        <button class="row link-row add-group-row" id="s-add-group" type="button">Add a group</button>
+        </section>
+
+        <section class="set-pane" data-pane="alerts" data-title="Check-ins and notifications" hidden>
+        <div class="group">
+          <label class="row">Notifications on this device<input type="checkbox" class="switch" id="s-push" /></label>
+        </div>
+        <p class="foot" id="s-push-note"></p>
+        <h4 class="sub-h">Check-ins</h4>
+        <div class="group">
+          <label class="row">Check-ins from MeRM<input type="checkbox" class="switch" id="s-nudges_enabled" /></label>
+          <label class="row">How often<select id="s-nudge_interval_days"><option value="1">Every day</option><option value="2">Every 2 days</option><option value="3">Every 3 days</option><option value="7">Once a week</option></select></label>
+          <div class="row stack">
+            <div class="sl-head"><span>Most in one day</span><span class="sl-val" id="v-nudges_per_day"></span></div>
+            <input type="range" class="one" id="s-nudges_per_day" min="1" max="10" step="1" aria-label="Most check-ins per day" />
+          </div>
+          <label class="row">Birthdays<select id="s-birthday_lead_days"><option value="0">On the day</option><option value="1">1 day before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option></select></label>
+        </div>
+        <p class="foot">Only when there's a reason, like a birthday, a plan or someone you're overdue with.</p>
+        <h4 class="sub-h">Reminders</h4>
+        <div class="group">
+          <label class="row">Plans and birthdays, sent at<select id="s-notify_hour"><option value="0">12:00 AM</option><option value="1">1:00 AM</option><option value="2">2:00 AM</option><option value="3">3:00 AM</option><option value="4">4:00 AM</option><option value="5">5:00 AM</option><option value="6">6:00 AM</option><option value="7">7:00 AM</option><option value="8">8:00 AM</option><option value="9">9:00 AM</option><option value="10">10:00 AM</option><option value="11">11:00 AM</option><option value="12">12:00 PM</option><option value="13">1:00 PM</option><option value="14">2:00 PM</option><option value="15">3:00 PM</option><option value="16">4:00 PM</option><option value="17">5:00 PM</option><option value="18">6:00 PM</option><option value="19">7:00 PM</option><option value="20">8:00 PM</option><option value="21">9:00 PM</option><option value="22">10:00 PM</option><option value="23">11:00 PM</option></select></label>
+          <label class="row">When a ring is almost closed<input type="checkbox" class="switch" id="s-ring_nudges" /></label>
+        </div>
+        <details class="group set-more"><summary class="row">Try it out<span class="chev">›</span></summary>
+          <button class="row link-row" id="s-push-test" type="button">Send a test notification</button>
+          <button class="row link-row" id="s-push-sample" type="button">Send a sample check-in</button>
+        </details>
+        </section>
+
+        <section class="set-pane" data-pane="calendar" data-title="Calendar" hidden>
+        <p class="set-intro">See plans with your people on MeRM's month line, and MeRM's dates in your own calendar.</p>
         <div class="group">
           <label class="row">My calendar app<select id="s-calendar_app"><option value="apple">Apple Calendar</option><option value="google">Google Calendar</option><option value="outlook">Outlook</option></select></label>
-          <button type="button" class="row link" id="cal-link-btn">Bring my plans with people into MeRM</button>
-          <button type="button" class="row link danger-link" id="cal-link-off" hidden>Stop bringing plans in from my calendar</button>
-          <button type="button" class="row link" id="cal-subscribe">Add MeRM dates to my calendar</button>
-          <button type="button" class="row link" id="cal-rotate">Make a new calendar link</button>
+          <button type="button" class="row link-row" id="cal-link-btn">Bring my plans into MeRM</button>
+          <button type="button" class="row link-row danger-link" id="cal-link-off" hidden>Stop bringing plans in</button>
+          <button type="button" class="row link-row" id="cal-subscribe">Add MeRM's dates to my calendar</button>
         </div>
-        <p class="foot">Subscribes your calendar app to MeRM's dates — plans and reminders, birthdays and follow-up goals — and keeps them up to date. The month line on the home screen opens this app. "Make a new link" stops old subscriptions from updating.</p>
-        <h4 class="sub-h" id="gcal">Google Calendar</h4>
-        <div class="group">
-          <div class="row" id="gcal-status"><span>Google Calendar</span><span class="muted" id="gcal-state">Not linked</span></div>
-          <button type="button" class="row link" id="gcal-connect">Link my Google Calendar</button>
-          <button type="button" class="row link" id="gcal-howto" hidden>My MeRM colour &amp; how it works</button>
-          <button type="button" class="row link danger-link" id="gcal-disconnect" hidden>Unlink Google Calendar</button>
-        </div>
-        <p class="foot" id="gcal-foot">Bring events from your own Google Calendar onto MeRM's month line. You choose which colours come in — for example only your brown events.</p>
-        <div id="gcal-pick" hidden>
+        <div id="gcal-sec" hidden>
+          <h4 class="sub-h" id="gcal">Google Calendar</h4>
+          <div class="group">
+            <div class="row" id="gcal-status"><span>Google Calendar</span><span class="muted" id="gcal-state">Not linked</span></div>
+            <button type="button" class="row link-row" id="gcal-howto" hidden>My MeRM colour and how it works</button>
+            <button type="button" class="row link-row danger-link" id="gcal-disconnect" hidden>Unlink Google Calendar</button>
+          </div>
+          <p class="foot" id="gcal-foot"></p>
+          <div id="gcal-pick" hidden>
           <h4 class="sub-h">Colours to bring in</h4>
           <div class="group" id="gcal-colours"></div>
           <button type="button" class="gc-more" id="gcal-more">Show every colour</button>
-          <p class="foot">Only events in the ticked colours show up in MeRM. Nothing ticked = everything. In Google Calendar, give an event a colour (tap the event → edit → colour) or a whole calendar its colour. Someone's name in the title puts their picture on it.</p>
-        </div>
-        </section>
-        <section class="set-pane" data-pane="rings" hidden>
-        <h3>Your rings</h3>
-        <div id="s-rings"></div>
-        <button class="row link-row add-group-row" id="s-add-ring" type="button">＋ Add a ring</button>
-        <div class="group" style="margin-top:12px">
-          <label class="row">Remind me when a ring is almost closed<input type="checkbox" class="switch" id="s-ring_nudges" /></label>
-        </div>
-        <p class="foot">Rings go around the circle on your home screen and fill up as you connect with people, like activity rings. Each person counts once per ring. A call counts when you tap Call in MeRM, a text when you tap Text or Send, and a catch-up or meet-up when you tell MeRM about it. Up to 3 rings, from daily to yearly. Close them all!</p>
-        </section>
-        <section class="set-pane" data-pane="checkins" hidden>
-        <h3>Check-ins</h3>
-        <div class="group">
-          <label class="row">Bot check-ins<input type="checkbox" class="switch" id="s-nudges_enabled" /></label>
-          <label class="row">How often<select id="s-nudge_interval_days"><option value="1">Every day</option><option value="2">Every 2 days</option><option value="3">Every 3 days</option><option value="7">Once a week</option></select></label>
-          <div class="row stack">
-            <div class="sl-head"><span>Check-ins per day (max)</span><span class="sl-val" id="v-nudges_per_day"></span></div>
-            <input type="range" class="one" id="s-nudges_per_day" min="1" max="10" step="1" aria-label="Most check-ins per day" />
+          <p class="foot">Only events in the ticked colours show up in MeRM.</p>
           </div>
-          <label class="row">Birthday heads-up<select id="s-birthday_lead_days"><option value="0">On the day</option><option value="1">1 day before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option></select></label>
         </div>
-        <p class="foot">MeRM only speaks up when there's a reason: a birthday, something big in their life, a chance to get together, or someone you're overdue with. Each one comes with a text ready to send.</p>
+        <details class="group set-more"><summary class="row">More options<span class="chev">›</span></summary>
+          <button type="button" class="row link-row" id="cal-rotate">Reset my private calendar link</button>
+        </details>
+        </section>
 
-        <h4 class="sub-h">Check-ins each week, by group</h4>
-        <div class="group" id="s-quotas"></div>
-        <p class="foot">How many follow-ups you want each week for each group. MeRM picks the people in that group you've been in touch with least. Birthdays always come through, and someone in two groups counts toward both.</p>
-        </section>
-        <section class="set-pane" data-pane="ai" hidden>
-        <h3>AI assistant</h3>
-        <div class="group ai-list" id="s-ai-list" role="radiogroup" aria-label="Which AI MeRM uses"></div>
-        <p class="foot" id="s-ai-now"></p>
-        <div class="group" style="margin-top:12px">
-          <button class="row link-row" id="s-ai-test" type="button">Test the selected AI</button>
-        </div>
-        <p class="foot" id="s-ai-result" hidden></p>
-        <h4 class="sub-h">Web search</h4>
-        <div class="group">
-          <button class="row link-row" id="s-web-test" type="button">Test web search</button>
-        </div>
-        <p class="foot" id="s-web-result" hidden></p>
-        <p class="foot admin-only" hidden>Lets MeRM look up real things happening near you — events, markets, games, shows — that fit each person's interests, for plan ideas. Free: make an account at tavily.com, copy your API key (starts with “tvly-”), then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as a Secret named <code>TAVILY_API_KEY</code>. Searches are shared and saved for 3 days, so the free monthly allowance goes a long way.</p>
-        <p class="foot" id="s-usage-ai"></p>
-        <p class="foot admin-only" hidden>The AI writes your check-ins, suggested texts and summaries, and remembers what you tell it. <b>Free</b> options run on Cloudflare's free daily allowance. <b>Paid</b> options need a key: on the company's website (console.anthropic.com for Claude, platform.openai.com for ChatGPT) create an API key and add some credit, then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>. The free ChatGPT app/website can't be connected to other apps — “OpenAI gpt-oss” is OpenAI's free model instead. If a choice ever fails, MeRM quietly uses the free Llama.</p>
-        </section>
-        <section class="set-pane" data-pane="groups" hidden>
-        <h3>Groups</h3>
-        <div class="group" id="s-groups"></div>
-        <button class="row link-row add-group-row" id="s-add-group" type="button">＋ Add a group</button>
-        <p class="foot">Groups like Family, Friends, Soccer team or Book club. Each has a colour and a weekly number of check-ins. How often to follow up is set per person, with the dial at the top of their chat.</p>
-        </section>
-        <section class="set-pane" data-pane="notifications" hidden>
-        <h3>Notifications</h3>
-        <div class="group">
-          <label class="row">Notifications on this device<input type="checkbox" class="switch" id="s-push" /></label>
-          <label class="row">Time-sensitive reminders<select id="s-notify_hour"><option value="0">12:00 AM</option><option value="1">1:00 AM</option><option value="2">2:00 AM</option><option value="3">3:00 AM</option><option value="4">4:00 AM</option><option value="5">5:00 AM</option><option value="6">6:00 AM</option><option value="7">7:00 AM</option><option value="8">8:00 AM</option><option value="9">9:00 AM</option><option value="10">10:00 AM</option><option value="11">11:00 AM</option><option value="12">12:00 PM</option><option value="13">1:00 PM</option><option value="14">2:00 PM</option><option value="15">3:00 PM</option><option value="16">4:00 PM</option><option value="17">5:00 PM</option><option value="18">6:00 PM</option><option value="19">7:00 PM</option><option value="20">8:00 PM</option><option value="21">9:00 PM</option><option value="22">10:00 PM</option><option value="23">11:00 PM</option></select></label>
-          <button class="row link-row" id="s-push-test" type="button">Send a test notification</button>
-          <button class="row link-row" id="s-push-sample" type="button">Send me a sample check-in</button>
-        </div>
-        <p class="foot" id="s-push-note"></p>
-        </section>
-        <section class="set-pane" data-pane="appearance" hidden>
-        <h3>Appearance</h3>
+        <section class="set-pane" data-pane="look" data-title="Appearance" hidden>
         <div class="group">
           <div class="row">Theme
             <div class="seg" id="s-theme" role="radiogroup" aria-label="Theme">
@@ -267,13 +263,13 @@ import Layout from "../layouts/Layout.astro";
             <div class="swatches" id="s-accent" role="radiogroup" aria-label="Accent colour">
               {["#0a84ff","#5e5ce6","#bf5af2","#ff375f","#ff9f0a","#34c759","#30b0c7","#8e8e93"].map((c) => <button type="button" data-v={c} style={`background:${c}`} aria-label={c}></button>)}
             </div>
-          </div>
-        </div>
+          </div></div>
         </section>
-        <section class="set-pane" data-pane="profile" hidden>
-        <h3>Profile</h3>
+
+        <section class="set-pane" data-pane="account" data-title="Your account" hidden>
         <div class="group">
           <label class="row">Your name<input id="s-name" placeholder="Your name" autocomplete="given-name" /></label>
+          <div class="row"><span>Email</span><span class="muted s-email" id="s-whoami"></span></div>
           <button class="row link-row" id="s-pw-toggle" type="button">Change password<span class="chev">›</span></button>
           <form class="pw" id="s-pw-form" hidden>
             <input type="password" name="current" placeholder="Current password" autocomplete="current-password" required />
@@ -283,14 +279,8 @@ import Layout from "../layouts/Layout.astro";
             <p class="pw-msg" id="s-pw-msg"></p>
           </form>
         </div>
-        </section>
-        <section class="set-pane" data-pane="account" hidden>
-        <h3>Account</h3>
-        <p class="foot" id="s-whoami"></p>
-        <h4 class="sub-h">Today's usage</h4>
-        <div class="group usage" id="s-usage"></div>
-        <p class="foot">Daily limits keep the pilot free for everyone. They reset every day.</p>
-        <div class="group" style="margin-top:12px">
+        <h4 class="sub-h">App and data</h4>
+        <div class="group">
           <InstallApp label="Download the app to this phone" class="row link-row" />
           <button class="row link-row" type="button" id="s-share-setup">Add from iPhone Contacts<span class="chev">›</span></button>
           <a class="row link-row" href="/api/export" download>Export my data<span class="chev">›</span></a>
@@ -307,19 +297,37 @@ import Layout from "../layouts/Layout.astro";
           </form>
         </div>
         </section>
-        <section class="set-pane" data-pane="pilot" hidden>
-        <h3>Pilot</h3>
-        <p class="foot">Only you see this. Invite testers with a one-time code; each gets their own private account. You see counts only — never their people or notes.</p>
-        <h4 class="sub-h">Invite someone</h4>
-        <form class="group invite-new" id="s-inv-form">
+
+        <section class="set-pane" data-pane="advanced" data-title="Advanced" hidden>
+        <h4 class="sub-h">Which AI MeRM uses</h4>
+        <div class="group ai-list" id="s-ai-list" role="radiogroup" aria-label="Which AI MeRM uses"></div>
+        <p class="foot" id="s-ai-now"></p>
+        <details class="group set-more"><summary class="row">Test the AI and web search<span class="chev">›</span></summary>
+          <button class="row link-row" id="s-ai-test" type="button">Test the selected AI</button>
+          <p class="foot" id="s-ai-result" hidden></p>
+          <button class="row link-row" id="s-web-test" type="button">Test web search</button>
+          <p class="foot" id="s-web-result" hidden></p>
+        </details>
+        <details class="group set-more admin-only" hidden><summary class="row">How to add a paid AI or web search<span class="chev">›</span></summary>
+          <p class="foot">The AI writes your check-ins, suggested texts and summaries, and remembers what you tell it. <b>Free</b> options run on Cloudflare's free daily allowance. <b>Paid</b> options need a key: on the company's website (console.anthropic.com for Claude, platform.openai.com for ChatGPT) create an API key and add some credit, then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>. The free ChatGPT app/website can't be connected to other apps — “OpenAI gpt-oss” is OpenAI's free model instead. If a choice ever fails, MeRM quietly uses the free Llama.</p>
+          <p class="foot">Lets MeRM look up real things happening near you — events, markets, games, shows — that fit each person's interests, for plan ideas. Free: make an account at tavily.com, copy your API key (starts with “tvly-”), then in Cloudflare open Workers &amp; Pages → crme → Settings → Variables and Secrets and add it as a Secret named <code>TAVILY_API_KEY</code>. Searches are shared and saved for 3 days, so the free monthly allowance goes a long way.</p>
+        </details>
+        <details class="group set-more"><summary class="row">Today's usage<span class="chev">›</span></summary>
+          <div class="usage" id="s-usage"></div>
+          <p class="foot">Resets every day. At the limit, MeRM keeps working with simpler built-in text.</p>
+        </details>
+        <div class="admin-only" hidden>
+          <h4 class="sub-h">Invite testers</h4>
+          <p class="set-intro">Each code gives someone their own private account. You only ever see counts.</p>
+          <form class="group invite-new" id="s-inv-form">
           <input id="s-inv-note" placeholder="Who is it for? (optional)" maxlength="60" />
           <button type="submit">Make code</button>
         </form>
-        <div class="group" id="s-invites"></div>
-        <h4 class="sub-h">Testers</h4>
-        <div class="group" id="s-users"></div>
-        </section>
+        <div class="group" id="s-invites"></div><details class="group set-more"><summary class="row">Testers<span class="chev">›</span></summary>
+            <div id="s-users"></div>
+          </details>
         </div>
+        </section>
       </div>
     </section>
 
@@ -595,7 +603,7 @@ import Layout from "../layouts/Layout.astro";
 <style is:global>
   /* The app fills the screen and never scrolls as a whole: the circles stay put, only the message list scrolls. */
   html:has(.app), html:has(.app) body { overflow: hidden; overscroll-behavior: none; height: 100%; }
-  .app { position: fixed; inset: 0; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .app { position: fixed; inset: 0; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; overflow: clip; /* clip: nothing may scroll the app sideways to a hidden panel */ background: var(--bg); }
   .circles { flex: 0 0 50%; display: flex; flex-direction: column; min-height: 0; padding: env(safe-area-inset-top) 16px 0; }
   .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 0 2px; gap: 8px; }
   .topbar h1 { font-size: 26px; margin: 0; font-weight: 600; letter-spacing: -.8px; }
@@ -779,12 +787,13 @@ import Layout from "../layouts/Layout.astro";
   
   .settings { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); z-index: 5; }
   .settings.open { transform: none; }
-  .set-head { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; text-align: center; padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); }
-  .set-head strong { font-size: 17px; }
+  .set-head { display: grid; grid-template-columns: 60px 1fr 60px; min-height: calc(env(safe-area-inset-top) + 58px); align-items: center; text-align: center; padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); }
+  .set-head strong { font-size: 17px; font-weight: 600; grid-column: 2; }
+  .set-head .back[hidden] { display: none; }
   .set-head .link { justify-self: end; font-size: 17px; }
-  .set-body { flex: 1; min-width: 0; overflow-y: auto; padding: 0 12px calc(env(safe-area-inset-bottom) + 28px) 10px; overscroll-behavior: contain; }
-  .set-body .row { padding: 0 12px; }
-  .set-body .row.stack { padding: 11px 12px; }
+  .set-body { flex: 1; min-width: 0; overflow-y: auto; padding: 0 16px calc(env(safe-area-inset-bottom) + 32px); overscroll-behavior: contain; }
+  .set-body .row { padding: 0 16px; min-height: 50px; }
+  .set-body .row.stack { padding: 13px 16px; }
   .set-body h3 { font-size: 14px; font-weight: 600; color: var(--text); margin: 24px 6px 9px; letter-spacing: -.1px; }
   .group { background: var(--panel); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--card); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 0 14px; font-size: 16px; width: 100%; text-align: left; color: var(--text); text-decoration: none; position: relative; }
@@ -840,7 +849,7 @@ import Layout from "../layouts/Layout.astro";
   .usage .u-n { color: var(--muted); font-variant-numeric: tabular-nums; }
   .del-acct { margin-top: 18px; background: var(--panel); border-radius: var(--r-card); overflow: hidden; }
   .danger-link { color: var(--red) !important; width: 100%; text-align: left; }
-  /* Google Calendar colour picker (Settings → About you) */
+  /* Google Calendar colour picker (Settings → Your schedule) */
   .gc-row { display: flex; align-items: center; gap: 12px; padding: 9px 14px; min-height: 52px; }
   .gc-sw { width: 22px; height: 22px; border-radius: 50%; flex: 0 0 22px; }
   .gc-txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
@@ -849,7 +858,7 @@ import Layout from "../layouts/Layout.astro";
   .gc-check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); flex: 0 0 24px; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 600; }
   .gc-row[aria-checked="true"] .gc-check { background: var(--blue); border-color: var(--blue); }
   .gc-more { display: block; margin: 8px auto 0; color: var(--blue); font-size: 14px; }
-  .gc-more[hidden], #gcal-pick[hidden], #gcal-connect[hidden], #gcal-disconnect[hidden], #gcal-howto[hidden], #cal-link-off[hidden] { display: none; }
+  .gc-more[hidden], #gcal-pick[hidden], #gcal-disconnect[hidden], #gcal-howto[hidden], #cal-link-off[hidden] { display: none; }
   .ml-g { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); margin-top: 5px; }
   .mt-gdot { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
   .pw .danger-btn { background: var(--red); }
@@ -862,7 +871,6 @@ import Layout from "../layouts/Layout.astro";
   .p-row .p-sub { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
   .p-row .p-acts { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
   .p-row .p-acts:empty { display: none; }
-  .set-tab[hidden], .set-pane .foot[hidden] { display: none !important; }
   .p-row .p-acts button { font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--bg); color: var(--blue); }
   .p-row .p-acts button.red { color: var(--red); }
   .p-empty { padding: 12px 14px; color: var(--muted); font-size: 14px; }
@@ -955,10 +963,14 @@ import Layout from "../layouts/Layout.astro";
   .rd-next a { color: var(--blue); font-weight: 600; text-decoration: none; }
   .rings-dlg .ed-head strong:focus { outline: none; }
   .rd-empty { text-align: center; color: var(--muted); padding: 10px 0 4px; font-size: 15px; }
-  .ring-edit { background: var(--panel); border-radius: var(--r-card); padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 8px; box-shadow: var(--card); }
+  .ring-edit { background: var(--panel); border-radius: var(--r-card); padding: 12px 16px; margin-bottom: 10px; display: grid; gap: 8px; box-shadow: var(--card); }
   .ring-edit .re-top { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .ring-edit .re-top { width: 100%; text-align: left; color: var(--text); }
+  .ring-edit .re-foot { display: flex; justify-content: flex-end; }
+  .ring-edit .re-top .chev { transition: transform .2s; }
+  .ring-edit.open .re-top .chev { transform: rotate(90deg); }
   .ring-edit .re-top i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--rc); flex: none; }
-  .ring-edit .re-top span { flex: 1; font-size: 15px; }
+  .ring-edit .re-top span:not(.chev) { flex: 1; font-size: 16px; }
   .ring-edit .re-del { border: 0; background: none; color: var(--red, #ff3b30); font-size: 14px; padding: 4px; }
   .ring-edit .re-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; flex-wrap: wrap; }
   .re-colors { display: grid; grid-template-columns: repeat(9, 1fr); justify-items: center; padding: 6px 0 4px; }
@@ -1135,7 +1147,7 @@ import Layout from "../layouts/Layout.astro";
   .t-unread .t-sum { font-weight: 500; color: var(--text); }
   .t-meta svg { flex: none; vertical-align: -2px; margin-right: 5px; }
   .t-sum.none { color: var(--muted); font-weight: 400 !important; }
-  /* ───────── Settings → About you (sliders) ───────── */
+  /* ───────── Settings → Your schedule (sliders) ───────── */
   .about .row.stack { gap: 8px; }
   .sl-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 8px; }
   .sl-head > span:first-child { white-space: nowrap; }
@@ -1143,7 +1155,7 @@ import Layout from "../layouts/Layout.astro";
   .sl-val { color: var(--muted); font-size: 14px; white-space: nowrap; }
   .sl-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: -4px 6px 0; }
   .dual { position: relative; height: 30px; }
-  .dual.off { opacity: .35; pointer-events: none; }
+  .dual.off { display: none; }
   .dual-track { position: absolute; left: 13px; right: 13px; top: 13px; height: 4px; border-radius: 2px; background: var(--line); }
   .dual-fill { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--blue); }
   .dual input { position: absolute; inset: 0; width: 100%; height: 30px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
@@ -1225,16 +1237,34 @@ import Layout from "../layouts/Layout.astro";
   @keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--red) 45%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
   .crow-field:has(textarea.listening) { border-color: var(--red); }
   .mic-btn.busy { opacity: .5; animation: micpulse 1.2s ease-in-out infinite; }
-  /* ───────── Settings: menu on the left, one section at a time on the right ───────── */
-  .set-layout { flex: 1; min-height: 0; display: flex; }
-  .set-nav { flex: none; width: 86px; overflow-y: auto; padding: 10px 6px calc(env(safe-area-inset-bottom) + 12px); display: flex; flex-direction: column; gap: 4px; scrollbar-width: none; }
-  .set-nav::-webkit-scrollbar { display: none; }
-  .set-tab { display: block; width: 100%; padding: 9px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--muted); text-align: left; line-height: 1.2; white-space: nowrap; }
-  .set-tab[aria-selected=true] { background: var(--field); color: var(--text); font-weight: 600; }
+  /* ───────── Settings: one list of categories, each opens full width ───────── */
   .set-pane[hidden] { display: none; }
   .set-pane { animation: panein .2s ease; }
+  .set-list { margin-top: 16px; }
+  .set-item { display: flex; align-items: center; gap: 13px; width: 100%; padding: 13px 14px; text-align: left; color: var(--text); }
+  .set-item + .set-item .si-t { position: relative; }
+  .set-item + .set-item .si-t::before { content: ""; position: absolute; left: 0; right: -40px; top: -13px; height: 1px; background: var(--line); }
+  .set-item:active { background: var(--field); }
+  .si-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--field); }
+  .si-me { background: color-mix(in srgb, var(--blue) 16%, var(--raise)); color: var(--blue); font-weight: 600; font-size: 16px; }
+  .si-t { flex: 1; min-width: 0; }
+  .si-t b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.2px; }
+  .si-t small { display: block; margin-top: 1px; font-size: 13.5px; line-height: 1.3; color: var(--muted); }
+  .set-body .chev { color: var(--muted); font-size: 20px; opacity: .7; }
+  .set-intro { margin: 8px 6px 12px; font-size: 14.5px; line-height: 1.4; color: var(--muted); }
+  .sub-h + .set-intro { margin-top: -5px; }
+  .set-pane > .sub-h:first-child { margin-top: 12px; }
+  .set-pane > .group:first-child { margin-top: 12px; }
+  .set-more { margin-top: 14px; }
+  .set-more summary { cursor: pointer; list-style: none; }
+  .set-more summary::-webkit-details-marker { display: none; }
+  .set-more[open] > summary .chev { transform: rotate(90deg); }
+  .set-more > :not(summary) { border-top: 1px solid var(--line); }
+  .set-more > .foot { margin: 0; padding: 10px 14px; }
+  .set-more[hidden], .set-pane [hidden] { display: none !important; }
+  .s-email { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .q-name { text-align: left; }
   @keyframes panein { from { opacity: 0; transform: translateX(6px); } }
-  .set-pane > h3:first-child { font-size: 22px; font-weight: 600; text-transform: none; color: var(--text); margin: 16px 4px 12px; letter-spacing: -.5px; }
   .sub-h { font-size: 14px; font-weight: 600; color: var(--text); margin: 26px 6px 9px; }
   /* Single-value sliders (check-ins per day, per-group weekly numbers) */
   input.one { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: none; margin: 0; --p: 50%; }
@@ -1483,9 +1513,9 @@ import Layout from "../layouts/Layout.astro";
     if (tip) svg.insertAdjacentHTML("beforeend", `<text class="empty-msg" x="${C}" y="${C + 62}" text-anchor="middle">${esc(tip)}</text>`);
   }
 
-  // ───────── Rings: goal rings around the circle, like activity rings (Settings → Rings, rings.ts) ─────────
+  // ───────── Rings: goal rings around the circle, like activity rings (Settings → Goals and groups, rings.ts) ─────────
   // Each ring fills as you reach DIFFERENT people this day / week / month / year. Tap a ring → #rings-dlg.
-  const RING_COLORS = ["#ff375f", "#30d158", "#40c8e0"]; // until you pick your own (Settings → Rings)
+  const RING_COLORS = ["#ff375f", "#30d158", "#40c8e0"]; // until you pick your own (Settings → Goals and groups)
   const RING_SWATCHES = ["#ff375f", "#ff9f0a", "#ffd60a", "#30d158", "#40c8e0", "#0a84ff", "#bf5af2", "#8e8e93"];
   const ringColor = (r: { color?: string }, i: number) => r.color ?? RING_COLORS[i % RING_COLORS.length];
   const RING_R0 = 217, RING_STEP = 9;
@@ -1579,7 +1609,7 @@ import Layout from "../layouts/Layout.astro";
     if (!dlg.open) dlg.showModal();
   }
   $("rd-done").addEventListener("click", () => ($("rings-dlg") as HTMLDialogElement).close());
-  $("rd-edit").addEventListener("click", () => { ($("rings-dlg") as HTMLDialogElement).close(); openSettings(); showPane("rings"); });
+  $("rd-edit").addEventListener("click", () => { ($("rings-dlg") as HTMLDialogElement).close(); openSettings(); showPane("goals"); });
   $("rings-dlg").addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
     if (t === e.currentTarget) { (t as HTMLDialogElement).close(); return; } // tap outside
@@ -1587,16 +1617,17 @@ import Layout from "../layouts/Layout.astro";
     if (id) { e.preventDefault(); ($("rings-dlg") as HTMLDialogElement).close(); openThread(id); }
   });
 
-  // Settings → Rings: up to 3 goals (period, number, what counts)
+  // Settings → Goals and groups: up to 3 goals (period, number, what counts)
   type RingGoal = { period: RingStat["period"]; target: number; kind: RingStat["kind"]; color?: string };
   // Colours are pinned to their ring, so removing one never recolours the others
   const ringGoals = (): RingGoal[] => { try { return (JSON.parse(prefs?.rings || "[]") as RingGoal[]).map((g, i) => ({ ...g, color: ringColor(g, i) })); } catch { return []; } };
   const RING_DEFAULT_TARGET = { day: 1, week: 5, month: 15, year: 100 } as const;
+  let ringOpen = -1; // which ring is unfolded for editing
   function renderRingEditor() {
     const goals = ringGoals();
     $("s-rings").innerHTML = goals.map((g, i) => `
-      <div class="ring-edit" data-i="${i}" style="--rc:${ringColor(g, i)}">
-        <div class="re-top"><i></i><span>${esc(ringGoalText(g))}</span><button type="button" class="re-del" data-act="del">Remove</button></div>
+      <div class="ring-edit${ringOpen === i ? " open" : ""}" data-i="${i}" style="--rc:${ringColor(g, i)}">
+        <button type="button" class="re-top" data-act="open" aria-expanded="${ringOpen === i}"><i></i><span>${esc(ringGoalText(g))}</span><span class="chev">›</span></button>${ringOpen !== i ? "" : `
         <div class="re-row">Every
           <div class="seg" role="radiogroup" aria-label="How often">${(["day", "week", "month", "year"] as const).map((p) =>
             `<button type="button" data-act="period" data-v="${p}" aria-checked="${g.period === p}">${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</div></div>
@@ -1612,6 +1643,7 @@ import Layout from "../layouts/Layout.astro";
         <div class="re-colors" role="radiogroup" aria-label="Ring colour">${RING_SWATCHES.map((c) =>
           `<button type="button" role="radio" data-act="color" data-v="${c}" style="background:${c}" aria-label="Colour ${c}" aria-checked="${c === g.color}"></button>`).join("")}
           <label class="re-any${RING_SWATCHES.includes(g.color!) ? "" : " on"}" title="Any colour"><input type="color" data-act="anycolor" value="${g.color}" aria-label="Pick any colour" /></label></div>
+        <div class="re-foot"><button type="button" class="re-del" data-act="del">Remove ring</button></div>`}
       </div>`).join("");
     ($("s-add-ring") as HTMLButtonElement).hidden = goals.length >= 3;
   }
@@ -1628,9 +1660,10 @@ import Layout from "../layouts/Layout.astro";
     if (!b || !card || b.tagName === "SELECT") return;
     const goals = ringGoals(), g = goals[Number(card.dataset.i)];
     if (!g) return;
+    if (b.dataset.act === "open") { ringOpen = ringOpen === Number(card.dataset.i) ? -1 : Number(card.dataset.i); renderRingEditor(); return; }
     const max = { day: 20, week: 50, month: 150, year: 1000 }[g.period];
     const step = g.period === "year" && g.target >= 20 ? 5 : 1;
-    if (b.dataset.act === "del") goals.splice(Number(card.dataset.i), 1);
+    if (b.dataset.act === "del") { goals.splice(Number(card.dataset.i), 1); ringOpen = -1; }
     else if (b.dataset.act === "plus") g.target = Math.min(max, g.target + step);
     else if (b.dataset.act === "minus") g.target = Math.max(1, g.target - step);
     else if (b.dataset.act === "period" && b.dataset.v && b.dataset.v !== g.period) { g.period = b.dataset.v as RingGoal["period"]; g.target = RING_DEFAULT_TARGET[g.period]; }
@@ -1655,6 +1688,7 @@ import Layout from "../layouts/Layout.astro";
     const period = (["week", "month", "day", "year"] as const).find((p) => !used.has(p)) ?? "week";
     const color = [...RING_COLORS, ...RING_SWATCHES].find((c) => !goals.some((g) => g.color === c));
     goals.push({ period, target: RING_DEFAULT_TARGET[period], kind: "any", color });
+    ringOpen = goals.length - 1;
     saveRings(goals);
   });
 
@@ -2715,7 +2749,7 @@ const META_ICON: Record<string, string> = {
     if (!quiet) toast("Saved");
   }
 
-  // ── Settings → AI: pick which AI writes everything ──
+  // ── Settings → Advanced: pick which AI writes everything ──
   interface AiInfo { active: string | null; activeName: string; ready: Record<string, boolean> }
   let aiInfo: AiInfo = { active: null, activeName: "", ready: {} };
   const AI_OPTS = [
@@ -2800,6 +2834,7 @@ const META_ICON: Record<string, string> = {
     }
     fillAboutYou(p);
     ($("s-calendar_app") as unknown as HTMLSelectElement).value = p.calendar_app;
+    calRows();
     for (const id of ["s-nudge_interval_days", "s-nudges_per_day", "s-birthday_lead_days"]) ($(id) as unknown as HTMLSelectElement).disabled = !p.nudges_enabled;
     $("s-quotas").querySelectorAll<HTMLInputElement>("input").forEach((i) => (i.disabled = !p.nudges_enabled));
   }
@@ -2809,13 +2844,13 @@ const META_ICON: Record<string, string> = {
   let isAdmin = false;
   const USAGE_NAMES = { chat: "Messages to MeRM", ai: "AI requests (all features)", web: "Web searches", voice: "Voice recordings" };
   function renderAccount(email: string, usage: Usage) {
-    $("s-whoami").textContent = `Signed in as ${email}${isAdmin ? " · admin" : ""}`;
+    $("s-whoami").textContent = email;
+    $("si-adv").textContent = isAdmin ? "AI choice, usage, invite testers" : "AI choice and daily usage";
     $("s-usage").innerHTML = (Object.keys(USAGE_NAMES) as (keyof Usage)[]).map((k) => {
       const u = usage[k], pct = Math.min(100, (u.used / Math.max(1, u.limit)) * 100);
       return `<div class="u-row"><span>${USAGE_NAMES[k]}</span><span class="u-n">${u.used} / ${u.limit}</span>
         <span class="u-bar"><i class="${pct >= 100 ? "full" : ""}" style="width:${pct}%"></i></span></div>`;
     }).join("");
-    $("s-usage-ai").textContent = `Today: ${usage.ai.used} of ${usage.ai.limit} AI requests used. If the limit is reached, MeRM keeps working with simpler built-in text until tomorrow.`;
     document.querySelectorAll<HTMLElement>(".admin-only").forEach((el) => (el.hidden = !isAdmin));
     $("s-del-wrap").hidden = isAdmin;
     if (isAdmin) loadPilot();
@@ -2876,7 +2911,7 @@ const META_ICON: Record<string, string> = {
     const b = (e.target as HTMLElement).closest<HTMLElement>("button");
     if (b?.dataset.reset && confirm("Make a temporary password for this tester? They'll be logged out everywhere.")) {
       const r = await api<{ password: string }>("/api/admin/users", { method: "PATCH", body: JSON.stringify({ id: Number(b.dataset.reset), action: "reset_password" }) });
-      prompt("Temporary password — send it to them (they can change it in Settings → Profile):", r.password);
+      prompt("Temporary password — send it to them (they can change it in Settings → their name at the top):", r.password);
     }
     if (b?.dataset.toggle) {
       const off = b.dataset.on === "1";
@@ -2895,6 +2930,7 @@ const META_ICON: Record<string, string> = {
     pushKey = d.push.publicKey;
     pushDevices = d.push.devices;
     ($("s-name") as HTMLInputElement).value = d.name;
+    showName(d.name);
     ($("s-home_city") as HTMLInputElement).value = prefs.home_city ?? "";
     applyAppearance(prefs);
     fillSettings();
@@ -2904,8 +2940,11 @@ const META_ICON: Record<string, string> = {
     if (tz && tz !== prefs.timezone) savePrefs({ timezone: tz }, true);
   }
 
+  function showName(name: string) { $("si-name").textContent = name || "Your account"; $("si-me").textContent = initials(name) || "Me"; }
   function openSettings() {
     settingsOpen = true;
+    settingsPane = "home"; settingsExit = false; ringOpen = -1;
+    showPane("home");
     $("settings").classList.add("open");
     $("settings").setAttribute("aria-hidden", "false");
     history.pushState({ settings: 1 }, "");
@@ -2927,7 +2966,7 @@ const META_ICON: Record<string, string> = {
   });
   $("s-name").addEventListener("change", (e) => {
     const name = (e.target as HTMLInputElement).value.trim();
-    if (name) savePrefs({ name });
+    if (name) { savePrefs({ name }); showName(name); }
   });
   $("s-pw-toggle").addEventListener("click", () => { const f = $("s-pw-form"); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("input")!.focus(); });
   $("s-pw-form").addEventListener("submit", async (e) => {
@@ -2949,19 +2988,23 @@ const META_ICON: Record<string, string> = {
   $("s-accent").addEventListener("click", (e) => { const v = (e.target as HTMLElement).closest<HTMLElement>("[data-v]")?.dataset.v; if (v) savePrefs({ accent: v }); });
   // ── Groups (Settings list + the add/edit dialog, also opened from the circle filter's "+") ──
   const GROUP_COLORS = ["#ff9f0a", "#bf5af2", "#30b0c7", "#34c759", "#ff375f", "#5e5ce6", "#0a84ff", "#ffd60a", "#ac8e68", "#ff6482", "#64d2ff", "#8e8e93"];
-  // ── Settings layout: left-hand menu, one section at a time ──
+  // ── Settings layout: a list of categories ("home"), each opens as its own page; back returns to the list ──
+  let settingsPane = "home", settingsExit = false;
   function showPane(key: string) {
-    if (!document.querySelector(`.set-pane[data-pane="${key}"]`)) key = "about";
-    document.querySelectorAll<HTMLElement>(".set-pane").forEach((p) => (p.hidden = p.dataset.pane !== key));
-    document.querySelectorAll<HTMLElement>(".set-tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.pane === key)));
+    const pane = document.querySelector<HTMLElement>(`.set-pane[data-pane="${key}"]`);
+    if (!pane) return;
+    if (key !== "home" && settingsPane === "home") history.pushState({ settings: 1, pane: key }, "");
+    settingsPane = key;
+    document.querySelectorAll<HTMLElement>(".set-pane").forEach((p) => (p.hidden = p !== pane));
+    $("set-title").textContent = pane.dataset.title ?? "Settings";
+    $("set-back").hidden = key === "home";
     $("set-body").scrollTop = 0;
-    try { localStorage.setItem("crme_settings_pane", key); } catch {}
   }
-  $("set-nav").addEventListener("click", (e) => {
-    const t = (e.target as HTMLElement).closest<HTMLElement>(".set-tab");
+  $("set-body").addEventListener("click", (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>(".set-item");
     if (t?.dataset.pane) showPane(t.dataset.pane);
   });
-  showPane((() => { try { return localStorage.getItem("crme_settings_pane") ?? "about"; } catch { return "about"; } })());
+  $("set-back").addEventListener("click", () => history.back());
 
   // ── Single-value sliders ──
   function paintOne(el: HTMLInputElement) {
@@ -2977,10 +3020,10 @@ const META_ICON: Record<string, string> = {
   function renderQuotas() {
     $("s-quotas").innerHTML = state.groups.length
       ? state.groups.map((g) => `<div class="row stack">
-          <div class="sl-head"><span class="q-name"><i style="background:${g.color}"></i><span>${esc(g.name)}</span></span><span class="sl-val" id="qv-${g.id}">${perWeek(g.checkins_per_week)}</span></div>
+          <div class="sl-head"><button type="button" class="q-name" data-edit-group="${g.id}" aria-label="Edit ${esc(g.name)}"><i style="background:${g.color}"></i><span>${esc(g.name)}</span><span class="chev">›</span></button><span class="sl-val" id="qv-${g.id}">${perWeek(g.checkins_per_week)}</span></div>
           <input type="range" class="one" min="0" max="7" step="1" value="${Math.min(7, g.checkins_per_week)}" data-group="${g.id}" style="--q:${g.color}" aria-label="Check-ins a week for ${esc(g.name)}" />
         </div>`).join("")
-      : `<div class="row muted">Add a group first (Groups)</div>`;
+      : `<div class="row muted">No groups yet</div>`;
     $("s-quotas").querySelectorAll<HTMLInputElement>("input.one").forEach(paintOne);
   }
   $("s-quotas").addEventListener("input", (e) => {
@@ -3001,13 +3044,8 @@ const META_ICON: Record<string, string> = {
 
   function renderGroupSettings() {
     renderQuotas();
-    $("s-groups").innerHTML = state.groups.map((g) => {
-      const n = state.contacts.filter((c) => c.group_ids.includes(g.id)).length;
-      return `<button type="button" class="row" data-edit-group="${g.id}"><span class="grow-dot" style="background:${g.color}"></span>
-        <span class="grow-name">${esc(g.name)}</span><span class="grow-meta">${n} ${n === 1 ? "person" : "people"}</span><span class="chev muted">›</span></button>`;
-    }).join("");
   }
-  $("s-groups").addEventListener("click", (e) => {
+  $("s-quotas").addEventListener("click", (e) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>("[data-edit-group]")?.dataset.editGroup;
     if (id) openGroupDialog(groupById(Number(id)) ?? null);
   });
@@ -3231,8 +3269,8 @@ const META_ICON: Record<string, string> = {
       if (!tip.hidden && !tip.contains(e.target as Node) && !track.contains(e.target as Node)) hide();
     }, true);
   }
-  // Settings → About you → Calendar
-  $("s-calendar_app").addEventListener("change", async (e) => { await savePrefs({ calendar_app: (e.target as HTMLSelectElement).value, calendar_setup_done: true }); calSetup = true; calApp = prefs?.calendar_app ?? calApp; renderMonth(); });
+  // Settings → Calendar
+  $("s-calendar_app").addEventListener("change", async (e) => { await savePrefs({ calendar_app: (e.target as HTMLSelectElement).value, calendar_setup_done: true }); calSetup = true; calApp = prefs?.calendar_app ?? calApp; calRows(); renderMonth(); });
   async function subscribeCalendar(rotate = false) {
     const { url } = await api<{ url: string }>("/api/calendar/key", { method: rotate ? "POST" : "GET" });
     if (rotate) { toast("New calendar link made — subscribe again"); return; }
@@ -3269,7 +3307,7 @@ const META_ICON: Record<string, string> = {
     if (app === "google") { try { g = await api("/api/google?quick=1"); } catch {} }
     if (app === "google" && !g?.connected) { csDlg.close(); gwizOpen("link"); return; }
     if (app !== "google" && !calLinkSet) { csDlg.close(); iwOpen(app); return; }
-    $("cs-note").textContent = app === "google" && g && !g.configured ? "Linking Google Calendar isn't switched on yet — you can still add MeRM's dates." : app === "google" && g?.connected ? "Your Google Calendar is already linked." : "You can change this any time in Settings → About you.";
+    $("cs-note").textContent = app === "google" && g && !g.configured ? "Linking Google Calendar isn't switched on yet — you can still add MeRM's dates." : app === "google" && g?.connected ? "Your Google Calendar is already linked." : "You can change this any time in Settings → Your schedule.";
     ($("cs-open") as HTMLElement).dataset.href = calAppLink(calMonth || calToday.slice(0, 7));
     $("cs-step1").hidden = true; $("cs-step2").hidden = false;
     $("cs-later").textContent = "Done";
@@ -3281,7 +3319,7 @@ const META_ICON: Record<string, string> = {
     if (href.startsWith("calshow:")) location.href = href; else window.open(href, "_blank", "noopener");
   });
 
-  // Settings → About you → Google Calendar: link, pick colours, unlink
+  // Settings → Calendar: link, pick colours, unlink
   interface GChoice { key: string; name: string; hex: string; count: number; samples: string[] }
   let gcal: { configured: boolean; connected: boolean; isAdmin: boolean; account: string; filter: string[]; choices: GChoice[]; redirectUri: string; error?: string } | null = null;
   let gcalAll = false;
@@ -3290,11 +3328,17 @@ const META_ICON: Record<string, string> = {
     try { gcal = await api("/api/google"); } catch { $("gcal-state").textContent = "Couldn't check"; return; }
     renderGcal();
   }
+  /** Google's own section only shows once it's linked (or still needs its one-time setup); until then the plain "Bring my plans" row does it. */
+  function calRows() {
+    const google = (prefs?.calendar_app ?? calApp) === "google";
+    $("gcal-sec").hidden = !gcal || !(gcal.connected || (google && !gcal.configured));
+    $("cal-link-btn").hidden = google && !!gcal?.connected;
+  }
   function renderGcal() {
     const g = gcal;
     if (!g) return;
     $("gcal-state").textContent = !g.configured ? "Not set up yet" : g.connected ? (g.account || "Linked") : "Not linked";
-    $("gcal-connect").hidden = !g.configured || g.connected;
+    calRows();
     $("gcal-howto").hidden = !g.connected;
     $("gcal-disconnect").hidden = !g.connected;
     $("gcal-foot").innerHTML = !g.configured
@@ -3303,7 +3347,7 @@ const META_ICON: Record<string, string> = {
         : "Linking Google Calendar isn't switched on yet — check back soon.")
       : g.error ? esc(g.error)
       : g.connected ? "Linked (read-only — MeRM never changes your Google Calendar)."
-      : "Bring events from your own Google Calendar onto MeRM's month line. You choose which colours come in — for example only your brown events.";
+      : "";
     $("gcal-pick").hidden = !g.connected || !g.choices.length;
     const used = g.choices.filter((c) => c.count > 0 || g.filter.includes(c.key));
     const list = gcalAll || !used.length ? g.choices : used;
@@ -3403,10 +3447,10 @@ const META_ICON: Record<string, string> = {
   });
   $("iw-close").addEventListener("click", () => iwiz.close());
   $("iw-done").addEventListener("click", () => { iwiz.close(); toast("Your calendar is connected 🎉"); });
-  // Settings → About you → Calendar: start it / stop it
+  // Settings → Calendar: start it / stop it
   function refreshCalLinkRow() {
     $("cal-link-off").hidden = !calLinkSet;
-    $("cal-link-btn").textContent = calLinkSet ? "Change my calendar link" : "Bring my plans with people into MeRM";
+    $("cal-link-btn").textContent = calLinkSet ? "Change my calendar link" : "Bring my plans into MeRM";
   }
   $("cal-link-btn").addEventListener("click", () => {
     const app = prefs?.calendar_app ?? calApp;
@@ -3476,7 +3520,7 @@ const META_ICON: Record<string, string> = {
     const friend = state.contacts[0]?.name.split(/\s+/)[0] ?? "Sam";
     const sw = `<span class="gw-sw" style="background:${hex}"></span> <b>${name}</b>`;
     $("gw-how").innerHTML = all
-      ? `<li><span>Make a plan in Google Calendar with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>It shows up on MeRM's month line (above your messages) with ${esc(friend)}'s picture.</span></li><li><span>Want only some plans? Come back to <b>Settings → About you → Google Calendar</b> and pick a colour.</span></li>`
+      ? `<li><span>Make a plan in Google Calendar with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>It shows up on MeRM's month line (above your messages) with ${esc(friend)}'s picture.</span></li><li><span>Want only some plans? Come back to <b>Settings → Calendar</b> and pick a colour.</span></li>`
       : `<li><span>In Google Calendar, make a plan with the person's name in it — like <b>“Dinner with ${esc(friend)}”</b>.</span></li><li><span>Tap the plan → ✏️ <b>Edit</b> → tap the <b>colour dot</b> → choose ${sw}. Save.</span></li><li><span>That's it! It shows up on MeRM's month line (above your messages) with ${esc(friend)}'s picture. Everything in other colours stays out.</span></li>`;
     gwStep("how");
   }
@@ -3517,7 +3561,6 @@ const META_ICON: Record<string, string> = {
     if (document.visibilityState !== "visible" || !gwiz.open || $("gwiz").querySelector<HTMLElement>('[data-step="wait"]')!.hidden) return;
     try { if ((await api<{ connected: boolean }>("/api/google?quick=1")).connected) gwLinked(); } catch {}
   });
-  $("gcal-connect").addEventListener("click", () => gwizOpen("link"));
   $("gcal-howto").addEventListener("click", () => gwizOpen("colour"));
   // Back from Google in this same window (fallback when a new window couldn't open)
   {
@@ -3533,7 +3576,7 @@ const META_ICON: Record<string, string> = {
     }
   }
 
-  // ── Settings → About you: time-range sliders + weekly availability ──
+  // ── Settings → Your schedule: time-range sliders + weekly availability ──
   const clock = (min: number) => {
     const h = Math.floor(min / 60) % 24, m = min % 60;
     return min >= 1440 ? "midnight" : `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
@@ -3717,7 +3760,6 @@ const META_ICON: Record<string, string> = {
   async function updatePushUI() {
     const cb = $("s-push") as HTMLInputElement;
     const note = $("s-push-note");
-    const hour = prefs ? new Date(2000, 0, 1, prefs.notify_hour).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
     if (!pushSupported) {
       cb.checked = false;
       cb.disabled = true;
@@ -3731,8 +3773,7 @@ const META_ICON: Record<string, string> = {
     if (Notification.permission === "denied") {
       note.textContent = "Notifications are blocked for MeRM. Allow them in your phone or browser settings, then try again.";
     } else {
-      const free = prefs ? `${clock(prefs.chat_start)}–${clock(prefs.chat_end)}` : "";
-      note.textContent = `Check-ins arrive only when you're available: at the start of your best time to chat (${free}, set in About you), never during your drives or on Busy days. Birthdays and plans happening today or tomorrow get a heads-up at ${hour}, even on busy days. ${pushDevices} device${pushDevices === 1 ? "" : "s"} signed up.`;
+      note.textContent = `They arrive at a good moment in your free time, never while you're driving.`;
     }
   }
 
@@ -3784,7 +3825,11 @@ const META_ICON: Record<string, string> = {
   });
 
   $("settings-btn").addEventListener("click", openSettings);
-  $("settings-done").addEventListener("click", () => history.back());
+  $("settings-done").addEventListener("click", () => {
+    if (settingsPane === "home") { history.back(); return; }
+    settingsExit = true; // skip the list on the way out
+    history.go(-2);
+  });
 
   // ───────── Search (people + every message) ─────────
   let searchTimer = 0;
@@ -4294,6 +4339,7 @@ const META_ICON: Record<string, string> = {
   $("chat-back").addEventListener("click", () => history.back());
   window.addEventListener("popstate", () => {
     if (contactsOpen) closeContacts();
+    else if (settingsOpen && settingsPane !== "home" && !settingsExit) showPane("home");
     else if (settingsOpen) closeSettings();
     else if (currentThread !== null) closeThread();
   });
@@ -4323,7 +4369,7 @@ const META_ICON: Record<string, string> = {
     { el: () => $("composer"), title: "Just tell it the news", text: "Talk like you would to a friend: “Sam got a new job and moves in May.” You can speak it, or send a screenshot of your texts. MeRM remembers what matters. In a person's chat, tap the name on the left to text them instead." },
     { el: () => $("chat-back"), title: "Back to your circle", text: "Tap back to return home.", tap: "Tap back", done: () => !isOpen("chat") },
     { el: () => $("settings-btn"), title: "Make it yours", text: "Settings is where you set your free time, so check-ins arrive when you're actually free.", tap: "Tap Settings", done: () => isOpen("settings") },
-    { el: () => $("settings-done"), title: "Look around any time", text: "About you, check-ins, groups, alerts and more live here. Tap Done for now.", tap: "Tap Done", done: () => !isOpen("settings") },
+    { el: () => $("settings-done"), title: "Look around any time", text: "Your schedule, goals, groups and notifications all live here. Tap Done for now.", tap: "Tap Done", done: () => !isOpen("settings") },
     { el: () => $("add-btn"), title: "Add your first person", text: "Tap + to add someone to your circle.", tap: "Tap +", done: () => ($("sheet") as HTMLDialogElement).open },
   ];
   // Example people drawn on the circle for the first two steps only (never saved): different groups, distances and ring colours

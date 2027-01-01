@@ -42,7 +42,7 @@ export const PATCH: APIRoute = async ({ request }) => {
     return json({ ok: true });
   }
   if (action === "reset_password") {
-    // A temporary password to give them; they're signed out everywhere and can change it in Settings → Profile.
+    // A temporary password to give them; they're signed out everywhere and can change it in Settings → Your account.
     const temp = randomToken(5);
     await db().batch([
       db().prepare("UPDATE users SET password_hash = ? WHERE id = ? AND is_admin = 0").bind(await hashPassword(temp), target),

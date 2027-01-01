@@ -16,7 +16,7 @@ export const DEFAULT_PREFS = {
   nudges_per_day: 3,
   birthday_lead_days: 7,
   // (Group colours and catch-up goals live on each group — see the `groups` table.)
-  // About you (Settings → About you): helps MeRM suggest good times and stay quiet on busy days.
+  // About you (Settings → Your schedule): helps MeRM suggest good times and stay quiet on busy days.
   // Times are minutes after midnight (e.g. 1080 = 6:00 PM).
   chat_start: 1080,
   chat_end: 1260,
@@ -34,12 +34,12 @@ export const DEFAULT_PREFS = {
    * Saving it also rewrites week_availability (no windows = Busy, under 4 h = Some time, 4 h+ = Free).
    */
   week_free: "",
-  // AI (Settings → AI): auto | llama | gpt_oss | claude | openai — see AI_CHOICES in ai.ts
+  // AI (Settings → Advanced): auto | llama | gpt_oss | claude | openai — see AI_CHOICES in ai.ts
   ai_provider: "auto",
   // Notifications
   notify_hour: 9, // local hour (0-23) for the daily push notification
   timezone: "UTC", // IANA name, sent by the browser
-  /** The city the owner lives in (asked at sign-up / Settings → About you). New people default to it. */
+  /** The city the owner lives in (asked at sign-up / Settings → Your schedule). New people default to it. */
   home_city: "",
   /** Calendar app the timeline links to: apple | google | outlook. */
   calendar_app: "apple",

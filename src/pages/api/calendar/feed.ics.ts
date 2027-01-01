@@ -6,7 +6,7 @@ import { getPrefs, localNow } from "../../../lib/prefs";
 
 /**
  * PUBLIC route (calendar apps can't log in): one account's MeRM dates as a subscribable calendar.
- * The private `calendar_key` in the link picks the account (Settings → About you → Calendar → "Make a new link" rotates it).
+ * The private `calendar_key` in the link picks the account (Settings → Calendar → "Make a new link" rotates it).
  */
 export const GET: APIRoute = async ({ url }) => {
   const user = await userForKey("calendar_key", url.searchParams.get("key"));
