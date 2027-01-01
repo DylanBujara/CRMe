@@ -51,6 +51,20 @@ give the owner more work?" If yes, don't. In particular:
 - Automatic AI = Claude if its key is set, else free gpt-oss (reasons before answering), falling back to Llama.
 - Not possible for a web app: reading or silently sending the owner's iMessages/SMS. Don't promise it.
 
+## The look (owner, Jan 2027: "match orbit.co, the app feels cheap")
+Design tokens live at the top of `src/styles/global.css` (light + dark, keep both dark blocks the same). Rules, they win over older
+descriptions below:
+- **One calm surface** (`--bg`) for the whole screen: no seams or divider lines between areas or rows. Cards = `--panel` + `--card` shadow,
+  raised pills/buttons = `--raise` + `--lift`, text boxes/segment tracks/quiet buttons = `--field`, pop-ups = `--float`.
+- **Pills**: buttons, text boxes, chips and segments are `border-radius: 999px`; cards `--r-card` (20px); sheets/dialogs 28px.
+- **Type**: weight 600 at most (never 700/800), tight letter-spacing on titles, sentence case, no UPPERCASE section labels.
+- **Colour only where it means something**: accent (`--blue`, Settings → Look) for the main action; icon buttons are neutral; strong
+  neutral button = `--solid`. Pictures are a SOFT TINT of the group colour (`tint()` / `ink()`), never a loud block or thick ring.
+- **Circle**: thin accent orbit lines, soft glow, white-edged pictures; follow-up status = a small DOT at the bottom right of each person
+  (`.st-dot`, green→red) instead of a coloured outer ring; unread = blue dot top right (always #0a84ff so it can't be taken for "late").
+- **No emoji as interface icons**: use thin line SVGs (`metaIcon` for the list's birthday/plan/last-in-touch line). Emoji stay as people's pictures.
+- Don't copy Orbit's logo, name or artwork.
+
 ## What the app does
 (Older descriptions; where they differ from the guiding rule above, the rule above wins.)
 - **Groups** (migration 0004): customizable `groups` table (name, color, `cadence_days` catch-up goal, sort_order) +

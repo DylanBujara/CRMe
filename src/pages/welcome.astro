@@ -16,18 +16,18 @@ import InstallApp from "../components/InstallApp.astro";
   <!-- ───────── Landing ───────── -->
   <main class="landing" id="landing">
     <svg class="hero-orbit" viewBox="0 0 200 200" aria-hidden="true">
-      <circle cx="100" cy="100" r="40" class="ring" stroke="var(--family)" />
-      <circle cx="100" cy="100" r="66" class="ring" stroke="var(--inner)" />
-      <circle cx="100" cy="100" r="92" class="ring" stroke="var(--friends)" />
-      <g class="spin s1"><circle cx="140" cy="100" r="9" fill="var(--family)" /><circle cx="60" cy="100" r="9" fill="var(--family)" /></g>
-      <g class="spin s2"><circle cx="100" cy="34" r="9" fill="var(--inner)" /><circle cx="157" cy="133" r="9" fill="var(--inner)" /><circle cx="43" cy="133" r="9" fill="var(--inner)" /></g>
-      <g class="spin s3"><circle cx="192" cy="100" r="9" fill="var(--friends)" /><circle cx="54" cy="20" r="9" fill="var(--friends)" /><circle cx="54" cy="180" r="9" fill="var(--friends)" /><circle cx="8" cy="100" r="9" fill="var(--friends)" /></g>
-      <circle cx="100" cy="100" r="20" fill="var(--blue)" />
-      <text x="100" y="105" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Me</text>
+      <circle cx="100" cy="100" r="40" class="ring" stroke="var(--blue)" />
+      <circle cx="100" cy="100" r="66" class="ring" stroke="var(--blue)" />
+      <circle cx="100" cy="100" r="92" class="ring" stroke="var(--blue)" />
+      <g class="spin s1"><circle cx="140" cy="100" r="9" fill="color-mix(in srgb, var(--family) 55%, var(--raise))" stroke="var(--raise)" stroke-width="2.5" /><circle cx="60" cy="100" r="9" fill="color-mix(in srgb, var(--family) 55%, var(--raise))" stroke="var(--raise)" stroke-width="2.5" /></g>
+      <g class="spin s2"><circle cx="100" cy="34" r="9" fill="color-mix(in srgb, var(--inner) 55%, var(--raise))" stroke="var(--raise)" stroke-width="2.5" /><circle cx="157" cy="133" r="9" fill="color-mix(in srgb, var(--inner) 55%, var(--raise))" stroke="var(--raise)" stroke-width="2.5" /><circle cx="43" cy="133" r="9" fill="color-mix(in srgb, var(--inner) 55%, var(--raise))" stroke="var(--raise)" stroke-width="2.5" /></g>
+      <g class="spin s3"><circle cx="192" cy="100" r="9" fill="color-mix(in srgb, var(--friends) 55%, var(--raise))" stroke="var(--raise)" stroke-width="2.5" /><circle cx="54" cy="20" r="9" fill="color-mix(in srgb, var(--friends) 55%, var(--raise))" stroke="var(--raise)" stroke-width="2.5" /><circle cx="54" cy="180" r="9" fill="color-mix(in srgb, var(--friends) 55%, var(--raise))" stroke="var(--raise)" stroke-width="2.5" /><circle cx="8" cy="100" r="9" fill="color-mix(in srgb, var(--friends) 55%, var(--raise))" stroke="var(--raise)" stroke-width="2.5" /></g>
+      <circle class="hero-me" cx="100" cy="100" r="23" /><circle cx="100" cy="100" r="20" fill="var(--blue)" />
+      <text x="100" y="105" text-anchor="middle" font-size="12.5" font-weight="600" fill="#fff">Me</text>
     </svg>
 
     <h1>MeRM</h1>
-    <p class="tagline">CRM for your personal life</p>
+    <p class="tagline">CRM for <span>your personal life</span></p>
     <p class="blurb">Stay close to the people who matter. Text updates about your family and friends. MeRM remembers the details and nudges you to keep in touch.</p>
 
     <div class="actions">
@@ -61,18 +61,20 @@ import InstallApp from "../components/InstallApp.astro";
   /* Landing */
   .landing { min-height: 100dvh; max-width: 440px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 32px) 16px calc(env(safe-area-inset-bottom) + 24px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   .landing[hidden] { display: none; }
-  .hero-orbit { width: min(240px, 64vw); height: auto; margin-bottom: 18px; }
-  .hero-orbit .ring { fill: none; stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .6; }
+  .hero-orbit { width: min(240px, 64vw); height: auto; margin-bottom: 18px; overflow: visible; }
+  .hero-orbit .ring { fill: none; stroke-width: 1; opacity: .3; }
+  .hero-orbit g circle, .hero-me { filter: drop-shadow(0 1px 2px rgb(0 0 0 / .14)); } .hero-me { fill: var(--raise); }
   .spin { transform-origin: 100px 100px; animation: orbit linear infinite; }
   .s1 { animation-duration: 24s; } .s2 { animation-duration: 36s; animation-direction: reverse; } .s3 { animation-duration: 52s; }
   @keyframes orbit { to { transform: rotate(360deg); } }
-  .landing h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -1px; }
-  .tagline { margin: 4px 0 12px; font-size: 19px; font-weight: 600; }
+  .landing h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.3px; color: var(--muted); }
+  .tagline { margin: 6px 0 14px; font-size: 34px; line-height: 1.12; font-weight: 600; letter-spacing: -1.2px; }
+  .tagline span { color: var(--blue); display: block; }
   .blurb { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.45; max-width: 320px; }
   .actions { margin-top: 32px; width: min(340px, 100%); display: flex; flex-direction: column; gap: 14px; align-items: center; }
-  .primary { width: 100%; padding: 15px; border-radius: 14px; background: var(--blue); color: #fff; font-weight: 600; font-size: 17px; }
-  .secondary { color: var(--blue); text-decoration: none; font-size: 15px; }
-  .get-app { width: 100%; padding: 14px; border-radius: 14px; background: var(--panel); color: var(--blue); font-weight: 600; font-size: 17px; border: 0; }
+  .primary { width: 100%; padding: 15px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 600; font-size: 17px; }
+  .secondary { color: var(--muted); text-decoration: none; font-size: 15px; }
+  .get-app { width: 100%; padding: 14px; border-radius: 999px; background: var(--raise); box-shadow: var(--lift); color: var(--text); font-weight: 600; font-size: 17px; border: 0; }
 
   /* Tour layout */
   .tour { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px); animation: fadein .35s ease; }
@@ -87,21 +89,21 @@ import InstallApp from "../components/InstallApp.astro";
   .stage { flex: 1; min-height: 0; display: grid; place-items: center; margin: 12px 0 8px; overflow: hidden; }
   .copy { max-width: 400px; margin: 0 auto; text-align: center; min-height: 112px; transition: opacity .25s; }
   .copy.swap { opacity: 0; }
-  .copy h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.4px; }
+  .copy h2 { margin: 0 0 6px; font-size: 26px; font-weight: 600; letter-spacing: -.8px; }
   .copy p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.45; }
   .tour-nav { display: flex; gap: 10px; max-width: 400px; width: 100%; margin: 14px auto 0; }
-  .tour-nav button { flex: 1; padding: 15px 8px; border-radius: 14px; font-weight: 600; font-size: 17px; white-space: nowrap; }
-  .ghost { background: var(--panel); color: var(--text); }
+  .tour-nav button { flex: 1; padding: 15px 8px; border-radius: 999px; font-weight: 600; font-size: 17px; white-space: nowrap; }
+  .ghost { background: var(--field); color: var(--text); }
   .ghost:disabled { visibility: hidden; }
 
   /* Mini phone */
-  .phone { width: 270px; height: 450px; padding: 10px; border-radius: 44px; background: #1c1c1e; box-shadow: 0 0 0 1.5px #3a3a3c, 0 24px 60px rgba(0,0,0,.22); transform-origin: center; flex: none; }
+  .phone { width: 270px; height: 450px; padding: 10px; border-radius: 44px; background: var(--raise); box-shadow: 0 0 0 1px var(--line), 0 8px 22px rgb(0 0 0 / .07); transform-origin: center; flex: none; }
   .screen { position: relative; width: 250px; height: 430px; border-radius: 34px; overflow: hidden; background: var(--bg); color: var(--text); font-size: 12px; user-select: none; }
   .screen.slide-in { animation: screenin .4s ease; }
   @keyframes screenin { from { opacity: 0; transform: translateX(24px); } }
-  .m-title { position: absolute; left: 16px; top: 18px; font-weight: 800; font-size: 18px; }
-  .m-panel { position: absolute; left: 0; right: 0; bottom: 0; background: var(--panel); border-radius: 18px 18px 0 0; padding: 12px 0 0; }
-  .m-h { margin: 0 14px 4px; font-weight: 700; font-size: 15px; }
+  .m-title { position: absolute; left: 16px; top: 18px; font-weight: 600; font-size: 18px; }
+  .m-panel { position: absolute; left: 0; right: 0; bottom: 0; background: var(--panel); border-radius: 22px 22px 0 0; padding: 12px 0 0; }
+  .m-h { margin: 0 14px 4px; font-weight: 600; font-size: 15px; }
   .m-row { display: flex; align-items: center; gap: 8px; padding: 7px 12px; position: relative; transition: background .2s, transform .45s cubic-bezier(.2,.9,.3,1), opacity .45s, max-height .45s; max-height: 60px; }
   .m-row.hl { background: color-mix(in srgb, var(--blue) 14%, transparent); }
   .m-row.new { max-height: 0; opacity: 0; transform: translateY(-14px); padding-top: 0; padding-bottom: 0; }
@@ -115,13 +117,13 @@ import InstallApp from "../components/InstallApp.astro";
 
   /* Orbit people */
   .m-orbit { position: absolute; left: 0; top: 40px; width: 250px; height: 250px; }
-  .m-orbit .ring { fill: none; stroke-width: 1.3; stroke-dasharray: 3 4; opacity: .55; }
+  .m-orbit .ring { fill: none; stroke-width: 1; opacity: .3; }
   .m-p { opacity: 0; transform: scale(.2); transform-box: fill-box; transform-origin: center; transition: opacity .35s, transform .45s cubic-bezier(.2,1.4,.4,1); }
   .m-p.show { opacity: 1; transform: none; }
-  .m-ol { stroke: var(--line); stroke-width: 2.5; fill: none; transition: stroke .5s; }
-  .lit .m-ol[data-s="0"] { stroke: var(--green); }
-  .lit .m-ol[data-s="1"] { stroke: var(--yellow); }
-  .lit .m-ol[data-s="2"] { stroke: var(--red); }
+  .m-ol { stroke: var(--raise); stroke-width: 2; fill: var(--line); transition: fill .5s; }
+  .lit .m-ol[data-s="0"] { fill: var(--green); }
+  .lit .m-ol[data-s="1"] { fill: var(--yellow); }
+  .lit .m-ol[data-s="2"] { fill: var(--red); }
   .m-legend { position: absolute; left: 0; right: 0; top: 300px; display: flex; justify-content: center; gap: 12px; color: var(--muted); font-size: 11px; opacity: 0; transition: opacity .5s; }
   .m-legend.show { opacity: 1; }
   .m-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
@@ -152,7 +154,7 @@ import InstallApp from "../components/InstallApp.astro";
   .m-input.typing { color: var(--text); border-color: var(--blue); }
   .m-input.typing::after { content: ""; display: inline-block; width: 1px; height: 12px; background: var(--blue); margin-left: 1px; vertical-align: -2px; animation: caret 1s steps(1) infinite; }
   @keyframes caret { 50% { opacity: 0; } }
-  .m-send { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .m-send { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
 
   /* Person sheet */
   .m-sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 340px; background: var(--bg); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.15); transform: translateY(105%); transition: transform .5s cubic-bezier(.2,.8,.2,1); padding: 10px 12px; }
@@ -163,7 +165,7 @@ import InstallApp from "../components/InstallApp.astro";
   .m-field { display: flex; justify-content: space-between; padding: 7px 10px; font-size: 11.5px; }
   .m-field + .m-field { border-top: 1px solid var(--line); }
   .m-field span:last-child { color: var(--muted); }
-  .m-cap { margin: 12px 4px 5px; font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: .3px; }
+  .m-cap { margin: 12px 4px 5px; font-size: 10px; color: var(--muted); letter-spacing: .3px; }
   .m-note { padding: 7px 10px; font-size: 11.5px; opacity: 0; transform: translateX(-10px); transition: opacity .35s, transform .35s; }
   .m-note small { display: block; color: var(--muted); font-size: 10px; margin-top: 1px; }
   .m-note + .m-note { border-top: 1px solid var(--line); }
@@ -188,8 +190,9 @@ import InstallApp from "../components/InstallApp.astro";
   interface Slide { title: string; text: string; html: string; play: (s: Steps) => number }
 
   const C = { family: "var(--family)", inner: "var(--inner)", friends: "var(--friends)" };
+  const tint = (c: string) => `color-mix(in srgb, ${c} var(--tint), var(--raise))`, ink = (c: string) => `color-mix(in srgb, ${c} 62%, var(--text))`;
   const av = (txt: string, color: string, size = 34) =>
-    `<span class="m-av" style="background:${color};width:${size}px;height:${size}px">${txt}</span>`;
+    `<span class="m-av" style="background:${tint(color)};color:${ink(color)};width:${size}px;height:${size}px">${txt}</span>`;
   const row = (id: string, txt: string, color: string, name: string, prev: string, unread = false, extra = "") =>
     `<div class="m-row ${extra}" id="${id}"><span class="m-dot ${unread ? "" : "off"}"></span>${av(txt, color)}
       <div class="m-body"><div class="m-name">${name}</div><div class="m-prev">${prev}</div></div></div>`;
@@ -207,14 +210,14 @@ import InstallApp from "../components/InstallApp.astro";
     [202.8, 47.2, "friends", "J", 0], [202.8, 202.8, "friends", "C", 2], [47.2, 202.8, "friends", "T", 0], [47.2, 47.2, "friends", "L", 1],
   ];
   const orbitSVG = `<svg class="m-orbit" id="orbit" viewBox="0 0 250 250">
-      <circle class="ring" cx="125" cy="125" r="45" stroke="var(--family)"/>
-      <circle class="ring" cx="125" cy="125" r="78" stroke="var(--inner)"/>
-      <circle class="ring" cx="125" cy="125" r="110" stroke="var(--friends)"/>
-      <circle cx="125" cy="125" r="20" fill="var(--blue)"/><text x="125" y="129.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Me</text>
+      <circle class="ring" cx="125" cy="125" r="45" stroke="var(--blue)"/>
+      <circle class="ring" cx="125" cy="125" r="78" stroke="var(--blue)"/>
+      <circle class="ring" cx="125" cy="125" r="110" stroke="var(--blue)"/>
+      <circle cx="125" cy="125" r="20" fill="var(--blue)"/><text x="125" y="129.5" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">Me</text>
       ${PEOPLE.map(([x, y, ring, t, s], i) => `<g class="m-p" id="p${i}">
-        <circle class="m-ol" data-s="${s}" cx="${x}" cy="${y}" r="15"/>
-        <circle cx="${x}" cy="${y}" r="12" fill="${C[ring]}"/>
-        <text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">${t}</text></g>`).join("")}
+        <circle class="hero-me" cx="${x}" cy="${y}" r="15"/><circle cx="${x}" cy="${y}" r="13" fill="${tint(C[ring])}"/>
+        <text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="600" style="fill:${ink(C[ring])}">${t}</text>
+        <circle class="m-ol" data-s="${s}" cx="${x + 10}" cy="${y + 10}" r="4.5"/></g>`).join("")}
     </svg>`;
 
   class Steps {
@@ -251,7 +254,7 @@ import InstallApp from "../components/InstallApp.astro";
   const SLIDES: Slide[] = [
     {
       title: "You're at the center",
-      text: "Family, inner circle and friends orbit around you. The outline shows who's due for a catch-up: green, yellow, then red.",
+      text: "Family, inner circle and friends orbit around you. The dot shows who's due for a catch-up: green, yellow, then red.",
       html: `<div class="m-title">MeRM</div>${orbitSVG}
         <div class="m-legend" id="legend"><span><i style="background:var(--green)"></i>Up to date</span><span><i style="background:var(--yellow)"></i>Due</span><span><i style="background:var(--red)"></i>Overdue</span></div>
         <div class="m-tip" id="tip" style="right:10px;top:264px">Chris · no update in 45 days</div>`,

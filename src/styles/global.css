@@ -1,11 +1,21 @@
+/* MeRM's look (Jan 2027): one calm near-white (or near-black) surface, soft grey pill controls, white raised pieces with a
+   hairline shadow, medium-weight type. Colour is kept for what matters: the accent, a person's group, and how late they are. */
 :root {
-  --bg: #f2f2f7;
-  --panel: #ffffff;
-  --text: #000000;
-  --muted: #8e8e93;
-  --line: #d1d1d6;
-  --blue: #0a84ff;
-  --bubble-them: #e9e9eb;
+  --bg: #fbfbfb;          /* the surface everything sits on */
+  --panel: #ffffff;       /* cards */
+  --raise: #ffffff;       /* raised pills, buttons, the picked segment */
+  --field: #f0f0f1;       /* text boxes, segment tracks, quiet buttons */
+  --text: #0b0b0f;
+  --muted: #73737a;
+  --line: #ebebed;
+  --blue: #0a84ff;        /* accent (Settings → Look) */
+  --bubble-them: #f0f0f1;
+  --solid: #0b0b0f;       /* strong neutral button */
+  --on-solid: #ffffff;
+  --tint: 20%;            /* how much group colour goes into a picture */
+  --lift: 0 1px 3px rgb(0 0 0 / .09), 0 0 0 .5px rgb(0 0 0 / .06);
+  --card: 0 1px 2px rgb(0 0 0 / .04), 0 0 0 .5px rgb(0 0 0 / .07);
+  --float: 0 14px 40px rgb(0 0 0 / .14), 0 0 0 .5px rgb(0 0 0 / .06);
   --green: #34c759;
   --yellow: #ffcc00;
   --orange: #ff9500;
@@ -13,29 +23,47 @@
   --family: #ff9f0a;
   --inner: #bf5af2;
   --friends: #30b0c7;
-  --radius: 18px;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --radius: 20px;
+  --r-card: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
   color-scheme: light;
 }
-/* Dark mode: follows the phone (theme "system") unless Settings → Theme forces light or dark. */
+/* Dark mode: follows the phone (theme "system") unless Settings → Theme forces light or dark. Keep both blocks the same. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #000000;
-    --panel: #1c1c1e;
-    --text: #ffffff;
-    --muted: #8e8e93;
-    --line: #38383a;
-    --bubble-them: #26252a;
+    --bg: #0b0b0e;
+    --panel: #17171b;
+    --raise: #232328;
+    --field: #1b1b20;
+    --text: #f6f6f8;
+    --muted: #94949c;
+    --line: #2a2a30;
+    --bubble-them: #212126;
+    --solid: #f6f6f8;
+    --on-solid: #0b0b0e;
+    --tint: 30%;
+    --lift: inset 0 0 0 .5px rgb(255 255 255 / .09);
+    --card: inset 0 0 0 .5px rgb(255 255 255 / .07);
+    --float: 0 16px 44px rgb(0 0 0 / .55), inset 0 0 0 .5px rgb(255 255 255 / .1);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #000000;
-  --panel: #1c1c1e;
-  --text: #ffffff;
-  --muted: #8e8e93;
-  --line: #38383a;
-  --bubble-them: #26252a;
+  --bg: #0b0b0e;
+  --panel: #17171b;
+  --raise: #232328;
+  --field: #1b1b20;
+  --text: #f6f6f8;
+  --muted: #94949c;
+  --line: #2a2a30;
+  --bubble-them: #212126;
+  --solid: #f6f6f8;
+  --on-solid: #0b0b0e;
+  --tint: 30%;
+  --lift: inset 0 0 0 .5px rgb(255 255 255 / .09);
+  --card: inset 0 0 0 .5px rgb(255 255 255 / .07);
+  --float: 0 16px 44px rgb(0 0 0 / .55), inset 0 0 0 .5px rgb(255 255 255 / .1);
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

@@ -9,7 +9,7 @@ import { asUser } from "../../../lib/user";
  */
 const page = (ok: boolean, msg: string) => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>MeRM</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:17px -apple-system,system-ui,sans-serif;background:#f2f2f7;color:#111;text-align:center}
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:17px -apple-system,system-ui,sans-serif;background:#fbfbfb;color:#111;text-align:center}
 @media(prefers-color-scheme:dark){body{background:#000;color:#fff}}.b{padding:24px}.i{font-size:64px}h1{font-size:24px;margin:10px 0 6px}p{color:#8e8e93;margin:0 0 22px}
 a{display:inline-block;background:#0a84ff;color:#fff;text-decoration:none;padding:13px 26px;border-radius:14px;font-weight:600}</style></head>
 <body><div class="b"><div class="i">${ok ? "✅" : "⚠️"}</div><h1>${ok ? "Google Calendar linked!" : "That didn't work"}</h1>
